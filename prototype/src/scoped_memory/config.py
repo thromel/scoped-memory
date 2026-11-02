@@ -9,6 +9,14 @@ from pathlib import Path
 # How memory shows under each answer: nothing, memory names, or effect lines with switches and rules.
 MODES = ("hidden", "used", "changed")
 
+# Study 2 compares two interfaces; researcher-facing names, and the mode each one shows.
+# Participants only ever see "Assistant A" (the first in their session) and "Assistant B".
+INTERFACES = {"memory_list": "used", "scoped_memory": "changed"}
+
+# Answers, and the answers written without each memory, use the same temperature so that effect lines
+# compare like with like. 0 keeps the comparison from picking up random variation (Study 2 protocol, section 8).
+ANSWER_TEMPERATURE = 0.0
+
 # Always-on Aleph chat models that fit the prototype (benchmarked Nov 2026). The Gemma 4 models are left out:
 # their reasoning used the whole output budget and returned empty answers.
 MODELS = {
@@ -31,6 +39,7 @@ class Config:
     base_url: str = ALEPH_URL
     default_model: str = "gpt-oss-120b"
     data_dir: Path = Path("data")
+    study_dir: Path = Path("study")  # researcher-edited study content: identification items, consent text
     mock: bool = False
     participant: str = "P00"  # code written to the log outside study sessions
     host: str = "127.0.0.1"
@@ -45,6 +54,7 @@ class Config:
             base_url=env.get("BASE_URL", ALEPH_URL),
             default_model=env.get("MODEL", "gpt-oss-120b"),
             data_dir=Path(env.get("SCOPED_MEMORY_DATA_DIR", "data")),
+            study_dir=Path(env.get("SCOPED_MEMORY_STUDY_DIR", "study")),
             mock=env.get("MOCK") == "1",
             participant=env.get("PARTICIPANT", "P00"),
             host=env.get("HOST", "127.0.0.1"),

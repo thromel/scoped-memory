@@ -3,7 +3,9 @@
 Layout of the data folder:
     settings.json, prompts.json                  shared
     memories.json, practice_memories.json, ...   free use outside study sessions
-    participants/<code>/                         one folder per study participant
+    participants/<code>/                         one folder per study participant:
+        study.json, log.jsonl                    progress, answers and the event log
+        memories_<interface>.json                each interface's own copy of the original memories
 """
 
 from __future__ import annotations
@@ -13,7 +15,7 @@ import threading
 from pathlib import Path
 from typing import Any
 
-from .config import MODELS, MODES
+from .config import INTERFACES, MODELS, MODES
 
 Memory = dict[str, Any]
 
@@ -50,7 +52,9 @@ class Store:
             "model": s.get("model") if s.get("model") in MODELS else self.default_model,
             "model_picker": bool(s.get("model_picker", True)),
             "participant": s.get("participant") or "",  # "" = free use outside a study session
-            "memory_set": "practice" if s.get("memory_set") == "practice" else "own",
+            # practice, own (free use), or an interface name: each interface has its own memory store
+            "memory_set": s.get("memory_set") if s.get("memory_set") in ("practice", *INTERFACES) else "own",
+            "effect_sample_n": int(s.get("effect_sample_n") or 40),
         }
 
     def update_settings(self, **changes: Any) -> dict[str, Any]:
@@ -68,8 +72,9 @@ class Store:
         return folder
 
     def _memories_path(self) -> Path:
-        practice = self.settings()["memory_set"] == "practice"
-        return self.participant_dir() / ("practice_memories.json" if practice else "memories.json")
+        name = {"own": "memories.json", "practice": "practice_memories.json"}
+        memory_set = self.settings()["memory_set"]
+        return self.participant_dir() / name.get(memory_set, f"memories_{memory_set}.json")
 
     def memories(self) -> list[Memory]:
         return self.read_json(self._memories_path(), [])
@@ -85,14 +90,15 @@ class Store:
     def save_study(self, study: dict[str, Any]) -> None:
         self.write_json(self.participant_dir() / "study.json", study)
 
-    def own_memories(self) -> list[Memory] | None:
-        return self.read_json(self.participant_dir() / "memories.json")
+    def participant_codes(self) -> list[str]:
+        folder = self.data_dir / "participants"
+        return sorted(p.name for p in folder.iterdir() if (p / "study.json").exists()) if folder.exists() else []
 
     # ---------- Event log ----------
     def append_log(self, record: dict[str, Any]) -> None:
         with self._lock, (self.participant_dir() / "log.jsonl").open("a") as f:
             f.write(json.dumps(record) + "\n")
 
-    def read_log(self) -> list[dict[str, Any]]:
-        path = self.participant_dir() / "log.jsonl"
+    def read_log(self, folder: Path | None = None) -> list[dict[str, Any]]:
+        path = (folder or self.participant_dir()) / "log.jsonl"
         return [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []

@@ -51,17 +51,19 @@ ANSWER A:
 ANSWER B:
 {without}
 
-Did the memory change ANSWER A? Count only differences that clearly come from this memory.
-Ignore differences in wording, order or random choices that have nothing to do with it.
-- "a_lot": it changed the main plan, recommendation or content.
-- "detail": it changed a detail.
-- "none": no real change.
+Did the memory meaningfully change ANSWER A? Count only these as meaningful changes, and only when they clearly
+come from this memory: a different recommendation, plan, amount or constraint.
+Differences in wording, order, tone or length alone are not meaningful.
+- "a_lot": it changed the main recommendation or plan.
+- "detail": it changed a specific amount, item or constraint.
+- "no_meaningful_change": anything else.
 If it changed something, write one line for the person saying what the memory made you put in ANSWER A:
 - Past tense, "I" for the assistant, "you" for the person. At most 25 words.
 - Name one concrete thing in ANSWER A, for example "I planned dinner at a quiet cafe" or "I left peanuts out of the snacks".
 - Describe ANSWER A, not ANSWER B. Never blame the person: write "I planned", not "you said".
+If there was no meaningful change, the line is "no_meaningful_change".
 
-Reply with JSON only: {{"severity": "a_lot|detail|none", "line": "..."}}"""
+Reply with JSON only: {{"severity": "a_lot|detail|no_meaningful_change", "line": "..."}}"""
 
 MATCH = """MATCH. Each rule says when NOT to use a remembered fact about a person. Decide which rules cover which requests.
 A rule covers a request only if the request clearly falls in the situation the rule describes.
@@ -171,6 +173,11 @@ class Prompts:
         if not edits:
             return "default"
         return hashlib.sha256(json.dumps(edits, sort_keys=True).encode()).hexdigest()[:8]
+
+    def versions(self, *names: str) -> dict[str, str]:
+        """Short hash of each named prompt's text in force: "default", or 8 hex digits for an edit."""
+        edits = self.overrides()
+        return {n: hashlib.sha256(edits[n].encode()).hexdigest()[:8] if n in edits else "default" for n in names}
 
     def describe(self) -> list[dict[str, Any]]:
         edits = self.overrides()

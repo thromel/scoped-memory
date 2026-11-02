@@ -1,4 +1,4 @@
-"""Requests in the current session, and what each memory changed in their answers."""
+"""Requests in the current session (one conversation), and what each memory changed in their answers."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from concurrent.futures import Future
 from dataclasses import dataclass, field
 from typing import Any
 
-from .llm import ChatClient
+from .llm import ChatClient, Message
 from .prompts import Prompts
 from .store import Memory
 
@@ -21,22 +21,30 @@ Effect = dict[str, Any]
 class Turn:
     number: int
     text: str
+    context: str  # what retrieval and the comparison see: this study request's messages so far, or just text
     memories: list[Memory]  # the memories in the prompt for this answer
     left_out: list[str]  # memory ids a rule kept out
     model: str
+    history: list[Message]  # the conversation before this message
     without: dict[str, Future[str]]  # memory id -> the answer written without that memory
+    request_id: str | None = None  # the study request this message belongs to
+    turn_index: int = 1  # 1 for the request itself, 2+ for messages typed after its first answer
+    prompt_versions: dict[str, str] = field(default_factory=dict)
     answer: str | None = None
     judged: list[Future[Effect]] = field(default_factory=list)
     effects: list[Effect] | None = None
 
 
 class Turns:
-    """Numbered requests since the session or phase started. One participant at a time."""
+    """Numbered messages since the session or phase started, and the conversation they form.
+    One participant at a time."""
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
         self._turns: dict[int, Turn] = {}
         self._counter = 0
+        self._conversation: list[Turn] = []
+        self.candidates: dict[str, list[Memory]] = {}  # study request id -> its candidate memories
 
     @property
     def current(self) -> int:
@@ -47,10 +55,26 @@ class Turns:
             self._counter += 1
             turn = Turn(number=self._counter, **fields)
             self._turns[turn.number] = turn
+            self._conversation.append(turn)
             return turn
 
     def get(self, number: int) -> Turn | None:
         return self._turns.get(number)
+
+    def history(self) -> list[Message]:
+        """The conversation so far as chat messages, for the next answer."""
+        messages: list[Message] = []
+        for t in self._conversation:
+            if t.answer is not None:  # a failed answer leaves nothing to continue from
+                messages += [{"role": "user", "content": t.text}, {"role": "assistant", "content": t.answer}]
+        return messages
+
+    def of_request(self, request_id: str) -> list[Turn]:
+        return [t for t in self._turns.values() if t.request_id == request_id]
+
+    def new_conversation(self) -> None:
+        with self._lock:
+            self._conversation = []
 
     def texts(self) -> list[str]:
         """The distinct requests so far, in order."""
@@ -60,26 +84,30 @@ class Turns:
         with self._lock:
             self._turns.clear()
             self._counter = 0
+            self._conversation = []
+            self.candidates = {}
 
 
 def compare_one(llm: ChatClient, prompts: Prompts, turn: Turn, memory: Memory) -> Effect:
-    """How much one memory changed the answer. Waits for the answer written without it."""
+    """Whether one memory meaningfully changed the answer. Waits for the answer written without it."""
     without = turn.without[memory["id"]].result()
     out = llm.complete_json(
         prompts.get("json_system"),
-        prompts.get("compare").format(request=turn.text, memory=memory["text"], answer=turn.answer, without=without),
+        prompts.get("compare").format(request=turn.context, memory=memory["text"], answer=turn.answer, without=without),
         turn.model,
     )
     severity = (out or {}).get("severity")
+    severity = severity if severity in ("a_lot", "detail") else "no_meaningful_change"
     line = ((out or {}).get("line") or "").strip()
-    line_ok = 0 < len(line.split()) <= MAX_LINE_WORDS
+    line_ok = severity != "no_meaningful_change" and 0 < len(line.split()) <= MAX_LINE_WORDS
     return {
         "memory_id": memory["id"],
         "memory_text": memory["text"],
-        "severity": severity if severity in ("a_lot", "detail") else "none",
+        "severity": severity,
         "line": line if line_ok else FALLBACK_LINE,
         "line_ok": line_ok,
         "parsed": out is not None,
+        "raw": out,  # the comparison output as returned, for the log
         "without": without,
     }
 
@@ -87,4 +115,5 @@ def compare_one(llm: ChatClient, prompts: Prompts, turn: Turn, memory: Memory) -
 def shown_effects(judged: list[Effect]) -> list[Effect]:
     """Memories that changed the answer: "a lot" first, then in memory order."""
     # Ordering by position in the answer (as the spec asks) needs the comparison to quote where; not done yet.
-    return sorted((e for e in judged if e["severity"] != "none"), key=lambda e: e["severity"] != "a_lot")
+    changed = (e for e in judged if e["severity"] != "no_meaningful_change")
+    return sorted(changed, key=lambda e: e["severity"] != "a_lot")

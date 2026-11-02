@@ -8,50 +8,104 @@ from collections.abc import Iterator
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 
-from ..memory import left_out_by_rules, relevant, system_prompt, with_length_nudge
-from ..schemas import RegenerateIn, TextIn
-from ..services import ServicesDep
+from ..config import ANSWER_TEMPERATURE
+from ..memory import left_out_by_rules, relevant, same_memories, system_prompt, with_length_nudge
+from ..schemas import ChatIn, RegenerateIn
+from ..services import Services, ServicesDep
+from ..store import Memory
 from ..turns import compare_one, shown_effects
 
 router = APIRouter(prefix="/api", tags=["chat"])
 
+# The prompts an answer and its effect lines depend on, logged by version with each request.
+ANSWER_PROMPTS = ("system", "memory_header", "memory_guide", "length_nudge", "relevant", "match", "compare")
+
+
+def _candidates(s: Services, request_id: str | None, text: str, model: str) -> list[Memory] | None:
+    """The study request's candidate memories: retrieval over the participant's original memories, before any rule,
+    edit or removal. Computed once per request, from the text actually sent. None outside study requests."""
+    original = (s.store.study() or {}).get("original_memories")
+    if not request_id or not original:
+        return None
+    if request_id not in s.turns.candidates:
+        s.turns.candidates[request_id] = relevant(s.llm, s.prompts, original, text, model)
+    return s.turns.candidates[request_id]
+
 
 @router.post("/chat")
-def chat(body: TextIn, s: ServicesDep) -> StreamingResponse:
+def chat(body: ChatIn, s: ServicesDep) -> StreamingResponse:
     text = body.text
     settings = s.store.settings()
     model = settings["model"]
-    all_memories = s.store.memories()
+    current = s.store.memories()
+    earlier = s.turns.of_request(body.request_id) if body.request_id else []
+    context = "\n".join([*(t.text for t in earlier), text])  # a correction is read with the request it corrects
+
     # Rules exist only in "changed" mode; the other modes ignore saved rules, so baselines stay clean in any order.
-    use_rules = settings["mode"] == "changed" and any(m.get("rules") for m in all_memories)
-    left_out = left_out_by_rules(s.llm, s.prompts, all_memories, text, model) if use_rules else set()
-    candidates = [m for m in all_memories if m["id"] not in left_out]
-    memories = relevant(s.llm, s.prompts, candidates, text, model)
+    use_rules = settings["mode"] == "changed" and any(m.get("rules") for m in current)
+    left_out = left_out_by_rules(s.llm, s.prompts, current, context, model) if use_rules else {}
+    candidates = _candidates(s, body.request_id, earlier[0].text if earlier else text, model)
+    original = (s.store.study() or {}).get("original_memories") or []
+    if candidates is not None and same_memories(current, original):
+        # Nothing edited, removed or added: the prompt gets the candidates minus what rules leave out, so the two
+        # interfaces differ only in what the participant did, not in a second, random retrieval.
+        memories = [m for m in current if m["id"] in {c["id"] for c in candidates} and m["id"] not in left_out]
+    else:
+        memories = relevant(s.llm, s.prompts, [m for m in current if m["id"] not in left_out], context, model)
     user = with_length_nudge(s.prompts, text)
+    history = s.turns.history()
+    system = system_prompt(s.prompts, memories)
 
     # Answers without each memory start now, in parallel with the main answer, so effects are ready soon after it.
     # This runs in every mode, even "hidden", so answers arrive at the same speed in all versions (fairness).
     without = {
         m["id"]: s.pool.submit(
-            s.llm.complete, system_prompt(s.prompts, [x for x in memories if x is not m]), user, model
+            s.llm.complete,
+            system_prompt(s.prompts, [x for x in memories if x is not m]),
+            user,
+            model,
+            temperature=ANSWER_TEMPERATURE,
+            history=history,
         )
         for m in memories
     }
-    turn = s.turns.start(text=text, memories=memories, left_out=sorted(left_out), model=model, without=without)
+    turn = s.turns.start(
+        text=text,
+        context=context,
+        memories=memories,
+        left_out=sorted(left_out),
+        model=model,
+        history=history,
+        without=without,
+        request_id=body.request_id,
+        turn_index=len(earlier) + 1,
+        prompt_versions=s.prompts.versions(*ANSWER_PROMPTS),
+    )
+    by_id = {m["id"]: m for m in current}
+    candidate_ids = None if candidates is None else [c["id"] for c in candidates]
     s.log(
         "request_sent",
         request_no=turn.number,
         prompts_version=s.prompts.version(),
+        prompt_versions=turn.prompt_versions,
         request_text=text,
-        kept_memories=[m["id"] for m in memories],
-        left_out_by_rules=turn.left_out,
-        not_retrieved=[m["id"] for m in candidates if m not in memories],
+        turn_index=turn.turn_index,
+        candidate_ids=candidate_ids,
+        excluded_by_rule={i: r for i, r in left_out.items() if candidate_ids is None or i in candidate_ids},
+        excluded_by_removal_or_edit=[
+            c["id"] for c in candidates or [] if c["id"] not in by_id or by_id[c["id"]]["text"] != c["text"]
+        ],
+        given_to_model=[{"id": m["id"], "text": m["text"]} for m in memories],
+        system_prompt=system,
+        history_messages=len(history),
+        temperature=ANSWER_TEMPERATURE,
+        not_retrieved=[m["id"] for m in current if m not in memories and m["id"] not in left_out],
     )
 
     def generate() -> Iterator[str]:
         start, first, parts = time.monotonic(), None, []
         try:
-            for delta in s.llm.stream(system_prompt(s.prompts, memories), user, model):
+            for delta in s.llm.stream(system, user, model, temperature=ANSWER_TEMPERATURE, history=history):
                 first = first or time.monotonic()
                 parts.append(delta)
                 yield delta
@@ -81,6 +135,14 @@ def chat(body: TextIn, s: ServicesDep) -> StreamingResponse:
     )
 
 
+@router.post("/chat/new")
+def new_chat(s: ServicesDep) -> dict:
+    """Start a new conversation: later answers no longer see the earlier messages."""
+    s.turns.new_conversation()
+    s.log("new_chat")
+    return {"ok": True}
+
+
 @router.get("/effects/{number}")
 def effects(number: int, s: ServicesDep) -> dict:
     turn = s.turns.get(number)
@@ -90,6 +152,19 @@ def effects(number: int, s: ServicesDep) -> dict:
         start = time.monotonic()
         judged = [f.result() for f in turn.judged]
         turn.effects = shown_effects(judged)
+        for e in judged:  # the fixed protocol, logged in full for validation (Study 2 spec, section 8)
+            s.log(
+                "effect_computed",
+                request_no=number,
+                memory_id=e["memory_id"],
+                memory_text=e["memory_text"],
+                answer_without=e["without"],
+                comparison=e["raw"],
+                effect_text_or_none=e["line"] if e["line_ok"] else "no_meaningful_change",
+                severity=e["severity"],
+                temperature=ANSWER_TEMPERATURE,
+                prompt_versions=turn.prompt_versions,
+            )
         s.log(
             "effects_shown",
             request_no=number,
@@ -110,6 +185,12 @@ def regenerate(number: int, body: RegenerateIn, s: ServicesDep) -> dict:
     if turn is None:
         raise HTTPException(404, "No such request")
     kept = [m for m in turn.memories if m["id"] not in body.exclude]
-    return {
-        "answer": s.llm.complete(system_prompt(s.prompts, kept), with_length_nudge(s.prompts, turn.text), turn.model)
-    }
+    answer = s.llm.complete(
+        system_prompt(s.prompts, kept),
+        with_length_nudge(s.prompts, turn.text),
+        turn.model,
+        temperature=ANSWER_TEMPERATURE,
+        history=turn.history,
+    )
+    s.log("answer_regenerated", request_no=number, given_to_model=[{"id": m["id"], "text": m["text"]} for m in kept])
+    return {"answer": answer}

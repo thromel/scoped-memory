@@ -31,7 +31,7 @@ def test_retrieval_caps_memories_in_the_prompt(client, tmp_path) -> None:
     _, answer = chat(client, "Plan my Saturday.")
     assert f"I remember {MAX_RELEVANT} things" in answer
     sent = next(e for e in log_events(tmp_path) if e["event"] == "request_sent")
-    assert len(sent["kept_memories"]) == MAX_RELEVANT
+    assert len(sent["given_to_model"]) == MAX_RELEVANT
     assert len(sent["not_retrieved"]) == len(FACTS) - MAX_RELEVANT
 
 

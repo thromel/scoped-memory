@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -9,9 +10,12 @@ from scoped_memory.app import create_app
 from scoped_memory.config import Config
 from scoped_memory.llm import ChatClient, MockClient
 
+STUDY_DIR = Path(__file__).parents[1] / "study"  # the real identification items and consent text
+
 
 def make_client(tmp_path, llm: ChatClient | None = None) -> TestClient:
-    app = create_app(Config(mock=True, data_dir=tmp_path), llm=llm or MockClient(delay=0))
+    config = Config(mock=True, data_dir=tmp_path, study_dir=STUDY_DIR)
+    app = create_app(config, llm=llm or MockClient(delay=0))
     return TestClient(app)
 
 

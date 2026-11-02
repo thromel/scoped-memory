@@ -73,8 +73,15 @@ def match(llm: ChatClient, prompts: Prompts, rules: list[str], requests: list[st
     return pairs
 
 
-def left_out_by_rules(llm: ChatClient, prompts: Prompts, memories: list[Memory], text: str, model: str) -> set[str]:
-    """Ids of memories that one of their rules says not to use for this request."""
-    rules = [(m["id"], r["text"]) for m in memories for r in m.get("rules", [])]
-    hits = match(llm, prompts, [r for _, r in rules], [text], model)
-    return {rules[j][0] for _, j in hits}
+def left_out_by_rules(
+    llm: ChatClient, prompts: Prompts, memories: list[Memory], text: str, model: str
+) -> dict[str, str]:
+    """Memories that one of their rules says not to use for this request: memory id -> the rule's id."""
+    rules = [(m["id"], r) for m in memories for r in m.get("rules", [])]
+    hits = match(llm, prompts, [r["text"] for _, r in rules], [text], model)
+    return {rules[j][0]: rules[j][1]["id"] for _, j in sorted(hits)}
+
+
+def same_memories(a: list[Memory], b: list[Memory]) -> bool:
+    """Same ids and texts in the same order (rules aside)."""
+    return [(m["id"], m["text"]) for m in a] == [(m["id"], m["text"]) for m in b]
