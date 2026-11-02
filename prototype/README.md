@@ -47,8 +47,9 @@ request, 6 requests (first requests of its 3 pairs, then the second ones) with f
 then NASA-TLX, control and trust. 7. The same judgments for the 12 requests used, in a new
 order. 8. Thank you.
 
-Candidate memories are computed once, at the end of step 3: retrieval on each pre-filled
-request against the original memories (`m01`...). After step 4 the app picks 6 of the 8 pairs,
+Candidate memories are computed once, at the end of step 3: retrieval on each request against
+the original memories (`m01`...), stored with a snapshot of those memories. All scoring reads
+the snapshot, never an interface's edited store. After step 4 the app picks 6 of the 8 pairs,
 invisibly: a pair is eligible when its second request has a candidate judged No and one judged
 Yes; each interface gets one eligible pair of each type (within a type, more No items first,
 then entry order). When that is impossible the participant sees a neutral "let the researcher
@@ -56,7 +57,10 @@ know" screen and the panel shows an alert with "Ask for one more pair"; that pai
 requests are judged and selection runs again.
 
 Each interface starts from its own fresh copy of the original memories with no rules, and every
-request starts a new conversation (follow-ups within a request are fine). Memory List has
+request starts a new conversation. Scored requests are sent exactly as written (the box is
+read-only and the server refuses an edited first message); follow-ups are free text after the
+first answer. The rule-editor preview lists only requests already completed in that interface,
+plus made-up examples, and logs which request ids it showed. Memory List has
 "Don't use this again" next to Edit and Remove. For every message the server logs the
 candidates, what rules and removals or edits excluded, and the exact memories and system
 prompt given to the model.
@@ -65,8 +69,9 @@ prompt given to the model.
 memories, pairs, requests, candidates, judgments, answers, actions, rules, rule matches,
 questionnaire, effect lines) plus `effect_line_sample.csv` (N effect comparisons with empty
 rater columns, N in the panel) and the blind coding files: `coding_sheet.csv` (first answers of
-first requests and final answers of second requests, one row per candidate memory, shuffled,
-with nothing that reveals participant, interface or judgments) and `coding_key.csv`, which
+first requests, and first and final answers of second requests, one row per candidate memory,
+shuffled, with nothing that reveals participant, interface or judgments; coders fill
+`coder_consistent_use` with yes, no or ambiguous) and `coding_key.csv`, which
 coders never see. `rule_matches.csv` applies each saved rule to every request where its memory
 is a candidate (cached in the participant's folder). "Export all participants" does the same
 over everyone. `analysis/compute_metrics.py` at the repository root turns the export and the
