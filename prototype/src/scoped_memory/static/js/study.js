@@ -349,6 +349,7 @@ function lockComposer(locked) {
 }
 
 async function practice(version) {
+  $("#input").readOnly = false;
   await patchStudy({ phase: "practice" });
   await enterPhase("practice", version, true);
   state.requestId = null;
@@ -381,8 +382,9 @@ function showRequest(version) {
   state.requestId = request.request_id;
   lockComposer(false);
   chatView(true, el("span", { className: "chip", textContent: `Request ${i + 1} of ${PER_INTERFACE}` }),  // a new conversation
-    el("span", { className: "label grow", textContent: "Send your request. You can edit it first, and reply to the answer." }));
+    el("span", { className: "label grow", textContent: "Send your request as written. After the answer, you can reply to it." }));
   $("#input").value = request.text;
+  $("#input").readOnly = true;  // scored requests are sent exactly as written
   autosize();
   $("#input").focus();
   let turn;
@@ -390,6 +392,7 @@ function showRequest(version) {
   state.onTurnDone = latest => {
     if (latest.requestId !== request.request_id) return;  // a late answer from an earlier request
     turn = latest;
+    $("#input").readOnly = false;  // follow-ups are free text
     const done = el("button", { className: "primary done", textContent: "I'm done with this answer" });
     done.onclick = () => {
       done.remove();
@@ -455,6 +458,7 @@ function questionnaire(version) {
 
 /** Show the screen for the participant's current step and phase. */
 export function render() {
+  $("#input").readOnly = false;
   state.onTurnDone = null;
   state.onTurnStart = null;
   const version = study.step - STEP.first;
