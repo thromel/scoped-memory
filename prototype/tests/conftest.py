@@ -10,7 +10,7 @@ from scoped_memory.app import create_app
 from scoped_memory.config import Config
 from scoped_memory.llm import ChatClient, MockClient
 
-STUDY_DIR = Path(__file__).parents[1] / "study"  # the real identification items and consent text
+STUDY_DIR = Path(__file__).parents[1] / "study"  # the real consent text
 
 
 def make_client(tmp_path, llm: ChatClient | None = None) -> TestClient:

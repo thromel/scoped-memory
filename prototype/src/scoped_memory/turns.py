@@ -44,7 +44,6 @@ class Turns:
         self._turns: dict[int, Turn] = {}
         self._counter = 0
         self._conversation: list[Turn] = []
-        self.candidates: dict[str, list[Memory]] = {}  # study request id -> its candidate memories
 
     @property
     def current(self) -> int:
@@ -61,10 +60,11 @@ class Turns:
     def get(self, number: int) -> Turn | None:
         return self._turns.get(number)
 
-    def history(self) -> list[Message]:
-        """The conversation so far as chat messages, for the next answer."""
+    def history(self, request_id: str | None = None) -> list[Message]:
+        """The conversation so far as chat messages, for the next answer: only this study request's messages when
+        one is given (every study request starts a new conversation), else everything since New chat."""
         messages: list[Message] = []
-        for t in self._conversation:
+        for t in self.of_request(request_id) if request_id else self._conversation:
             if t.answer is not None:  # a failed answer leaves nothing to continue from
                 messages += [{"role": "user", "content": t.text}, {"role": "assistant", "content": t.answer}]
         return messages
@@ -85,7 +85,6 @@ class Turns:
             self._turns.clear()
             self._counter = 0
             self._conversation = []
-            self.candidates = {}
 
 
 def compare_one(llm: ChatClient, prompts: Prompts, turn: Turn, memory: Memory) -> Effect:

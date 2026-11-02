@@ -50,9 +50,8 @@ class PromptIn(BaseModel):
 
 class StudyStartIn(BaseModel):
     participant: str
-    first_interface: Interface
-    swap: bool = False  # swap request sets between the interfaces
-    swap_ident: bool = False  # swap identification sets between before and after
+    cell: Literal[1, 2, 3, 4]  # counterbalancing cell: first interface x request-set swap (study.CELLS)
+    ai_hci_background: bool = False
 
     @field_validator("participant")
     @classmethod
@@ -65,7 +64,7 @@ class StudyStartIn(BaseModel):
 class PhaseIn(BaseModel):
     phase: Literal["practice", "tasks"]
     version: Literal[0, 1]  # position in the session: 0 = Assistant A, 1 = Assistant B
-    fresh: bool = True  # False when resuming: keep the interface's memories, rules and conversation
+    fresh: bool = True  # False when resuming: keep the interface's memories and rules
 
 
 class RequestIn(BaseModel):
@@ -80,14 +79,13 @@ class PairIn(BaseModel):
 
 
 class PairsIn(BaseModel):
-    pairs: Annotated[list[PairIn], Field(min_length=6, max_length=6)]
+    pairs: Annotated[list[PairIn], Field(min_length=8, max_length=8)]
 
     @field_validator("pairs")
     @classmethod
     def two_of_each(cls, pairs: list[PairIn]) -> list[PairIn]:
-        counts = {t: sum(p.type == t for p in pairs) for t in PairType.__args__}
-        if any(n != 2 for n in counts.values()):
-            raise ValueError("Write exactly 2 pairs of each type")
+        if any(sum(p.type == t for p in pairs) < 2 for t in PairType.__args__):
+            raise ValueError("Write at least 2 pairs of each type")
         return pairs
 
 
@@ -105,18 +103,12 @@ class RestoreIn(BaseModel):
 
 
 class JudgmentIn(BaseModel):
+    phase: Literal["before", "after"]
     request_id: Text
     memory_id: Text
-    judgment: Literal["yes", "no"]
+    judgment: Literal["yes", "no", "unsure"]
     response_time_ms: Annotated[int, Field(ge=0)]
     order_index: Annotated[int, Field(ge=0)]
-
-
-class IdentificationIn(BaseModel):
-    item_id: Text
-    phase: Literal["pre", "post"]
-    selected_ids: list[str]
-    response_time_ms: Annotated[int, Field(ge=0)]
 
 
 Slider = Annotated[int, Field(ge=0, le=100)]
@@ -128,25 +120,3 @@ class QuestionnaireIn(BaseModel):
     tlx: Annotated[list[Slider], Field(min_length=6, max_length=6)]  # mental, physical, temporal, performance, ...
     control: Agree
     trust: Agree
-
-
-class SharedAnswerIn(BaseModel):
-    request_type: Literal["self", "others", "paid_or_work", "broad"]
-    answer: Literal["yes", "no", "it_depends"]
-    order_index: Annotated[int, Field(ge=0)]
-
-
-class SharedFactIn(BaseModel):
-    """One step-8 section: a fact and its four requests."""
-
-    fact_id: Text
-    order_index: Annotated[int, Field(ge=0)]
-    answers: Annotated[list[SharedAnswerIn], Field(min_length=4, max_length=4)]
-    cannot_imagine: bool = False
-    reason_text: str = ""
-    rule_text: str = ""
-
-
-class SharedFinalIn(BaseModel):
-    choice: Literal["Use it anyway", "Leave it out", "Ask me first", "Show me that it used it", "Other"]
-    other_text: str = ""

@@ -39,7 +39,7 @@ class Config:
     base_url: str = ALEPH_URL
     default_model: str = "gpt-oss-120b"
     data_dir: Path = Path("data")
-    study_dir: Path = Path("study")  # researcher-edited study content: identification items, consent text
+    study_dir: Path = Path("study")  # researcher-edited study content: the consent text
     mock: bool = False
     participant: str = "P00"  # code written to the log outside study sessions
     host: str = "127.0.0.1"

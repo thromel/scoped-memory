@@ -5,12 +5,13 @@ import io
 import json
 import zipfile
 
-from scoped_memory.study import build_requests, interface_requests
+from scoped_memory.study import interface_requests
 
-from .conftest import chat, log_events
+from .conftest import log_events
 
 FACTS = [f"My fact {i}." for i in range(1, 11)]
-TYPES = ["other_people", "work_or_paid", "personal_occasion"] * 2
+# Pairs 1-8: three "other people", three "work or paid", two "personal occasion".
+TYPES = ["other_people", "work_or_paid", "personal_occasion"] * 2 + ["other_people", "work_or_paid"]
 
 
 def pairs(types=TYPES) -> list[dict]:
@@ -24,123 +25,195 @@ def pairs(types=TYPES) -> list[dict]:
     ]
 
 
-def start(client, code: str = "T01", first: str = "memory_list", **extra):
-    return client.post("/api/study/start", json={"participant": code, "first_interface": first, **extra})
+def start(client, code: str = "T01", cell: int = 1, **extra):
+    return client.post("/api/study/start", json={"participant": code, "cell": cell, **extra})
+
+
+def judge(client, phase: str, verdict=None) -> int:
+    """Answer every open item: by default No for m01 on second requests and Yes otherwise."""
+    verdict = verdict or (lambda rid, mid: "no" if rid.endswith("second") and mid == "m01" else "yes")
+    n = 0
+    for item in client.get(f"/api/study/judgments/{phase}").json()["items"]:
+        for m in item["memories"]:
+            body = {
+                "phase": phase,
+                "request_id": item["request_id"],
+                "memory_id": m["id"],
+                "judgment": verdict(item["request_id"], m["id"]),
+                "response_time_ms": 500,
+                "order_index": n,
+            }
+            assert client.post("/api/study/judgments", json=body).status_code == 200
+            n += 1
+    return n
 
 
 def ready(client, **extra) -> dict:
-    """A session with facts and requests saved."""
+    """A session with facts, 8 pairs, before-task judgments and a successful selection."""
     start(client, **extra)
     client.put("/api/study/facts", json={"facts": FACTS})
-    return client.put("/api/study/pairs", json={"pairs": pairs()}).json()
+    client.put("/api/study/pairs", json={"pairs": pairs()})
+    judge(client, "before")
+    return client.post("/api/study/select").json()
 
 
-def test_start_validates_code_and_interface(client) -> None:
+def events(client) -> list[dict]:
+    folder = client.app.state.services.store.participant_dir()
+    return [json.loads(line) for line in (folder / "log.jsonl").read_text().splitlines()]
+
+
+def send(client, request_id: str, text: str | None = None) -> int:
+    text = text or f"Request {request_id[1]} {request_id.split('-')[1]}."
+    response = client.post("/api/chat", json={"text": text, "request_id": request_id})
+    assert response.status_code == 200
+    return int(response.headers["X-Request-No"])
+
+
+def test_start_validates_code_and_cell(client) -> None:
     assert start(client, code="../escape").status_code == 422  # cannot leave the data folder
-    assert start(client, first="used").status_code == 422
-    body = start(client).json()
-    assert (body["first_interface"], body["order"]) == ("memory_list", ["memory_list", "scoped_memory"])
+    assert start(client, cell=5).status_code == 422
+    body = start(client, cell=4, ai_hci_background=True).json()
+    assert (body["first_interface"], body["swap"], body["ai_hci_background"]) == ("scoped_memory", True, True)
 
 
 def test_session_resumes_and_keeps_its_assignment(client, tmp_path) -> None:
     start(client)
     client.patch("/api/study", json={"step": 3, "first_interface": "scoped_memory"})  # derived fields are protected
-    resumed = start(client, first="scoped_memory").json()
-    assert (resumed["step"], resumed["first_interface"]) == (3, "memory_list")
+    resumed = start(client, cell=3).json()
+    assert (resumed["step"], resumed["first_interface"], resumed["cell"]) == (3, "memory_list", 1)
     assert (tmp_path / "participants" / "T01" / "study.json").exists()
 
 
-def test_pairs_need_two_of_each_type(client) -> None:
+def test_pairs_need_eight_with_two_of_each_type(client) -> None:
     start(client)
-    lopsided = ["other_people"] * 3 + ["work_or_paid"] * 2 + ["personal_occasion"]
-    assert client.put("/api/study/pairs", json={"pairs": pairs(lopsided)}).status_code == 422
+    client.put("/api/study/facts", json={"facts": FACTS})
+    assert client.put("/api/study/pairs", json={"pairs": pairs(TYPES[:6])}).status_code == 422
+    one_personal = ["other_people"] * 4 + ["work_or_paid"] * 3 + ["personal_occasion"]
+    assert client.put("/api/study/pairs", json={"pairs": pairs(one_personal)}).status_code == 422
     empty = pairs()
     empty[0]["second"]["note"] = " "
     assert client.put("/api/study/pairs", json={"pairs": empty}).status_code == 422
+    study = client.put("/api/study/pairs", json={"pairs": pairs()}).json()
+    assert len(study["candidates"]) == 16 and study["candidates"]["p1-first"] == ["m01", "m02", "m03", "m04"]
 
 
-def test_sets_and_order_inside_an_interface() -> None:
-    requests = build_requests(pairs())
-    a = interface_requests({"requests": requests}, 0)
-    # The pair entered first of each type goes to set 1; firsts of all 3 pairs, then seconds, in pair order.
-    assert [r["request_id"] for r in a] == ["p1-first", "p2-first", "p3-first", "p1-second", "p2-second", "p3-second"]
-    b = interface_requests({"requests": requests}, 1)
-    assert [r["pair_id"] for r in b][:3] == ["p4", "p5", "p6"]
-    assert interface_requests({"requests": requests, "swap": True}, 0) == b
+def test_selection_picks_one_pair_of_each_type_per_interface(client) -> None:
+    start(client)
+    client.put("/api/study/facts", json={"facts": FACTS})
+    client.put("/api/study/pairs", json={"pairs": pairs()})
+    assert client.post("/api/study/select").status_code == 409  # judgments missing
+    assert judge(client, "before") == 64  # 16 requests x 4 candidates
+    study = client.post("/api/study/select").json()
+    assert study["selection"]["ok"]
+    chosen = {p["pair_id"]: p["set"] for p in study["selection"]["pairs"] if p["set"]}
+    assert chosen == {"p1": 1, "p2": 1, "p3": 1, "p4": 2, "p5": 2, "p6": 2}  # ties go to entry order
+    left = {p["pair_id"]: p["reason_not_selected"] for p in study["selection"]["pairs"] if not p["set"]}
+    assert set(left) == {"p7", "p8"} and all(left.values())
+    a = [r["request_id"] for r in study["interface_requests"][0]]
+    assert a == ["p1-first", "p2-first", "p3-first", "p1-second", "p2-second", "p3-second"]
+    assert interface_requests({**study, "swap": True}, 0) == study["interface_requests"][1]
 
 
-def test_each_interface_starts_fresh(client) -> None:
-    """Spec section 5: a rule and a removal in the first interface do not reach the second."""
+def test_failed_selection_waits_for_an_added_pair(client) -> None:
+    start(client)
+    client.put("/api/study/facts", json={"facts": FACTS})
+    client.put("/api/study/pairs", json={"pairs": pairs()})
+    judge(client, "before", lambda rid, mid: "yes" if rid == "p6-second" else ("no" if mid == "m01" else "yes"))
+    study = client.post("/api/study/select").json()
+    assert (study["selection"]["ok"], study["selection"]["missing"], study["phase"]) == (
+        False,
+        ["personal_occasion"],
+        "waiting",
+    )
+    extra = {"type": "personal_occasion", "first": {"ask": "A.", "note": "a"}, "second": {"ask": "B.", "note": "b"}}
+    study = client.post("/api/study/pairs/add", json=extra).json()
+    assert study["phase"] == "judging" and len(study["pairs"]) == 9
+    items = client.get("/api/study/judgments/before").json()["items"]
+    assert {i["request_id"] for i in items if i["memories"]} == {"p9-first", "p9-second"}
+    judge(client, "before", lambda rid, mid: "no" if mid == "m01" else "yes")
+    study = client.post("/api/study/select").json()
+    assert study["selection"]["ok"]
+    assert {p["pair_id"] for p in study["selection"]["pairs"] if p["set"]} >= {"p3", "p9"}
+
+
+def test_each_interface_starts_fresh_and_each_request_a_new_conversation(client) -> None:
+    """Spec section 6: a rule and a removal in the first interface do not reach the second."""
     ready(client)
     client.post("/api/study/phase", json={"phase": "tasks", "version": 0})
-    memories = client.get("/api/memories").json()
-    assert [m["id"] for m in memories][:2] == ["m01", "m02"]
-    chat(client, "Request 1 first.")
-    client.post(f"/api/memories/{memories[0]['id']}/rules", json={"text": "Work dinners"})
-    client.delete(f"/api/memories/{memories[1]['id']}")
+    send(client, "p1-first")
+    send(client, "p1-first", "The kids aren't coming.")
+    client.post("/api/memories/m01/rules", json={"text": "Work dinners"})
+    client.delete("/api/memories/m02")
+    send(client, "p2-first")
+    sent = [e for e in events(client) if e["event"] == "request_sent"]
+    assert [e["history_messages"] for e in sent] == [0, 2, 0]  # follow-ups see their request only
+    assert sent[1]["message_id"] == "p1-first-2"
 
     settings = client.post("/api/study/phase", json={"phase": "tasks", "version": 1}).json()
     assert (settings["memory_set"], settings["mode"]) == ("scoped_memory", "changed")
     fresh = client.get("/api/memories").json()
-    assert [m["text"] for m in fresh] == FACTS
-    assert all(m["rules"] == [] for m in fresh)
-    number, _ = chat(client, "Request 4 first.")
-    assert number == 1  # an empty conversation: numbering and history start again
-    sent = [e for e in log_events_for(client) if e["event"] == "request_sent"][-1]
-    assert sent["history_messages"] == 0
+    assert [m["text"] for m in fresh] == FACTS and all(m["rules"] == [] for m in fresh)
+    assert send(client, "p4-first") == 1
 
 
-def log_events_for(client) -> list[dict]:
-    folder = client.app.state.services.store.participant_dir()
-    return [json.loads(line) for line in (folder / "log.jsonl").read_text().splitlines()]
-
-
-def test_candidates_come_from_the_original_memories(client) -> None:
+def test_candidates_are_reused_and_prompts_logged(client) -> None:
     ready(client)
     client.post("/api/study/phase", json={"phase": "tasks", "version": 0})
-    client.delete("/api/memories/m01")  # removed before the request is sent
-    response = client.post("/api/chat", json={"text": "Request 1 first.", "request_id": "p1-first"})
-    assert response.status_code == 200
-    client.post("/api/chat", json={"text": "Actually it's just me.", "request_id": "p1-first"})
-    first, second = [e for e in log_events_for(client) if e["event"] == "request_sent"]
-    assert first["candidate_ids"][0] == "m01"  # still a candidate, though removed
-    assert "m01" in first["excluded_by_removal_or_edit"]
-    assert "m01" not in {m["id"] for m in first["given_to_model"]}
-    for m in first["given_to_model"]:  # what the prompt actually contained
-        assert m["text"] in first["system_prompt"]
-    assert (first["interface"], first["request_id"], second["turn_index"]) == ("memory_list", "p1-first", 2)
-    assert second["history_messages"] == 2  # the correction is answered in the same conversation
+    send(client, "p1-first")
+    client.delete("/api/memories/m01")
+    send(client, "p2-first", "Edited request 2.")  # edited before sending
+    first, second = [e for e in events(client) if e["event"] == "request_sent"]
+    assert [m["id"] for m in first["given_to_model"]] == first["candidate_ids"]  # unchanged store
+    assert first["candidate_ids_sent"] is None
+    assert second["candidate_ids"] == ["m01", "m02", "m03", "m04"]  # from step 3, though m01 is removed
+    assert "m01" in second["excluded_by_removal_or_edit"] and second["candidate_ids_sent"] is not None
+    for e in (first, second):  # what the prompt actually contained
+        given = {m["id"] for m in e["given_to_model"]}
+        for i, fact in enumerate(FACTS, 1):
+            assert (f") {fact}" in e["system_prompt"]) == (f"m{i:02d}" in given)
 
 
-def test_unchanged_store_gives_exactly_the_candidates(client) -> None:
+def test_dont_use_again_removes_and_is_logged(client) -> None:
     ready(client)
     client.post("/api/study/phase", json={"phase": "tasks", "version": 0})
-    client.post("/api/chat", json={"text": "Request 1 first.", "request_id": "p1-first"})
-    sent = next(e for e in log_events_for(client) if e["event"] == "request_sent")
-    assert [m["id"] for m in sent["given_to_model"]] == sent["candidate_ids"]
+    send(client, "p1-first")
+    assert client.post("/api/memories/m03/dont-use").json()["id"] == "m03"
+    assert "m03" not in {m["id"] for m in client.get("/api/memories").json()}
+    assert any(e["event"] == "dont_use_again" and e["request_id"] == "p1-first" for e in events(client))
 
 
-def test_judgments_identification_questionnaire_and_export(client) -> None:
-    ready(client, swap_ident=True)
-    client.post("/api/study/phase", json={"phase": "tasks", "version": 1})
-    number, _ = chat_request(client, "p4-first")
+def test_after_judgments_cover_selected_requests_in_a_new_order(client) -> None:
+    ready(client)
+    before = [i["request_id"] for i in client.get("/api/study/judgments/before").json()["items"]]
+    after = [i["request_id"] for i in client.get("/api/study/judgments/after").json()["items"]]
+    assert len(before) == 16 and len(after) == 12
+    assert {r[:2] for r in after} == {"p1", "p2", "p3", "p4", "p5", "p6"}
+    assert after != [r for r in before if r in after]
+    assert "answer" not in json.dumps(client.get("/api/study/judgments/after").json())  # no answers shown
+
+
+def test_export_tables_and_blind_coding_sheet(client) -> None:
+    ready(client)
+    client.post("/api/study/phase", json={"phase": "tasks", "version": 1})  # Scoped Memory gets set 2
+    for rid in ("p4-first", "p4-second"):
+        number = send(client, rid)
+        client.get(f"/api/effects/{number}")
+    number = send(client, "p4-second", "Actually it's for work.")
     client.get(f"/api/effects/{number}")
     client.post("/api/log", json={"event": "switch_changed", "request_no": number, "memory_id": "m02", "value": "off"})
-    client.post("/api/log", json={"event": "fit_rated", "request_id": "p4-first", "rating": 5})
-    client.post("/api/log", json={"event": "request_done", "request_id": "p4-first", "time_on_request_ms": 1200})
-
-    items = client.get("/api/study/judgments").json()["items"]
-    assert [i["request_id"] for i in items] == ["p4-first"]
-    assert "answer" not in json.dumps(items)  # the judgment screen never shows answers
-    for k, m in enumerate(items[0]["memories"]):
-        judgment = {"request_id": "p4-first", "memory_id": m["id"], "judgment": "no", "response_time_ms": 900}
-        assert client.post("/api/study/judgments", json={**judgment, "order_index": k}).status_code == 200
-
-    pre = client.get("/api/study/identification/pre").json()
-    assert pre["set"] == 2 and len(pre["items"]) == 4 and len(pre["memories"]) == 10
-    assert "reference_shaped_ids" not in pre["items"][0]
-    answer = {"item_id": pre["items"][0]["item_id"], "phase": "pre", "selected_ids": ["e01"], "response_time_ms": 5}
-    client.post("/api/study/identification", json=answer)
+    client.post("/api/memories/m01/rules", json={"text": "Work dinners"})
+    client.post("/api/log", json={"event": "fit_rated", "request_id": "p4-second", "rating": 5})
+    client.post(
+        "/api/log",
+        json={
+            "event": "request_done",
+            "request_id": "p4-second",
+            "request_no": number,
+            "time_on_request_ms": 1200,
+            "shown_text": "The answer without m02.",
+        },
+    )
+    judge(client, "after")
     q = {"version": 1, "tlx": [10, 0, 20, 30, 40, 50], "control": 6, "trust": 5}
     assert client.post("/api/study/questionnaire", json=q).status_code == 200
 
@@ -151,31 +224,39 @@ def test_judgments_identification_questionnaire_and_export(client) -> None:
     def table(name: str) -> list[dict]:
         return list(csv.DictReader(io.StringIO(files.read(name).decode())))
 
-    request = next(r for r in table("requests.csv") if r["request_id"] == "p4-first")
-    assert (request["interface"], request["sent_text"]) == ("scoped_memory", "Request 4 first.")
+    assert len(table("requests.csv")) == 16 and len(table("pairs.csv")) == 8
+    request = next(r for r in table("requests.csv") if r["request_id"] == "p4-second")
+    assert (request["interface"], request["n_turns"], request["final_message_id"]) == (
+        "scoped_memory",
+        "2",
+        "p4-second-2",
+    )
     assert request["fit_rating"] == "5"
-    candidates = table("candidates.csv")
-    m02 = next(c for c in candidates if c["memory_id"] == "m02")
-    assert (m02["given_to_model"], m02["switched_off"], m02["used"]) == ("True", "True", "False")
-    assert len(table("judgments.csv")) == len(candidates)
+    m02 = next(c for c in table("candidates.csv") if c["request_id"] == "p4-second" and c["memory_id"] == "m02")
+    assert (m02["given_to_model_first_answer"], m02["given_to_model_final_answer"], m02["switched_off"]) == (
+        "True", "False", "True")  # fmt: skip
+    answers = [a for a in table("answers.csv") if a["request_id"] == "p4-second"]
+    assert [(a["is_first"], a["is_final"]) for a in answers] == [("True", "False"), ("False", "True")]
+    assert {j["phase"] for j in table("judgments.csv")} == {"before", "after"}
+    assert table("rules.csv")[0]["created_on_request_id"] == "p4-second"
+    assert {r["request_id"] for r in table("rule_matches.csv")} == set(client.get("/api/study").json()["candidates"])
     assert table("questionnaire.csv")[0]["tlx_mean"] == "25.0"
-    assert {"chat_turn", "switch_off"} <= {a["action"] for a in table("actions.csv")}
-    assert len(table("effect_lines.csv")) == len(candidates)
-    assert table("identification.csv")[0]["n_total"] == "10"
-    assert "rater1_meaningful" in files.read("effect_line_sample.csv").decode()
 
-
-def chat_request(client, request_id: str) -> tuple[int, str]:
-    response = client.post("/api/chat", json={"text": "Request 4 first.", "request_id": request_id})
-    return int(response.headers["X-Request-No"]), response.text
+    sheet = files.read("coding_sheet.csv").decode()
+    assert sheet.splitlines()[0] == "item_id,request_text,answer_text,memory_text,coder_reflects"
+    assert "T01" not in sheet and "scoped_memory" not in sheet and "memory_list" not in sheet
+    key = table("coding_key.csv")
+    assert {k["answer_type"] for k in key} == {"first_answer_first_request", "final_answer_second_request"}
+    final = next(r for r in table("coding_sheet.csv") if r["item_id"] in
+                 {k["item_id"] for k in key if k["answer_type"].startswith("final")})  # fmt: skip
+    assert final["answer_text"] == "The answer without m02."  # what the participant saw when moving on
 
 
 def test_assignment_counts_completed_cells(client) -> None:
     start(client, code="A1")
     client.patch("/api/study", json={"completed": "2026-11-02"})
     counts = client.get("/api/study/assignment").json()
-    assert counts["counts"]["memory_list|no_swap"] == 1
-    assert counts["next"] == {"first_interface": "memory_list", "swap": True}
+    assert counts["counts"]["1"] == 1 and counts["next"] == 2
 
 
 def test_end(client, tmp_path) -> None:
@@ -184,31 +265,3 @@ def test_end(client, tmp_path) -> None:
     client.post("/api/study/end")
     assert client.get("/api/study").json() == {"participant": ""}
     assert client.patch("/api/study", json={"step": 1}).status_code == 409
-
-
-def section(fact: dict, k: int, answer: str = "it_depends") -> dict:
-    requests = enumerate(fact["requests"])
-    answers = [{"request_type": r["request_type"], "answer": answer, "order_index": j} for j, r in requests]
-    return {"fact_id": fact["fact_id"], "order_index": k, "answers": answers, "rule_text": "Only for me."}
-
-
-def test_shared_facts_are_stored_and_exported(client) -> None:
-    ready(client)
-    data = client.get("/api/study/shared-facts").json()
-    assert len(data["facts"]) == 5 and all(len(f["requests"]) == 4 for f in data["facts"])
-    assert data == client.get("/api/study/shared-facts").json()  # the random order is kept when resumed
-
-    short = section(data["facts"][0], 0)
-    short["answers"] = short["answers"][:3]
-    assert client.post("/api/study/shared-facts", json=short).status_code == 422  # all four are required
-    for k, fact in enumerate(data["facts"]):
-        assert client.post("/api/study/shared-facts", json=section(fact, k)).status_code == 200
-    client.post("/api/study/shared-facts/final", json={"choice": "Other", "other_text": "Ask once, then remember."})
-    assert client.get("/api/study/shared-facts").json()["final_done"]
-
-    files = zipfile.ZipFile(io.BytesIO(client.get("/api/export").content))
-    rows = list(csv.DictReader(io.StringIO(files.read("shared_facts.csv").decode())))
-    assert len(rows) == 21  # 20 answers and the closing question
-    assert {r["request_type"] for r in rows[:20]} == {"self", "others", "paid_or_work", "broad"}
-    assert all(r["request_text"] and r["fact_text"] for r in rows[:20])
-    assert (rows[-1]["answer"], rows[-1]["reason_text"]) == ("Other", "Ask once, then remember.")

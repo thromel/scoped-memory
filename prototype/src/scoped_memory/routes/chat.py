@@ -11,7 +11,7 @@ from fastapi.responses import StreamingResponse
 from ..config import ANSWER_TEMPERATURE
 from ..memory import left_out_by_rules, relevant, same_memories, system_prompt, with_length_nudge
 from ..schemas import ChatIn, RegenerateIn
-from ..services import Services, ServicesDep
+from ..services import ServicesDep
 from ..store import Memory
 from ..turns import compare_one, shown_effects
 
@@ -21,15 +21,13 @@ router = APIRouter(prefix="/api", tags=["chat"])
 ANSWER_PROMPTS = ("system", "memory_header", "memory_guide", "length_nudge", "relevant", "match", "compare")
 
 
-def _candidates(s: Services, request_id: str | None, text: str, model: str) -> list[Memory] | None:
-    """The study request's candidate memories: retrieval over the participant's original memories, before any rule,
-    edit or removal. Computed once per request, from the text actually sent. None outside study requests."""
-    original = (s.store.study() or {}).get("original_memories")
-    if not request_id or not original:
+def _candidates(study: dict, request_id: str | None) -> list[Memory] | None:
+    """The study request's candidate memories, computed from its pre-filled text at the end of step 3 (retrieval over
+    the original memories, before any rule, edit or removal). None outside study requests."""
+    ids = (study.get("candidates") or {}).get(request_id or "")
+    if ids is None:
         return None
-    if request_id not in s.turns.candidates:
-        s.turns.candidates[request_id] = relevant(s.llm, s.prompts, original, text, model)
-    return s.turns.candidates[request_id]
+    return [m for m in study["original_memories"] if m["id"] in ids]
 
 
 @router.post("/chat")
@@ -44,8 +42,14 @@ def chat(body: ChatIn, s: ServicesDep) -> StreamingResponse:
     # Rules exist only in "changed" mode; the other modes ignore saved rules, so baselines stay clean in any order.
     use_rules = settings["mode"] == "changed" and any(m.get("rules") for m in current)
     left_out = left_out_by_rules(s.llm, s.prompts, current, context, model) if use_rules else {}
-    candidates = _candidates(s, body.request_id, earlier[0].text if earlier else text, model)
-    original = (s.store.study() or {}).get("original_memories") or []
+    study = s.store.study() or {}
+    candidates = _candidates(study, body.request_id)
+    original = study.get("original_memories") or []
+    prefilled = next((r["text"] for r in study.get("requests", []) if r["request_id"] == body.request_id), None)
+    # Robustness check: when the participant edited the request before sending it, retrieval on the text as sent.
+    sent_ids = None
+    if candidates is not None and not earlier and text != prefilled:
+        sent_ids = [m["id"] for m in relevant(s.llm, s.prompts, original, text, model)]
     if candidates is not None and same_memories(current, original):
         # Nothing edited, removed or added: the prompt gets the candidates minus what rules leave out, so the two
         # interfaces differ only in what the participant did, not in a second, random retrieval.
@@ -53,7 +57,7 @@ def chat(body: ChatIn, s: ServicesDep) -> StreamingResponse:
     else:
         memories = relevant(s.llm, s.prompts, [m for m in current if m["id"] not in left_out], context, model)
     user = with_length_nudge(s.prompts, text)
-    history = s.turns.history()
+    history = s.turns.history(body.request_id)  # each study request starts a new conversation
     system = system_prompt(s.prompts, memories)
 
     # Answers without each memory start now, in parallel with the main answer, so effects are ready soon after it.
@@ -90,7 +94,9 @@ def chat(body: ChatIn, s: ServicesDep) -> StreamingResponse:
         prompt_versions=turn.prompt_versions,
         request_text=text,
         turn_index=turn.turn_index,
+        message_id=f"{body.request_id}-{turn.turn_index}" if body.request_id else None,
         candidate_ids=candidate_ids,
+        candidate_ids_sent=sent_ids,
         excluded_by_rule={i: r for i, r in left_out.items() if candidate_ids is None or i in candidate_ids},
         excluded_by_removal_or_edit=[
             c["id"] for c in candidates or [] if c["id"] not in by_id or by_id[c["id"]]["text"] != c["text"]

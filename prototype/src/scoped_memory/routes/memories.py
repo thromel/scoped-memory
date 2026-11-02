@@ -8,7 +8,7 @@ from fastapi import APIRouter, HTTPException
 
 from ..memory import find_memory, match, new_memory
 from ..schemas import RestoreIn, RuleCheckIn, RuleFixIn, TextIn
-from ..services import ServicesDep
+from ..services import Services, ServicesDep
 from ..store import Memory
 
 router = APIRouter(prefix="/api/memories", tags=["memories"])
@@ -55,18 +55,23 @@ def edit_memory(memory_id: str, body: TextIn, s: ServicesDep) -> Memory:
     return memory
 
 
-@router.delete("/{memory_id}")
-def remove_memory(memory_id: str, s: ServicesDep) -> Memory:
+def _remove(memory_id: str, s: Services, event: str) -> Memory:
     memories = s.store.memories()
     memory = _find(memories, memory_id)
     s.store.save_memories([m for m in memories if m["id"] != memory_id])
-    s.log(
-        "memory_removed",
-        memory_id=memory_id,
-        old_text=memory["text"],
-        rules=[r["text"] for r in memory.get("rules", [])],
-    )
+    s.log(event, memory_id=memory_id, old_text=memory["text"], rules=[r["text"] for r in memory.get("rules", [])])
     return memory  # the client keeps it for Undo
+
+
+@router.delete("/{memory_id}")
+def remove_memory(memory_id: str, s: ServicesDep) -> Memory:
+    return _remove(memory_id, s, "memory_removed")
+
+
+@router.post("/{memory_id}/dont-use")
+def dont_use_again(memory_id: str, s: ServicesDep) -> Memory:
+    """Memory List's "Don't use this again": the same effect as Remove, logged as its own action."""
+    return _remove(memory_id, s, "dont_use_again")
 
 
 @router.post("/restore")
@@ -88,7 +93,7 @@ def add_rule(memory_id: str, body: TextIn, s: ServicesDep) -> dict:
     rule = {"id": uuid.uuid4().hex[:8], "text": body.text}
     memory.setdefault("rules", []).append(rule)
     s.store.save_memories(memories)
-    s.log("rule_saved", memory_id=memory_id, rule_text=body.text)
+    s.log("rule_saved", memory_id=memory_id, rule_id=rule["id"], rule_text=body.text)
     return rule
 
 
@@ -101,7 +106,7 @@ def remove_rule(memory_id: str, rule_id: str, s: ServicesDep) -> dict:
         raise HTTPException(404, "No such rule")
     memory["rules"] = [r for r in memory["rules"] if r["id"] != rule_id]
     s.store.save_memories(memories)
-    s.log("rule_removed", memory_id=memory_id, rule_text=rule["text"])
+    s.log("rule_removed", memory_id=memory_id, rule_id=rule_id, rule_text=rule["text"])
     return rule
 
 
