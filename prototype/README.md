@@ -18,6 +18,7 @@ API calls, use `MOCK=1 uv run scoped-memory` instead.
 | `MOCK` | off | `1` for fake answers |
 | `MODEL` | `gpt-oss-120b` | Model when none is picked in Settings |
 | `SCOPED_MEMORY_DATA_DIR` | `data` | Where memories, settings and logs are stored |
+| `SCOPED_MEMORY_STUDY_DIR` | `study` | Identification items and consent text |
 | `PARTICIPANT` | `P00` | Code written to the log outside study sessions |
 | `HOST`, `PORT` | `127.0.0.1`, `8000` | Where the server listens |
 
@@ -31,26 +32,58 @@ API calls, use `MOCK=1 uv run scoped-memory` instead.
 Settings also picks the model (Qwen 3.5 122B was the fastest always-on Aleph model) and
 hides the header model picker for participants.
 
-## Study sessions
-Press Ctrl+Shift+Y for the researcher panel: enter a participant code, choose the two
-versions and their order, and start. An existing code resumes where it stopped. Each
-participant's facts, requests, ratings and event log live in `data/participants/<code>/`
-(never committed). "Export log" downloads everything as one JSON file.
+## Study sessions (Study 2)
+Press Ctrl+Shift+Y for the researcher panel: enter a participant code, choose the first
+interface (`memory_list` = Version 2 or `scoped_memory` = Version 3), whether to swap request
+sets and identification sets, and start. The panel suggests the counterbalancing cell for the
+next participant (first interface x request-set swap) and counts completed participants per
+cell. An existing code resumes where it stopped. Participants only ever see "Assistant A"
+(the first interface in their session) and "Assistant B".
+
+The participant goes through 8 steps and cannot go back (the researcher panel can):
+1. Welcome and consent. 2. 10 to 15 facts. 3. 12 requests in 6 pairs (2 of each type), each
+with a private note. 4. Identification task, set 1. 5 and 6. Each interface: tutorial, a
+practice request, 6 requests (first requests of its 3 pairs, then the second ones) with fit
+ratings, then NASA-TLX, control and trust. 7. Yes/No judgments of every candidate memory for
+all 12 requests (no answers shown), then identification set 2. 8. Thank you.
+
+Each interface starts from its own fresh copy of the step-2 facts (`original_memories`, ids
+`m01`...), with no rules and an empty conversation. Inside an interface the requests share one
+conversation, so a correction typed in chat carries over. For every request the server logs
+its candidate memories (retrieval over the original memories, before any rule, edit or removal),
+what rules and removals excluded, and the exact memories and system prompt given to the model.
+
+"Export study data" downloads the current participant as a zip of CSV tables (participants,
+memories, requests, candidates, actions, judgments, identification, questionnaire, effect
+lines) plus `effect_line_sample.csv`, a random sample of N effect comparisons (N in the panel)
+with empty columns for two raters. "Export all participants" does the same over everyone.
+`analysis/compute_metrics.py` at the repository root turns either zip into
+`metrics_by_participant.csv` (correct memory use on later requests and the other measures).
+
+Study content the researcher edits without code changes, in `study/`:
+- `identification_items.json`: the example user's 10 memories and 8 answers (two sets of 4),
+  each with the memory ids that shaped it. The answers are placeholders until replaced.
+- `consent.md`: the full consent form (placeholder until the final text).
+
+Effect lines follow a fixed protocol: answers and the answers without each memory use the same
+model and system prompt at temperature 0, and the comparison counts only a different
+recommendation, plan, amount or constraint. Each comparison is logged with the answer without
+the memory, the raw comparison output and the version of each prompt.
 
 "Prompts" in the same panel shows every prompt the app sends (assistant instructions, memory
 guidance, retrieval, effect lines, rule matching, suggestions and rewording). Edits are checked
 before saving, stored in `data/prompts.json`, and each request logs a `prompts_version`.
 
-The server runs one session at a time: anything done in another browser tab while a
-session runs is logged under that participant.
-
-Before the pilot, replace the placeholder consent text and questionnaire items at the top
-of `src/scoped_memory/static/js/study.js`.
+Participant data lives in `data/participants/<code>/` (never committed). The server runs one
+session at a time: anything done in another browser tab while a session runs is logged under
+that participant.
 
 ## How it works
 For each request the server:
 1. Leaves out memories whose rules cover the request (Version 3 only).
-2. Picks at most four relevant memories, as memory products do, and streams the answer.
+2. Picks at most four relevant memories, as memory products do, and streams the answer. In a
+   study request whose memories are unchanged, the prompt gets exactly the candidates minus
+   what rules leave out, so the two interfaces never differ by a second, random retrieval.
 3. In parallel, writes the answer without each of those memories, then compares each pair
    to write the effect lines. This runs in every version so answers arrive at the same speed.
 
@@ -63,11 +96,14 @@ src/scoped_memory/
   llm.py          Aleph client and a mock client
   prompts.py      every prompt, with researcher edits and validation
   memory.py       assistant prompt, memory retrieval, rule matching
-  turns.py        requests in the session and the effect-line comparison
+  turns.py        messages in the session, the conversation, and the effect-line comparison
+  study.py        Study 2 plan: original memories, request pairs and sets, judgment items
+  export.py       Study 2 CSV tables and the zip export
   services.py     the shared objects routes depend on, and event logging
   schemas.py      request bodies
   routes/         chat, memories and rules, settings, prompts, study
   static/         index.html, css/app.css, js/ (ES modules)
+study/            identification items and consent text, edited by the researcher
 tests/            API and unit tests, run against the mock client
 ```
 
