@@ -299,3 +299,52 @@ def test_scoring_uses_the_snapshot(client) -> None:
     assert texts and texts <= set(FACTS)
     client.post("/api/study/phase", json={"phase": "tasks", "version": 0})
     assert [m["text"] for m in client.get("/api/memories").json()] == FACTS
+
+
+def personal_pair() -> dict:
+    return {"type": "personal_occasion", "first": {"ask": "A.", "note": "a"}, "second": {"ask": "B.", "note": "b"}}
+
+
+def short_of_personal(client, also_ineligible=()) -> dict:
+    """Pair 6 (personal) is not eligible, and neither are also_ineligible; selection fails for personal occasions."""
+    start(client)
+    client.put("/api/study/facts", json={"facts": FACTS})
+    client.put("/api/study/pairs", json={"pairs": pairs()})
+    all_yes = {"p6-second", *(f"{p}-second" for p in also_ineligible)}
+    judge(client, "before", lambda rid, mid: "yes" if rid in all_yes else ("no" if mid == "m01" else "yes"))
+    return client.post("/api/study/select").json()
+
+
+def test_failed_selection_shows_why_each_pair_is_not_eligible(client) -> None:
+    study = short_of_personal(client)
+    p6 = next(p for p in study["selection"]["pairs"] if p["pair_id"] == "p6")
+    assert (p6["eligible"], p6["reason_not_selected"], p6["second_request"]) == (
+        False, "no candidate judged No", "Request 6 second.")  # fmt: skip
+    assert [c["judgment"] for c in p6["second_candidates"]] == ["yes"] * 4
+    assert [r["ok"] for r in study["selection_runs"]] == [False]
+
+
+def test_after_one_extra_pair_another_type_fills_in(client) -> None:
+    short_of_personal(client)
+    client.post("/api/study/pairs/add", json=personal_pair())
+    judge(client, "before", lambda rid, mid: "yes")  # the extra pair is not eligible either
+    study = client.post("/api/study/select").json()
+    assert study["selection"]["ok"] and study["phase"] != "waiting"
+    assert study["selection"]["imbalance"] == [
+        {"set": 2, "missing_type": "personal_occasion", "substitute_pair_id": "p7", "substitute_type": "other_people"}
+    ]
+    sets = {p["pair_id"]: p["set"] for p in study["selection"]["pairs"] if p["set"]}
+    assert sets == {"p1": 1, "p2": 1, "p3": 1, "p4": 2, "p5": 2, "p7": 2}
+    assert [r["ok"] for r in study["selection_runs"]] == [False, True]
+    files = zipfile.ZipFile(io.BytesIO(client.get("/api/export").content))
+    rows = {r["pair_id"]: r for r in csv.DictReader(io.StringIO(files.read("pairs.csv").decode()))}
+    assert rows["p7"]["substitute_for"] == "personal_occasion" and rows["p9"]["reason_not_selected"]
+
+
+def test_without_enough_eligible_pairs_any_type_is_asked_for(client) -> None:
+    short_of_personal(client, also_ineligible=("p7", "p8"))
+    client.post("/api/study/pairs/add", json=personal_pair())
+    judge(client, "before", lambda rid, mid: "yes")
+    study = client.post("/api/study/select").json()
+    assert (study["selection"]["ok"], study["selection"]["need_any_type"], study["phase"]) == (False, True, "waiting")
+    assert not any(p["set"] or p["substitute_for"] for p in study["selection"]["pairs"])

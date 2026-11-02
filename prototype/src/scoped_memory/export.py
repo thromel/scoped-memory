@@ -23,7 +23,7 @@ COLUMNS = {
     "memories.csv": ["participant", "memory_id", "text"],
     "pairs.csv": [
         "participant", "pair_id", "pair_type", "eligible", "no_items_second", "selected", "set", "interface",
-        "reason_not_selected",
+        "substitute_for", "reason_not_selected",
     ],
     "requests.csv": [
         "participant", "request_id", "pair_id", "pair_type", "position", "interface", "prefilled_text", "sent_text",
@@ -175,6 +175,7 @@ def tables(code: str, study: dict[str, Any], log: list[Row], rule_matches: dict[
                 "selected": p["pair_id"] in sets,
                 "set": sets.get(p["pair_id"], ""),
                 "interface": set_interface.get(sets.get(p["pair_id"]), "none"),
+                "substitute_for": p.get("substitute_for", ""),
                 "reason_not_selected": "" if p["pair_id"] in sets else p["reason_not_selected"],
             }
         )

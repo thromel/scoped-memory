@@ -32,7 +32,7 @@ router = APIRouter(prefix="/api", tags=["study"])
 
 # Fields only the server writes; a progress update cannot overwrite them.
 DERIVED = {"cell", "first_interface", "order", "swap", "created", "original_memories", "memory_snapshot", "pairs",
-           "requests", "candidates", "judgments", "selection", "questionnaires"}  # fmt: skip
+           "requests", "candidates", "judgments", "selection", "selection_runs", "questionnaires"}  # fmt: skip
 
 
 def _now() -> str:
@@ -143,7 +143,7 @@ def add_pair(body: PairIn, s: ServicesDep) -> dict:
     pairs = [*study["pairs"], body.model_dump()]
     requests = build_requests(pairs)
     new = requests[-2:]
-    study.update(pairs=pairs, requests=requests, selection=None, phase="judging")
+    study.update(pairs=pairs, requests=requests, phase="judging")  # the failed selection stays for the panel
     study["candidates"] = {**study["candidates"], **_candidates(s, study, new)}
     s.store.save_study(study)
     s.log("pair_added", pair_id=new[0]["pair_id"], pair_type=body.type,
@@ -158,7 +158,17 @@ def select(s: ServicesDep) -> dict:
     if any(item["memories"] for item in judgment_items(study, "before")):
         raise HTTPException(409, "Some before-task judgments are missing")
     study["selection"] = select_pairs(study)
-    if not study["selection"]["ok"]:
+    selection = study["selection"]
+    study.setdefault("selection_runs", []).append(
+        {
+            "at": _now(),
+            "ok": selection["ok"],
+            "missing": selection["missing"],
+            "pairs": len(study["pairs"]),
+            "imbalance": selection["imbalance"],
+        }
+    )
+    if not selection["ok"]:
         study["phase"] = "waiting"
     s.store.save_study(study)
     s.log("pairs_selected", **study["selection"])

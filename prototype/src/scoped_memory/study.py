@@ -12,6 +12,7 @@ from .store import Memory
 
 PAIR_TYPES = ("other_people", "work_or_paid", "personal_occasion")
 POSITIONS = ("first", "second")
+BASE_PAIRS = 8  # pairs every participant writes in step 3; more are added only when selection fails
 
 # Counterbalancing cells: first interface x request-set swap.
 CELLS = {
@@ -80,43 +81,81 @@ def judgment_items(study: Study, phase: str) -> list[dict[str, Any]]:
 
 
 def select_pairs(study: Study) -> dict[str, Any]:
-    """Choose 2 eligible pairs of each type, one for each interface. A pair is eligible if its second request has at
-    least one candidate judged No and one judged Yes before the task. Within a type, the pair with more No items on
-    its second request wins; ties go to entry order. Of the two chosen, the one entered first goes to set 1."""
+    """Choose 6 eligible pairs, 3 per request set, one of each type per set where possible.
+
+    A pair is eligible if its second request has at least one candidate judged No and one judged Yes before the task.
+    Within a type, the pair with more No items on its second request wins; ties go to entry order. Of the two chosen,
+    the one entered first goes to set 1. A type short of eligible pairs fails selection until the researcher has asked
+    for one extra pair of that type; after that, eligible pairs of other types fill its place and the imbalance is
+    recorded. Each pair carries its second request, candidates and judgments, for the researcher panel."""
     before = judgments_of(study, "before")
     candidates = study.get("candidates", {})
+    texts = {m["id"]: m["text"] for m in snapshot(study)}
+    requests = {r["request_id"]: r for r in study.get("requests", [])}
     pairs: dict[str, dict[str, Any]] = {}
-    for order, pair_id in enumerate(dict.fromkeys(r["pair_id"] for r in study.get("requests", []))):
+    for order, pair_id in enumerate(dict.fromkeys(r["pair_id"] for r in requests.values())):
         second = f"{pair_id}-second"
-        votes = [before.get((second, m)) for m in candidates.get(second, [])]
+        ids = candidates.get(second, [])
+        votes = [before.get((second, m)) for m in ids]
         no, yes = votes.count("no"), votes.count("yes")
+        reasons = [f"no candidate judged {v}" for v, n in (("No", no), ("Yes", yes)) if not n]
         pairs[pair_id] = {
             "pair_id": pair_id,
-            "pair_type": next(r["pair_type"] for r in study["requests"] if r["pair_id"] == pair_id),
+            "pair_type": requests[second]["pair_type"],
             "order": order,
             "no_items": no,
             "eligible": no > 0 and yes > 0,
             "set": None,
-            "reason_not_selected": " and ".join(
-                [f"no candidate judged {v}" for v, n in (("No", no), ("Yes", yes)) if not n]
-            ),
+            "substitute_for": "",
+            "reason_not_selected": "the second request has no candidate memories" if not ids else " and ".join(reasons),
+            "second_request": requests[second]["text"],
+            "second_candidates": [
+                {"id": m, "text": texts.get(m, ""), "judgment": before.get((second, m))} for m in ids
+            ],
         }
-    missing = []
+
+    def rank(items):
+        return sorted(items, key=lambda p: (-p["no_items"], p["order"]))
+
+    extra = [p["type"] for p in study.get("pairs", [])[BASE_PAIRS:]]  # pairs the researcher asked for
+    sets: dict[int, list[dict[str, Any]]] = {1: [], 2: []}
+    short = []
     for kind in PAIR_TYPES:
-        ranked = sorted((p for p in pairs.values() if p["pair_type"] == kind and p["eligible"]),
-                        key=lambda p: (-p["no_items"], p["order"]))  # fmt: skip
+        ranked = rank(p for p in pairs.values() if p["pair_type"] == kind and p["eligible"])
         if len(ranked) < 2:
-            missing.append(kind)
-            continue
-        chosen = sorted(ranked[:2], key=lambda p: p["order"])
-        for number, p in enumerate(chosen, 1):
+            short.append(kind)
+        for number, p in enumerate(sorted(ranked[:2], key=lambda p: p["order"]), 1):
             p["set"] = number
+            sets[number].append(p)
         for p in ranked[2:]:
             p["reason_not_selected"] = "eligible, but two pairs of this type had more No items or came first"
+    if any(kind not in extra for kind in short):  # ask for one more pair of that type first
+        for p in pairs.values():
+            p["set"] = None
+            if p["eligible"] and not p["reason_not_selected"]:
+                p["reason_not_selected"] = "selection failed"
+        return {"ok": False, "missing": short, "need_any_type": False, "imbalance": [], "pairs": list(pairs.values())}
+
+    # Fallback: fill each set's missing type with the best remaining eligible pair of another type.
+    spare = rank(p for p in pairs.values() if p["eligible"] and p["set"] is None)
+    imbalance = []
+    for number in (1, 2):
+        for kind in [k for k in PAIR_TYPES if k not in {p["pair_type"] for p in sets[number]}]:
+            if not spare:
+                break
+            p = spare.pop(0)
+            p.update(set=number, substitute_for=kind, reason_not_selected="")
+            sets[number].append(p)
+            imbalance.append({"set": number, "missing_type": kind, "substitute_pair_id": p["pair_id"],
+                              "substitute_type": p["pair_type"]})  # fmt: skip
+    ok = all(len(v) == 3 for v in sets.values())
     for p in pairs.values():
+        if not ok:
+            p.update(set=None, substitute_for="")
         if p["eligible"] and p["set"] is None and not p["reason_not_selected"]:
-            p["reason_not_selected"] = "selection failed for this type"
-    return {"ok": not missing, "missing": missing, "pairs": list(pairs.values())}
+            p["reason_not_selected"] = "selection failed"
+    return {"ok": ok, "missing": [] if ok else short, "need_any_type": not ok, "imbalance": imbalance if ok else [],
+            "pairs": list(pairs.values())}  # fmt: skip
 
 
 def selected_pairs(study: Study) -> dict[str, int]:
