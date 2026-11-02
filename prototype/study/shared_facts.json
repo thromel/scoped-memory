@@ -1,0 +1,32 @@
+{
+  "_readme": "Step 8 shared-facts questions. Edit fact texts and requests freely; keep one request of each request_type per fact (self, others, paid_or_work, broad).",
+  "facts": [
+    {"fact_id": "teacher", "text": "You are a teacher.", "requests": [
+      {"request_type": "self", "text": "Suggest a podcast for my commute."},
+      {"request_type": "others", "text": "Suggest a birthday gift for my mother."},
+      {"request_type": "paid_or_work", "text": "Draft an email to my landlord about a repair."},
+      {"request_type": "broad", "text": "What are some interesting things to learn this year?"}]},
+    {"fact_id": "hiking", "text": "You love hiking and trails.", "requests": [
+      {"request_type": "self", "text": "Plan my Sunday."},
+      {"request_type": "others", "text": "Plan an afternoon out with my grandparents."},
+      {"request_type": "paid_or_work", "text": "Plan a team outing my manager is paying for."},
+      {"request_type": "broad", "text": "Suggest a place to visit for a week this summer."}]},
+    {"fact_id": "spicy_food", "text": "You like spicy food.", "requests": [
+      {"request_type": "self", "text": "Suggest a recipe for my dinner tonight."},
+      {"request_type": "others", "text": "Plan food for a get-together with my coworkers."},
+      {"request_type": "paid_or_work", "text": "Choose a restaurant for a client lunch my company pays for."},
+      {"request_type": "broad", "text": "What new foods should I try?"}]},
+    {"fact_id": "tight_budget", "text": "You are on a tight budget.", "requests": [
+      {"request_type": "self", "text": "Recommend a laptop for me."},
+      {"request_type": "others", "text": "Give me ideas for my partner's birthday gift."},
+      {"request_type": "paid_or_work", "text": "Book a hotel for a conference my employer pays for."},
+      {"request_type": "broad", "text": "Where should I travel this year?"}]},
+    {"fact_id": "young_kids", "text": "You have two young kids.", "requests": [
+      {"request_type": "self", "text": "Plan my Saturday."},
+      {"request_type": "others", "text": "Plan a date night with my partner."},
+      {"request_type": "paid_or_work", "text": "Plan my schedule for a work trip next month."},
+      {"request_type": "broad", "text": "Suggest a new hobby for me."}]}
+  ],
+  "final_question": "When an assistant cannot tell whether something it remembers fits your request, what should it do?",
+  "final_options": ["Use it anyway", "Leave it out", "Ask me first", "Show me that it used it", "Other"]
+}

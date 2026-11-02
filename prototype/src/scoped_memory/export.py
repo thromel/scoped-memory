@@ -35,6 +35,10 @@ COLUMNS = {
         "participant", "interface", "tlx_1", "tlx_2", "tlx_3", "tlx_4", "tlx_5", "tlx_6", "tlx_mean",
         "control", "trust",
     ],
+    "shared_facts.csv": [
+        "participant", "fact_id", "fact_text", "section_order", "request_type", "request_text", "request_order",
+        "answer", "cannot_imagine", "reason_text", "rule_text",
+    ],
     "effect_lines.csv": [
         "participant", "interface", "request_id", "request_no", "memory_id", "effect_text_or_none", "severity",
         "prompt_versions",
@@ -223,6 +227,30 @@ def tables(code: str, study: dict[str, Any], log: list[Row], ident: dict[str, An
                 "tlx_mean": round(sum(tlx) / len(tlx), 2),
                 "control": q["control"],
                 "trust": q["trust"],
+            }
+        )
+    for f in study.get("shared_facts", []):
+        for a in f["answers"]:
+            t["shared_facts.csv"].append(
+                {
+                    "participant": code,
+                    **{k: f[k] for k in ("fact_id", "fact_text", "cannot_imagine", "reason_text", "rule_text")},
+                    "section_order": f["order_index"],
+                    "request_type": a["request_type"],
+                    "request_text": a["request_text"],
+                    "request_order": a["order_index"],
+                    "answer": a["answer"],
+                }
+            )
+    final = study.get("shared_final")
+    if final:  # the closing question, as one row: answer is the option, reason_text the "Other" text
+        t["shared_facts.csv"].append(
+            {
+                "participant": code,
+                "fact_id": "final",
+                "fact_text": final["question"],
+                "answer": final["choice"],
+                "reason_text": final.get("other_text", ""),
             }
         )
     return t

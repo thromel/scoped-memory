@@ -128,3 +128,25 @@ class QuestionnaireIn(BaseModel):
     tlx: Annotated[list[Slider], Field(min_length=6, max_length=6)]  # mental, physical, temporal, performance, ...
     control: Agree
     trust: Agree
+
+
+class SharedAnswerIn(BaseModel):
+    request_type: Literal["self", "others", "paid_or_work", "broad"]
+    answer: Literal["yes", "no", "it_depends"]
+    order_index: Annotated[int, Field(ge=0)]
+
+
+class SharedFactIn(BaseModel):
+    """One step-8 section: a fact and its four requests."""
+
+    fact_id: Text
+    order_index: Annotated[int, Field(ge=0)]
+    answers: Annotated[list[SharedAnswerIn], Field(min_length=4, max_length=4)]
+    cannot_imagine: bool = False
+    reason_text: str = ""
+    rule_text: str = ""
+
+
+class SharedFinalIn(BaseModel):
+    choice: Literal["Use it anyway", "Leave it out", "Ask me first", "Show me that it used it", "Other"]
+    other_text: str = ""

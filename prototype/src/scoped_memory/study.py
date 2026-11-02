@@ -90,6 +90,15 @@ def judgment_items(study: Study, sent: dict[str, dict[str, Any]], seed: str) -> 
     return items
 
 
+def shared_facts_order(facts: list[dict[str, Any]], seed: str) -> list[dict[str, Any]]:
+    """The step-8 facts in a random order, each with its requests in a random order. Seeded, so a resumed screen
+    keeps the same order."""
+    rng = random.Random(f"shared-{seed}")
+    out = [{**f, "requests": rng.sample(f["requests"], len(f["requests"]))} for f in facts]
+    rng.shuffle(out)
+    return out
+
+
 def cell(study: Study) -> str:
     """Counterbalancing cell: first interface x request-set swap."""
     return f"{study['first_interface']}|{'swap' if study.get('swap') else 'no_swap'}"

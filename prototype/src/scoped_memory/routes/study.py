@@ -14,7 +14,17 @@ from fastapi.responses import Response
 from .. import export
 from ..config import INTERFACES, MODELS
 from ..memory import as_memories
-from ..schemas import FactsIn, IdentificationIn, JudgmentIn, PairsIn, PhaseIn, QuestionnaireIn, StudyStartIn
+from ..schemas import (
+    FactsIn,
+    IdentificationIn,
+    JudgmentIn,
+    PairsIn,
+    PhaseIn,
+    QuestionnaireIn,
+    SharedFactIn,
+    SharedFinalIn,
+    StudyStartIn,
+)
 from ..services import Services, ServicesDep
 from ..study import (
     CELLS,
@@ -25,13 +35,15 @@ from ..study import (
     interface_requests,
     judgment_items,
     original_memories,
+    shared_facts_order,
 )
 
 router = APIRouter(prefix="/api", tags=["study"])
 
 # Fields only the server writes; a progress update cannot overwrite them.
 DERIVED = {"first_interface", "order", "swap", "swap_ident", "created", "original_memories", "requests",
-           "judgments", "identification", "questionnaires", "judgment_items"}  # fmt: skip
+           "judgments", "identification", "questionnaires", "judgment_items", "shared_facts",
+           "shared_final"}  # fmt: skip
 
 
 def _now() -> str:
@@ -46,6 +58,14 @@ def _practice_memories() -> list[str]:
 def _identification(s: Services) -> dict[str, Any]:
     """The researcher's identification file (example user and 8 answers)."""
     path = s.config.study_dir / "identification_items.json"
+    if not path.exists():
+        raise HTTPException(500, f"Missing {path}")
+    return json.loads(path.read_text())
+
+
+def _shared_facts(s: Services) -> dict[str, Any]:
+    """The researcher's step-8 file: facts, their four requests, and the closing question."""
+    path = s.config.study_dir / "shared_facts.json"
     if not path.exists():
         raise HTTPException(500, f"Missing {path}")
     return json.loads(path.read_text())
@@ -203,6 +223,48 @@ def add_questionnaire(body: QuestionnaireIn, s: ServicesDep) -> dict:
     study.setdefault("questionnaires", {})[iface] = answer
     s.store.save_study(study)
     s.log("questionnaire_answered", questionnaire_interface=iface, **answer)
+    return {"ok": True}
+
+
+@router.get("/study/shared-facts")
+def get_shared_facts(s: ServicesDep) -> dict:
+    """Step 8: the facts and requests in this participant's random order, and what is already answered."""
+    study, data = _study(s), _shared_facts(s)
+    return {
+        "facts": shared_facts_order(data["facts"], study["created"]),
+        "final_question": data["final_question"],
+        "final_options": data["final_options"],
+        "done": [f["fact_id"] for f in study.get("shared_facts", [])],
+        "final_done": "shared_final" in study,
+    }
+
+
+@router.post("/study/shared-facts")
+def add_shared_fact(body: SharedFactIn, s: ServicesDep) -> dict:
+    """One section's answers, saved with the fact and request texts as shown."""
+    study, data = _study(s), _shared_facts(s)
+    fact = next((f for f in data["facts"] if f["fact_id"] == body.fact_id), None)
+    if fact is None:
+        raise HTTPException(404, "No such fact")
+    texts = {r["request_type"]: r["text"] for r in fact["requests"]}
+    if {a.request_type for a in body.answers} != set(texts):
+        raise HTTPException(422, "Answer each of the four requests once")
+    section = body.model_dump()
+    section["fact_text"] = fact["text"]
+    for a in section["answers"]:
+        a["request_text"] = texts[a["request_type"]]
+    study["shared_facts"] = [f for f in study.get("shared_facts", []) if f["fact_id"] != body.fact_id] + [section]
+    s.store.save_study(study)
+    s.log("shared_fact_answered", **section)
+    return {"ok": True}
+
+
+@router.post("/study/shared-facts/final")
+def add_shared_final(body: SharedFinalIn, s: ServicesDep) -> dict:
+    study = _study(s)
+    study["shared_final"] = {**body.model_dump(), "question": _shared_facts(s)["final_question"]}
+    s.store.save_study(study)
+    s.log("shared_final_answered", **study["shared_final"])
     return {"ok": True}
 
 

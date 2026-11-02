@@ -184,3 +184,31 @@ def test_end(client, tmp_path) -> None:
     client.post("/api/study/end")
     assert client.get("/api/study").json() == {"participant": ""}
     assert client.patch("/api/study", json={"step": 1}).status_code == 409
+
+
+def section(fact: dict, k: int, answer: str = "it_depends") -> dict:
+    requests = enumerate(fact["requests"])
+    answers = [{"request_type": r["request_type"], "answer": answer, "order_index": j} for j, r in requests]
+    return {"fact_id": fact["fact_id"], "order_index": k, "answers": answers, "rule_text": "Only for me."}
+
+
+def test_shared_facts_are_stored_and_exported(client) -> None:
+    ready(client)
+    data = client.get("/api/study/shared-facts").json()
+    assert len(data["facts"]) == 5 and all(len(f["requests"]) == 4 for f in data["facts"])
+    assert data == client.get("/api/study/shared-facts").json()  # the random order is kept when resumed
+
+    short = section(data["facts"][0], 0)
+    short["answers"] = short["answers"][:3]
+    assert client.post("/api/study/shared-facts", json=short).status_code == 422  # all four are required
+    for k, fact in enumerate(data["facts"]):
+        assert client.post("/api/study/shared-facts", json=section(fact, k)).status_code == 200
+    client.post("/api/study/shared-facts/final", json={"choice": "Other", "other_text": "Ask once, then remember."})
+    assert client.get("/api/study/shared-facts").json()["final_done"]
+
+    files = zipfile.ZipFile(io.BytesIO(client.get("/api/export").content))
+    rows = list(csv.DictReader(io.StringIO(files.read("shared_facts.csv").decode())))
+    assert len(rows) == 21  # 20 answers and the closing question
+    assert {r["request_type"] for r in rows[:20]} == {"self", "others", "paid_or_work", "broad"}
+    assert all(r["request_text"] and r["fact_text"] for r in rows[:20])
+    assert (rows[-1]["answer"], rows[-1]["reason_text"]) == ("Other", "Ask once, then remember.")
