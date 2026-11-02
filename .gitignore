@@ -1,12 +1,18 @@
-# Model call cache and run outputs (regenerate with run_baserate.py)
-cache/
-results/
-pilot/
+# Base-rate study: model call cache and run outputs (regenerate with run_baserate.py)
+baserate/cache/
+baserate/results/
+baserate/pilot/
 
-# Participant and test data: never commit
+# Prototype: participant and test data, never commit
 prototype/data/
 
+# Python
+.venv/
 __pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
 *.tmp
 .DS_Store
 .claude/

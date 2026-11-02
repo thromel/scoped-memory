@@ -1,0 +1,12 @@
+line-length = 120
+target-version = "py310"
+
+[lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+
+[lint.per-file-ignores]
+"prototype/src/scoped_memory/prompts.py" = ["E501"]  # prompt text stays exactly as sent to the model
+"baserate/run_baserate.py" = ["E501"]  # judge prompts stay exactly as sent to the model
+
+[lint.isort]
+known-first-party = ["scoped_memory"]
