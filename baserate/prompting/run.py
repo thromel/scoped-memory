@@ -330,6 +330,7 @@ def main() -> None:
     ap.add_argument("--out", type=Path, default=HERE / "out" / "prompting-results.json")
     ap.add_argument("--cache", type=Path, default=HERE / "cache")
     ap.add_argument("--mock", action="store_true", help="fake calls, to test the pipeline")
+    ap.add_argument("--parallel", type=int, default=3, help="requests running at once within a condition")
     args = ap.parse_args()
     if args.assistant == args.judge:
         sys.exit("The judge must be a different model from the assistant.")
@@ -351,10 +352,15 @@ def main() -> None:
     )
 
     records: list[dict] = []
-    with ThreadPoolExecutor(max_workers=2 * RUNS) as pool:
-        for condition in args.conditions:  # all requests for A, then B, then C, in the same order
-            for n, (persona, request) in enumerate(jobs, 1):
-                record = run_request(caller, pool, args, condition, persona, request)
+    # All requests for A, then B, then C, in the same order. Within a condition, a few requests run at once;
+    # records are still saved in request order.
+    with (
+        ThreadPoolExecutor(max_workers=2 * RUNS * args.parallel) as pool,
+        ThreadPoolExecutor(args.parallel) as requests,
+    ):
+        for condition in args.conditions:
+            results = requests.map(lambda job, c=condition: run_request(caller, pool, args, c, *job), jobs)
+            for n, ((persona, request), record) in enumerate(zip(jobs, results, strict=True), 1):
                 records.append(record)
                 save(args.out, args, records)  # after every request, so a stopped run can resume
                 flag = "" if record["status"] == "judged" else "  UNJUDGED"
