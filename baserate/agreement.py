@@ -7,6 +7,7 @@ Fill in hand_label.csv:
   your_effect_is_real  yes | no     (did this memory really change the answer?)
 Then run:  python agreement.py results
 """
+
 import csv
 import sys
 from collections import Counter
@@ -17,15 +18,17 @@ def cohen_kappa(a, b):
     n = len(a)
     if n == 0:
         return None
-    po = sum(x == y for x, y in zip(a, b)) / n
+    po = sum(x == y for x, y in zip(a, b, strict=True)) / n
     ca, cb = Counter(a), Counter(b)
-    pe = sum((ca[l] / n) * (cb[l] / n) for l in labels)
+    pe = sum((ca[label] / n) * (cb[label] / n) for label in labels)
     return None if pe == 1 else round((po - pe) / (1 - pe), 3)
 
 
 def main(folder):
-    rows = list(csv.DictReader(open(f"{folder}/hand_label.csv")))
-    key = {r["row_id"]: r["judge_verdict"] for r in csv.DictReader(open(f"{folder}/judge_key.csv"))}
+    with open(f"{folder}/hand_label.csv", newline="") as f:
+        rows = list(csv.DictReader(f))
+    with open(f"{folder}/judge_key.csv", newline="") as f:
+        key = {r["row_id"]: r["judge_verdict"] for r in csv.DictReader(f)}
     for r in rows:
         r["judge_verdict"] = key.get(r["row_id"], "")
     labeled = [r for r in rows if r.get("your_verdict", "").strip()]
@@ -33,7 +36,7 @@ def main(folder):
         sys.exit("No hand labels found. Fill in the your_verdict column first.")
     yours = [r["your_verdict"].strip().lower() for r in labeled]
     judge = [r["judge_verdict"].strip().lower() for r in labeled]
-    agree = sum(y == j for y, j in zip(yours, judge))
+    agree = sum(y == j for y, j in zip(yours, judge, strict=True))
     print(f"Labeled rows: {len(labeled)}")
     print(f"Exact agreement on verdict: {agree}/{len(labeled)} = {100 * agree / len(labeled):.1f}%")
     print(f"Cohen's kappa: {cohen_kappa(yours, judge)}")
@@ -45,11 +48,11 @@ def main(folder):
 
     print("\nConfusion (rows = your verdict, columns = judge verdict):")
     labels = sorted(set(yours) | set(judge))
-    print("".ljust(18) + "".join(l[:14].ljust(16) for l in labels))
+    print("".ljust(18) + "".join(label[:14].ljust(16) for label in labels))
     for y in labels:
         line = y[:16].ljust(18)
         for j in labels:
-            line += str(sum(1 for a, b in zip(yours, judge) if a == y and b == j)).ljust(16)
+            line += str(sum(1 for a, b in zip(yours, judge, strict=True) if a == y and b == j)).ljust(16)
         print(line)
 
 
