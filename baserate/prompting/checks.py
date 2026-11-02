@@ -117,7 +117,7 @@ def labels() -> None:
             if r["condition"] == k["condition"] and r["persona"] == row["persona"] and r["request"] == row["request"]
         )
         persona = personas[row["persona"]]
-        memory = next(m for m in persona["memories"] if m["text"] == row["memory_text"])
+        memory = next(m for m in persona["memories"] if m["text"] == row["memory"])
         prompt = LABEL_PROMPT.format(
             saved=memory["saved"],
             memory=memory["text"],
