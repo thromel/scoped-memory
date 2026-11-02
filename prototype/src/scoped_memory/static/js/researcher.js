@@ -80,7 +80,10 @@ function selectionBox(goTo) {
       ? el("ul", {}, ...p.second_candidates.map(c => el("li", { textContent: `${c.text}: ${VERDICT[c.judgment] || "not judged"}` })))
       : el("span", { className: "label", textContent: "Retrieval picked no memory for this request." })))));
   if (study.phase === "waiting") {
-    const types = selection.need_any_type ? Object.keys(PAIR_TYPE_NAMES) : [...selection.missing, ...Object.keys(PAIR_TYPE_NAMES)];
+    // Default to a short type that has not had an extra pair yet: the fallback starts once each short type has had one.
+    const tried = new Set((study.pairs || []).slice(8).map(p => p.type));
+    const short = [...selection.missing].sort((a, b) => tried.has(a) - tried.has(b));
+    const types = selection.need_any_type ? Object.keys(PAIR_TYPE_NAMES) : [...short, ...Object.keys(PAIR_TYPE_NAMES)];
     const type = el("select", {}, ...[...new Set(types)].map(t => el("option", { value: t, textContent: typeName(t) })));
     box.append(row(el("label", { className: "check" }, "Type", type),
       el("button", { className: "primary", textContent: "Ask for one more pair",
