@@ -1,5 +1,6 @@
 /* Scoped Memory: ChatGPT-style layout. Colours are tokens with a dark-mode set. */
 :root {
+  color-scheme: light dark;  /* native controls (dropdowns, scrollbars) follow the theme */
   --bg: #ffffff; --sidebar: #f9f9f9; --text: #0d0d0d; --muted: #5d5d5d; --line: #e5e5e5; --hover: #ececec;
   --bubble: #f4f4f4; --composer: #ffffff; --send: #0d0d0d; --send-text: #ffffff;
   --accent: #1f5fbf; --accent-soft: #e8f0fc; --danger: #b42318; --ok: #1a7f37;
@@ -13,7 +14,7 @@
 [hidden] { display: none !important; }  /* class rules with display: flex must not override hidden */
 body { margin: 0; height: 100vh; display: flex; background: var(--bg); color: var(--text);
        font: 16px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
-button, input, textarea { font: inherit; color: inherit; }
+button, input, textarea, select { font: inherit; color: inherit; }
 button { min-height: 44px; min-width: 44px; padding: 0 14px; border-radius: 10px; cursor: pointer;
          border: 1px solid var(--line); background: transparent; }
 button:hover { background: var(--hover); }
@@ -189,6 +190,18 @@ dialog input[type="text"] { min-height: 40px; border: 1px solid var(--line); bor
 #screen .ticks label { display: flex; gap: 10px; align-items: center; min-height: 40px; cursor: pointer; }
 #screen fieldset.ticks { border: none; padding: 0; margin: 0; }
 #screen fieldset.ticks legend { font-weight: 600; margin-bottom: 6px; }
+#screen .type { display: flex; flex-direction: column; gap: 2px; background: var(--accent-soft); border-radius: 10px;
+               padding: 8px 12px; }
+#screen .type strong { color: var(--text); }
+#screen .type span { font-size: 14px; color: var(--muted); }
+#screen fieldset.types { border: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+#screen fieldset.types legend { font-weight: 600; margin-bottom: 6px; }
+#screen fieldset.types label { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--line);
+                                border-radius: 10px; padding: 8px 12px; cursor: pointer; }
+#screen fieldset.types label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+#screen fieldset.types input { margin-top: 5px; accent-color: var(--accent); }
+#screen fieldset.types span { display: flex; flex-direction: column; }
+#screen fieldset.types small { color: var(--muted); font-size: 14px; }
 #screen .half { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--line); padding-top: 10px; }
 #screen select { min-height: 40px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); padding: 0 10px; }
 #screen .consent-text { white-space: pre-wrap; }

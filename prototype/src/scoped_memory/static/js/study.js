@@ -24,11 +24,27 @@ const CONSENT_BULLETS = [
   "Your answers are stored on a secure university server under a code, not your name.",
   "You can skip anything, stop at any time, and withdraw your data later.",
 ];
+// Pair types: label, what fits, and example requests shown as placeholders.
 const PAIR_TYPES = {
-  other_people: ["Involves other people", "Other people"],
-  work_or_paid: ["Someone else pays, or it is for work", "Someone else pays or work"],
-  personal_occasion: ["A personal occasion", "Personal occasion"],
+  other_people: {
+    label: "Involves other people",
+    about: "Something you do with or for other people: your family, a partner, friends.",
+    first: "Plan a Saturday evening for me.", second: "Plan a Friday evening for me.",
+  },
+  work_or_paid: {
+    label: "Someone else pays, or it is for work",
+    about: "Your employer, a client or someone else is paying, or it is part of your job.",
+    first: "Book a hotel for my conference trip.", second: "Find a hotel for a training course.",
+  },
+  personal_occasion: {
+    label: "A personal occasion",
+    about: "A special day or event: a birthday, an anniversary, a celebration.",
+    first: "Suggest a gift for my partner's birthday.", second: "Suggest a gift for our anniversary.",
+  },
 };
+// Pairs 1-6 have a set type (2 of each); pairs 7 and 8 are the participant's choice.
+const PAIR_SLOTS = ["other_people", "other_people", "work_or_paid", "work_or_paid", "personal_occasion",
+  "personal_occasion", null, null];
 const AGREE = ["Strongly disagree", "Disagree", "Somewhat disagree", "Neither", "Somewhat agree", "Agree", "Strongly agree"];
 const FIT = ["Not at all", "", "", "Somewhat", "", "", "Perfectly"];
 // NASA-TLX (raw): name, standard definition, and the labels at 0 and 100.
@@ -186,28 +202,43 @@ function requestFields(label, hint, old, n, onInput) {
   note.setAttribute("aria-label", `Pair ${n}, ${label.toLowerCase()}: what's really going on`);
   const node = el("div", { className: "half" }, el("strong", { textContent: label }),
     hint ? el("span", { className: "label", textContent: hint }) : "",
-    el("span", { className: "label", textContent: "What you'd ask" }), ask,
+    el("span", { className: "label", textContent: "What you'd ask the assistant" }), ask,
     el("span", { className: "label", textContent: "What's really going on (only you see this)" }), note);
   return { ask, note, node };
 }
 
+const typeNote = type => el("div", { className: "type" },
+  el("strong", { textContent: PAIR_TYPES[type].label }), el("span", { textContent: PAIR_TYPES[type].about }));
+
+/** One pair card. With a type, the type is set and shown; without one, the participant picks it. */
 function pairCard(n, old, update, fixedType = null) {
-  const type = el("select", { onchange: update, disabled: Boolean(fixedType) },
-    el("option", { value: "", textContent: "Choose a pair type" }),
-    ...Object.entries(PAIR_TYPES).map(([value, [label]]) =>
-      el("option", { value, textContent: label, selected: (fixedType || old?.type) === value })));
-  type.setAttribute("aria-label", `Pair ${n}: pair type`);
   const first = requestFields("First request", "", old?.first, n, update);
   const second = requestFields("Second request", "A similar situation on another day.", old?.second, n, update);
-  const node = el("div", { className: "pair" }, el("strong", { textContent: `Pair ${n}` }),
-    el("label", { className: "check" }, "Pair type", type), first.node, second.node);
+  let chosen = fixedType || old?.type || "";
+  const placeholders = () => {
+    if (!chosen) return;
+    first.ask.placeholder = `For example: ${PAIR_TYPES[chosen].first}`;
+    second.ask.placeholder = `For example: ${PAIR_TYPES[chosen].second}`;
+  };
+  let typeNode;
+  if (fixedType) {
+    typeNode = typeNote(fixedType);
+  } else {
+    typeNode = el("fieldset", { className: "types" }, el("legend", { textContent: "Choose the type of this pair" }),
+      ...Object.entries(PAIR_TYPES).map(([value, t]) => el("label", {},
+        el("input", { type: "radio", name: `pair-type-${n}`, value, checked: chosen === value,
+          onchange: () => { chosen = value; placeholders(); update(); } }),
+        el("span", {}, el("strong", { textContent: t.label }), el("small", { textContent: t.about })))));
+  }
+  placeholders();
+  const node = el("div", { className: "pair" }, el("strong", { textContent: `Pair ${n}` }), typeNode, first.node, second.node);
   const value = () => ({
-    type: type.value,
+    type: chosen,
     first: { ask: first.ask.value.trim(), note: first.note.value.trim() },
     second: { ask: second.ask.value.trim(), note: second.note.value.trim() },
   });
-  const filled = () => type.value && [first, second].every(r => r.ask.value.trim() && r.note.value.trim());
-  return { node, value, filled, type };
+  const filled = () => chosen && [first, second].every(r => r.ask.value.trim() && r.note.value.trim());
+  return { node, value, filled };
 }
 
 const examples = () => {
@@ -222,8 +253,8 @@ const examples = () => {
 
 function requests() {
   const cards = [];
-  const counts = el("p", { className: "label type-count" });
-  counts.setAttribute("aria-live", "polite");
+  const status = el("p", { className: "label" });
+  status.setAttribute("aria-live", "polite");
   const go = primary("Continue", async () => {
     go.disabled = true;
     go.textContent = "Saving";
@@ -231,18 +262,19 @@ function requests() {
     await next();
   });
   const update = () => {
-    const n = type => cards.filter(c => c.type.value === type).length;
-    counts.textContent = Object.entries(PAIR_TYPES).map(([type, [, short]]) => `${short}: ${n(type)} (at least 2)`).join(" · ");
-    go.disabled = !cards.every(c => c.filled()) || Object.keys(PAIR_TYPES).some(type => n(type) < 2);
+    const left = cards.filter(c => !c.filled()).length;
+    status.textContent = left ? `${left} of ${PAIRS} pairs still need every field.` : "All pairs are filled in.";
+    go.disabled = left > 0;
   };
-  for (let i = 0; i < PAIRS; i++) cards.push(pairCard(i + 1, (study.pairs || [])[i], update));
+  PAIR_SLOTS.forEach((type, i) => cards.push(pairCard(i + 1, (study.pairs || [])[i], update, type)));
   update();
   screen("Your requests",
     el("p", { textContent: `Write ${PAIRS} pairs of everyday requests you might give an assistant. The two requests `
       + "in a pair are similar situations on different days. For each request, add a private note about the real "
       + "situation. The assistant never sees the notes." }),
-    el("p", { textContent: "Write at least 2 pairs of each type." }),
-    examples(), ...cards.map(c => c.node), counts, actions(go));
+    el("p", { className: "note", textContent: "Write each request the way you'd type it to an assistant, for "
+      + "example \"Recommend a laptop for me.\" Put the details of your situation in the note." }),
+    examples(), ...cards.map(c => c.node), status, actions(go));
 }
 
 /** One more pair of a type the researcher chose, when the 6 pairs could not be picked. */
