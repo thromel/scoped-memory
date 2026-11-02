@@ -25,13 +25,14 @@ from ..study import (
     judgment_items,
     original_memories,
     select_pairs,
+    snapshot,
 )
 
 router = APIRouter(prefix="/api", tags=["study"])
 
 # Fields only the server writes; a progress update cannot overwrite them.
-DERIVED = {"cell", "first_interface", "order", "swap", "created", "original_memories", "pairs", "requests",
-           "candidates", "judgments", "selection", "questionnaires"}  # fmt: skip
+DERIVED = {"cell", "first_interface", "order", "swap", "created", "original_memories", "memory_snapshot", "pairs",
+           "requests", "candidates", "judgments", "selection", "questionnaires"}  # fmt: skip
 
 
 def _now() -> str:
@@ -61,7 +62,7 @@ def _study_view(s: Services) -> dict[str, Any]:
 def _candidates(s: Services, study: dict[str, Any], requests: list[dict[str, Any]]) -> dict[str, list[str]]:
     """Retrieval on each pre-filled request against the original memories, before any rule exists. Run once, at the
     end of step 3, and reused for the judgments, the interfaces' logs and analysis."""
-    original, model = study["original_memories"], s.model()
+    original, model = snapshot(study), s.model()
     futures = {r["request_id"]: s.pool.submit(relevant, s.llm, s.prompts, original, r["text"], model) for r in requests}
     return {rid: [m["id"] for m in f.result()] for rid, f in futures.items()}
 
@@ -128,6 +129,7 @@ def save_pairs(body: PairsIn, s: ServicesDep) -> dict:
     pairs = [p.model_dump() for p in body.pairs]
     study = _study(s)
     requests = build_requests(pairs)
+    study["memory_snapshot"] = copy.deepcopy(study["original_memories"])  # before any edit, removal or rule
     study.update(pairs=pairs, requests=requests, candidates=_candidates(s, study, requests), selection=None)
     s.store.save_study(study)
     s.log("requests_saved", pair_types=[p["type"] for p in pairs], candidates=study["candidates"])
@@ -177,7 +179,7 @@ def start_phase(body: PhaseIn, s: ServicesDep) -> dict:
     else:
         s.store.update_settings(memory_set=iface, mode=mode)
         if body.fresh or not s.store.memories():
-            s.store.save_memories(copy.deepcopy(study.get("original_memories", [])))
+            s.store.save_memories(copy.deepcopy(snapshot(study)))
             s.turns.reset()
     s.log("phase_started", phase=body.phase, version=body.version + 1, fresh=body.fresh)
     return {**s.store.settings(), "models": MODELS}

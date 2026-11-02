@@ -12,7 +12,7 @@ import zipfile
 from collections import defaultdict
 from typing import Any
 
-from .study import interface_of, interface_of_request, selected_pairs, set_for
+from .study import interface_of, interface_of_request, selected_pairs, set_for, snapshot
 
 Row = dict[str, Any]
 
@@ -32,7 +32,7 @@ COLUMNS = {
     "candidates.csv": [
         "participant", "interface", "request_id", "position", "memory_id", "given_to_model_first_answer",
         "given_to_model_final_answer", "switched_off", "excluded_by_rule", "rule_id", "excluded_by_removal_or_edit",
-        "in_candidate_ids_sent",
+        "unchanged_at_first_answer",
     ],
     "judgments.csv": [
         "participant", "phase", "request_id", "memory_id", "judgment", "response_time_ms", "order_index",
@@ -58,7 +58,11 @@ SAMPLE_COLUMNS = [
     "effect_line", "rater1_meaningful", "rater2_meaningful",
 ]  # fmt: skip
 # The coders see only these; nothing that tells participant, interface or judgment.
-SHEET_COLUMNS = ["item_id", "request_text", "answer_text", "memory_text", "coder_reflects"]
+# coder_consistent_use: yes / no / ambiguous (content that would fit equally with or without the memory).
+SHEET_COLUMNS = ["item_id", "request_text", "answer_text", "memory_text", "coder_consistent_use"]
+# Answers the coders see: the first answer of each first request, and the first and final answers of each second.
+CODED_ANSWERS = {"first": ["first_answer_first_request"],
+                 "second": ["first_answer_second_request", "final_answer_second_request"]}  # fmt: skip
 KEY_COLUMNS = ["item_id", "participant", "request_id", "memory_id", "interface", "answer_type", "message_id"]
 
 # Log events that count as participant actions, and their names in actions.csv.
@@ -76,15 +80,22 @@ ACTIONS = {
 
 
 def _turns(log: list[Row]) -> dict[str, list[Row]]:
-    """Messages per study request, in order, with their answer and their switch states (memory id -> off)."""
+    """Messages per study request, in order, with their answer, their switch states (memory id -> off) and the
+    memories that had a rule in that interface when the message was sent."""
     turns: dict[str, list[Row]] = defaultdict(list)
+    rules: dict[str, dict[str, str]] = defaultdict(dict)  # interface -> rule id -> memory id, as rules come and go
     for e in log:
+        if e["event"] == "rule_saved" and e.get("interface"):
+            rules[e["interface"]][e.get("rule_id")] = e.get("memory_id")
+        elif e["event"] == "rule_removed" and e.get("interface"):
+            rules[e["interface"]].pop(e.get("rule_id"), None)
         rid = e.get("request_id")
         if not (rid and e.get("interface")):
             continue
         same = [t for t in turns[rid] if t["request_no"] == e.get("request_no")]
         if e["event"] == "request_sent":
-            turns[rid].append({"request_no": e["request_no"], "sent": e, "answer": None, "off": {}})
+            ruled = set(rules[e["interface"]].values())
+            turns[rid].append({"request_no": e["request_no"], "sent": e, "answer": None, "off": {}, "ruled": ruled})
         elif e["event"] == "answer_shown" and same:
             same[-1]["answer"] = e.get("answer_text")
         elif e["event"] == "switch_changed" and same and e.get("memory_id"):
@@ -147,7 +158,7 @@ def tables(code: str, study: dict[str, Any], log: list[Row], rule_matches: dict[
             "ai_hci_background": bool(study.get("ai_hci_background")),
         }
     )
-    memories = {m["id"]: m["text"] for m in study.get("original_memories", [])}
+    memories = {m["id"]: m["text"] for m in snapshot(study)}  # scoring never reads an interface's edited store
     for mid, text in memories.items():
         t["memories.csv"].append({"participant": code, "memory_id": mid, "text": text})
 
@@ -209,7 +220,7 @@ def tables(code: str, study: dict[str, Any], log: list[Row], rule_matches: dict[
         given_final = {m["id"] for m in final["sent"]["given_to_model"]} if final else set()
         by_rule = (final["sent"].get("excluded_by_rule") or {}) if final else {}
         removed = set(final["sent"].get("excluded_by_removal_or_edit") or []) if final else set()
-        sent_ids = first["sent"].get("candidate_ids_sent") if first else None
+        changed_first = set(first["sent"].get("excluded_by_removal_or_edit") or []) | first["ruled"] if first else set()
         for mid in study.get("candidates", {}).get(rid, []):
             off = bool(final and final["off"].get(mid))
             t["candidates.csv"].append(
@@ -225,16 +236,18 @@ def tables(code: str, study: dict[str, Any], log: list[Row], rule_matches: dict[
                     "excluded_by_rule": mid in by_rule if final else "",
                     "rule_id": by_rule.get(mid, ""),
                     "excluded_by_removal_or_edit": mid in removed if final else "",
-                    "in_candidate_ids_sent": "" if sent_ids is None else mid in sent_ids,
+                    # no rule, edit, removal or "don't use again" on this memory when the request was sent
+                    "unchanged_at_first_answer": mid not in changed_first if first else "",
                 }
             )
-        # Blind coding: the first answer of each first request and the final answer of each second request.
-        first_position = r["position"] == "first"
-        answer = first if first_position else final
-        kind = "first_answer_first_request" if first_position else "final_answer_second_request"
-        if iface and answer:
+        # Blind coding. The answers are model text only: interface notes, effect lines and memory names live in
+        # separate parts of the page and never enter these texts.
+        for kind in CODED_ANSWERS[r["position"]] if iface else []:
+            answer = final if kind.startswith("final") else first
+            if not answer:
+                continue
             text = answer["answer"]
-            if not first_position and done and done.get("shown_text"):
+            if answer is final and done and done.get("shown_text"):
                 text = done["shown_text"]  # with a memory switched off, the participant saw the answer without it
             for mid in study.get("candidates", {}).get(rid, []):
                 t["coding"].append(
@@ -243,7 +256,7 @@ def tables(code: str, study: dict[str, Any], log: list[Row], rule_matches: dict[
                         "request_text": answer["sent"]["request_text"],
                         "answer_text": text,
                         "memory_text": memories.get(mid, ""),
-                        "coder_reflects": "",
+                        "coder_consistent_use": "",
                         "participant": code,
                         "request_id": rid,
                         "memory_id": mid,

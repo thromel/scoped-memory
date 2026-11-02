@@ -13,6 +13,7 @@ from ..memory import left_out_by_rules, relevant, same_memories, system_prompt, 
 from ..schemas import ChatIn, RegenerateIn
 from ..services import ServicesDep
 from ..store import Memory
+from ..study import snapshot
 from ..turns import compare_one, shown_effects
 
 router = APIRouter(prefix="/api", tags=["chat"])
@@ -22,12 +23,12 @@ ANSWER_PROMPTS = ("system", "memory_header", "memory_guide", "length_nudge", "re
 
 
 def _candidates(study: dict, request_id: str | None) -> list[Memory] | None:
-    """The study request's candidate memories, computed from its pre-filled text at the end of step 3 (retrieval over
-    the original memories, before any rule, edit or removal). None outside study requests."""
+    """The study request's candidate memories, computed from its text at the end of step 3 (retrieval over the memory
+    snapshot, before any rule, edit or removal). None outside study requests."""
     ids = (study.get("candidates") or {}).get(request_id or "")
     if ids is None:
         return None
-    return [m for m in study["original_memories"] if m["id"] in ids]
+    return [m for m in snapshot(study) if m["id"] in ids]
 
 
 @router.post("/chat")
@@ -37,19 +38,18 @@ def chat(body: ChatIn, s: ServicesDep) -> StreamingResponse:
     model = settings["model"]
     current = s.store.memories()
     earlier = s.turns.of_request(body.request_id) if body.request_id else []
+    study = s.store.study() or {}
+    prefilled = next((r["text"] for r in study.get("requests", []) if r["request_id"] == body.request_id), None)
+    if prefilled is not None and not any(t.answer is not None for t in earlier) and text != prefilled:
+        # Scored requests are sent exactly as written; extra context can only follow the first answer.
+        raise HTTPException(422, "A study request is sent exactly as written")
     context = "\n".join([*(t.text for t in earlier), text])  # a correction is read with the request it corrects
 
     # Rules exist only in "changed" mode; the other modes ignore saved rules, so baselines stay clean in any order.
     use_rules = settings["mode"] == "changed" and any(m.get("rules") for m in current)
     left_out = left_out_by_rules(s.llm, s.prompts, current, context, model) if use_rules else {}
-    study = s.store.study() or {}
     candidates = _candidates(study, body.request_id)
-    original = study.get("original_memories") or []
-    prefilled = next((r["text"] for r in study.get("requests", []) if r["request_id"] == body.request_id), None)
-    # Robustness check: when the participant edited the request before sending it, retrieval on the text as sent.
-    sent_ids = None
-    if candidates is not None and not earlier and text != prefilled:
-        sent_ids = [m["id"] for m in relevant(s.llm, s.prompts, original, text, model)]
+    original = snapshot(study)
     if candidates is not None and same_memories(current, original):
         # Nothing edited, removed or added: the prompt gets the candidates minus what rules leave out, so the two
         # interfaces differ only in what the participant did, not in a second, random retrieval.
@@ -96,7 +96,6 @@ def chat(body: ChatIn, s: ServicesDep) -> StreamingResponse:
         turn_index=turn.turn_index,
         message_id=f"{body.request_id}-{turn.turn_index}" if body.request_id else None,
         candidate_ids=candidate_ids,
-        candidate_ids_sent=sent_ids,
         excluded_by_rule={i: r for i, r in left_out.items() if candidate_ids is None or i in candidate_ids},
         excluded_by_removal_or_edit=[
             c["id"] for c in candidates or [] if c["id"] not in by_id or by_id[c["id"]]["text"] != c["text"]

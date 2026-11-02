@@ -31,6 +31,12 @@ def original_memories(facts: list[str]) -> list[Memory]:
     return [{"id": f"m{i:02d}", "text": t, "saved": today, "rules": []} for i, t in enumerate(facts, 1)]
 
 
+def snapshot(study: Study) -> list[Memory]:
+    """The original memories as they were when the candidates were computed (step 3). All scoring reads these, never
+    an interface's edited store."""
+    return study.get("memory_snapshot") or study.get("original_memories", [])
+
+
 def build_requests(pairs: list[dict[str, Any]]) -> list[Request]:
     """One record per request, in entry order."""
     return [
@@ -57,7 +63,7 @@ def judgment_items(study: Study, phase: str) -> list[dict[str, Any]]:
     selected ones after. Requests and memories in a random order, seeded per participant and phase, so a resumed
     screen keeps it and the two phases differ."""
     rng = random.Random(f"{study['created']}-{phase}")
-    texts = {m["id"]: m["text"] for m in study.get("original_memories", [])}
+    texts = {m["id"]: m["text"] for m in snapshot(study)}
     done = judgments_of(study, phase)
     selected = set(selected_pairs(study))
     items = []
@@ -136,6 +142,15 @@ def interface_requests(study: Study, version: int) -> list[Request]:
 def interface_of(study: Study, version: int) -> str:
     first = study["first_interface"]
     return first if version == 0 else next(i for i in INTERFACES if i != first)
+
+
+def completed_requests(study: Study, interface: str) -> list[Request]:
+    """The requests already finished (Next request pressed) in this interface. Rule previews may show only these, so a
+    preview never shows a request before the participant gets to it."""
+    version = study.get("step", 0) - 4  # steps 5 and 6 (0-based 4 and 5) are the two interfaces
+    if version not in (0, 1) or study.get("order", [])[version : version + 1] != [interface]:
+        return []
+    return interface_requests(study, version)[: study.get("req_i", 0)]
 
 
 def interface_of_request(study: Study) -> dict[str, str]:

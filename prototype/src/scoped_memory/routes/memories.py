@@ -6,10 +6,12 @@ import uuid
 
 from fastapi import APIRouter, HTTPException
 
+from ..config import INTERFACES
 from ..memory import find_memory, match, new_memory
 from ..schemas import RestoreIn, RuleCheckIn, RuleFixIn, TextIn
 from ..services import Services, ServicesDep
 from ..store import Memory
+from ..study import completed_requests
 
 router = APIRouter(prefix="/api/memories", tags=["memories"])
 
@@ -130,7 +132,13 @@ def suggest_rules(memory_id: str, body: RuleCheckIn, s: ServicesDep) -> dict:
 def preview_rule(memory_id: str, body: RuleCheckIn, s: ServicesDep) -> dict:
     """Which of the person's own requests (plus examples) the rule would stop the memory for."""
     _find(s.store.memories(), memory_id)
-    own = s.turns.texts()
+    study, memory_set = s.store.study(), s.store.settings()["memory_set"]
+    if study and memory_set in INTERFACES:
+        # Only requests already completed in this interface: never one the participant has not reached yet.
+        done = completed_requests(study, memory_set)
+        own, shown_ids = [r["text"] for r in done], [r["request_id"] for r in done]
+    else:
+        own, shown_ids = s.turns.texts(), []
     examples = [q for q in EXAMPLE_REQUESTS if q not in own][:6]
     items = [{"text": q, "example": False} for q in own] + [{"text": q, "example": True} for q in examples]
     hits = {i for i, _ in match(s.llm, s.prompts, [body.text], [x["text"] for x in items], s.model())}
@@ -142,6 +150,7 @@ def preview_rule(memory_id: str, body: RuleCheckIn, s: ServicesDep) -> dict:
         rule_text=body.text,
         stop=[x["text"] for x in items if x["stop"]],
         keep=[x["text"] for x in items if not x["stop"]],
+        shown_request_ids=shown_ids,
     )
     return {"items": items}
 

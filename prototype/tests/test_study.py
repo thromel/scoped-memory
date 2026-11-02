@@ -161,12 +161,14 @@ def test_candidates_are_reused_and_prompts_logged(client) -> None:
     client.post("/api/study/phase", json={"phase": "tasks", "version": 0})
     send(client, "p1-first")
     client.delete("/api/memories/m01")
-    send(client, "p2-first", "Edited request 2.")  # edited before sending
-    first, second = [e for e in events(client) if e["event"] == "request_sent"]
+    edited = client.post("/api/chat", json={"text": "Edited request 2.", "request_id": "p2-first"})
+    assert edited.status_code == 422  # scored requests are sent exactly as written
+    send(client, "p2-first")
+    send(client, "p2-first", "Extra context, after the first answer.")  # follow-ups are free text
+    first, second, _ = [e for e in events(client) if e["event"] == "request_sent"]
     assert [m["id"] for m in first["given_to_model"]] == first["candidate_ids"]  # unchanged store
-    assert first["candidate_ids_sent"] is None
     assert second["candidate_ids"] == ["m01", "m02", "m03", "m04"]  # from step 3, though m01 is removed
-    assert "m01" in second["excluded_by_removal_or_edit"] and second["candidate_ids_sent"] is not None
+    assert "m01" in second["excluded_by_removal_or_edit"]
     for e in (first, second):  # what the prompt actually contained
         given = {m["id"] for m in e["given_to_model"]}
         for i, fact in enumerate(FACTS, 1):
@@ -243,10 +245,15 @@ def test_export_tables_and_blind_coding_sheet(client) -> None:
     assert table("questionnaire.csv")[0]["tlx_mean"] == "25.0"
 
     sheet = files.read("coding_sheet.csv").decode()
-    assert sheet.splitlines()[0] == "item_id,request_text,answer_text,memory_text,coder_reflects"
+    assert sheet.splitlines()[0] == "item_id,request_text,answer_text,memory_text,coder_consistent_use"
     assert "T01" not in sheet and "scoped_memory" not in sheet and "memory_list" not in sheet
+    for note in ("because of your rules", "What your memories changed", "Memories used", "Showing the answer"):
+        assert note not in sheet  # no interface notes in the answers
     key = table("coding_key.csv")
-    assert {k["answer_type"] for k in key} == {"first_answer_first_request", "final_answer_second_request"}
+    assert {k["answer_type"] for k in key} == {
+        "first_answer_first_request", "first_answer_second_request", "final_answer_second_request"}  # fmt: skip
+    first_p4 = [k for k in key if k["request_id"] == "p4-second" and k["answer_type"] == "first_answer_second_request"]
+    assert {k["message_id"] for k in first_p4} == {"p4-second-1"}  # before the correction
     final = next(r for r in table("coding_sheet.csv") if r["item_id"] in
                  {k["item_id"] for k in key if k["answer_type"].startswith("final")})  # fmt: skip
     assert final["answer_text"] == "The answer without m02."  # what the participant saw when moving on
@@ -265,3 +272,30 @@ def test_end(client, tmp_path) -> None:
     client.post("/api/study/end")
     assert client.get("/api/study").json() == {"participant": ""}
     assert client.patch("/api/study", json={"step": 1}).status_code == 409
+
+
+def test_rule_preview_lists_only_completed_requests(client) -> None:
+    ready(client)
+    client.patch("/api/study", json={"step": 4})  # Assistant A (Memory List, set 1)
+    client.post("/api/study/phase", json={"phase": "tasks", "version": 0})
+    send(client, "p1-first")
+
+    def preview() -> list[str]:
+        body = {"text": "Work dinners", "request_no": 1}
+        own = client.post("/api/memories/m01/preview", json=body).json()["items"]
+        return [x["text"] for x in own if not x["example"]]
+
+    assert preview() == []  # the request on screen is not completed yet, and nothing later may show
+    client.patch("/api/study", json={"req_i": 2})  # p1-first and p2-first are done
+    assert preview() == ["Request 1 first.", "Request 2 first."]
+    shown = [e["shown_request_ids"] for e in events(client) if e["event"] == "rule_preview_changed"]
+    assert shown == [[], ["p1-first", "p2-first"]]
+
+
+def test_scoring_uses_the_snapshot(client) -> None:
+    ready(client)
+    client.put("/api/study/facts", json={"facts": [f"Changed fact {i}." for i in range(1, 11)]})  # after step 3
+    texts = {m["text"] for i in client.get("/api/study/judgments/after").json()["items"] for m in i["memories"]}
+    assert texts and texts <= set(FACTS)
+    client.post("/api/study/phase", json={"phase": "tasks", "version": 0})
+    assert [m["text"] for m in client.get("/api/memories").json()] == FACTS
