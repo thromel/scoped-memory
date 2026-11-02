@@ -1,0 +1,12 @@
+# Model call cache and run outputs (regenerate with run_baserate.py)
+cache/
+results/
+pilot/
+
+# Participant and test data: never commit
+prototype/data/
+
+__pycache__/
+*.tmp
+.DS_Store
+.claude/

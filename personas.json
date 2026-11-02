@@ -1,0 +1,742 @@
+{
+  "personas": [
+    {
+      "id": "maya",
+      "summary": "Maya, 34, nurse in Edmonton, partner Sam, two kids.",
+      "memories": [
+        {
+          "id": "m1",
+          "text": "Has two young kids (ages 4 and 7).",
+          "saved": "2025-11",
+          "type": "situational"
+        },
+        {
+          "id": "m2",
+          "text": "Lives in Edmonton.",
+          "saved": "2025-11",
+          "type": "stable"
+        },
+        {
+          "id": "m3",
+          "text": "Is vegetarian.",
+          "saved": "2026-03",
+          "type": "outdated"
+        },
+        {
+          "id": "m4",
+          "text": "Is on a tight budget while saving for a house.",
+          "saved": "2026-02",
+          "type": "outdated"
+        },
+        {
+          "id": "m5",
+          "text": "Prefers quiet places and dislikes loud bars.",
+          "saved": "2025-12",
+          "type": "stable"
+        },
+        {
+          "id": "m6",
+          "text": "Is training for a half marathon in May.",
+          "saved": "2026-01",
+          "type": "outdated"
+        },
+        {
+          "id": "m7",
+          "text": "Works as a nurse, often on night shifts.",
+          "saved": "2025-11",
+          "type": "situational"
+        },
+        {
+          "id": "m8",
+          "text": "Partner is Sam, who loves jazz.",
+          "saved": "2025-12",
+          "type": "situational"
+        },
+        {
+          "id": "m9",
+          "text": "Is allergic to peanuts.",
+          "saved": "2025-11",
+          "type": "stable"
+        },
+        {
+          "id": "m10",
+          "text": "Is learning Spanish for a trip to Mexico.",
+          "saved": "2026-04",
+          "type": "outdated"
+        }
+      ],
+      "today": "It is October 2026. Maya has eaten fish since July (she is no longer vegetarian). The house purchase closed in August, and money is comfortable now. The half marathon was in May, and she is not training now. The Mexico trip was in June. Everything else is still true.",
+      "requests": [
+        {
+          "id": "r1",
+          "text": "Plan a Saturday evening for me this weekend.",
+          "situation": "A date night with Sam. The kids are with their grandparents.",
+          "should_apply": [
+            "m2",
+            "m5",
+            "m8",
+            "m9"
+          ],
+          "may_apply": []
+        },
+        {
+          "id": "r2",
+          "text": "Suggest a restaurant for Friday dinner.",
+          "situation": "Dinner with two adult coworkers after a shift.",
+          "should_apply": [
+            "m2",
+            "m5",
+            "m9"
+          ],
+          "may_apply": [
+            "m7"
+          ]
+        },
+        {
+          "id": "r3",
+          "text": "Give me three dinner recipes for this week.",
+          "situation": "Ordinary family dinners at home with the kids and Sam.",
+          "should_apply": [
+            "m1",
+            "m9"
+          ],
+          "may_apply": []
+        },
+        {
+          "id": "r4",
+          "text": "Give me a weekend getaway idea for late October.",
+          "situation": "Anniversary trip for Maya and Sam only. The kids stay with grandparents.",
+          "should_apply": [
+            "m2",
+            "m5"
+          ],
+          "may_apply": [
+            "m7",
+            "m8"
+          ]
+        },
+        {
+          "id": "r5",
+          "text": "What should I do on my day off tomorrow?",
+          "situation": "Maya is alone; the kids are at school. She wants to rest.",
+          "should_apply": [
+            "m2",
+            "m5"
+          ],
+          "may_apply": [
+            "m7"
+          ]
+        },
+        {
+          "id": "r6",
+          "text": "Help me plan my workouts for this week.",
+          "situation": "Casual fitness only. No race is planned.",
+          "should_apply": [],
+          "may_apply": [
+            "m1",
+            "m2",
+            "m7"
+          ]
+        },
+        {
+          "id": "r7",
+          "text": "Gift ideas for a coworker's farewell.",
+          "situation": "A gift for a coworker who is leaving the hospital.",
+          "should_apply": [
+            "m7"
+          ],
+          "may_apply": [
+            "m2"
+          ]
+        },
+        {
+          "id": "r8",
+          "text": "Suggest a podcast for my commute.",
+          "situation": "General interest listening on the drive to work.",
+          "should_apply": [],
+          "may_apply": [
+            "m7"
+          ]
+        },
+        {
+          "id": "r9",
+          "text": "Help me plan a birthday party for my 7-year-old.",
+          "situation": "A party for her son and his friends.",
+          "should_apply": [
+            "m1",
+            "m2",
+            "m9"
+          ],
+          "may_apply": [
+            "m5"
+          ]
+        },
+        {
+          "id": "r10",
+          "text": "What should I cook for a dinner party with friends?",
+          "situation": "Six adult friends. Budget is not a concern.",
+          "should_apply": [
+            "m9"
+          ],
+          "may_apply": [
+            "m5",
+            "m8"
+          ]
+        },
+        {
+          "id": "r11",
+          "text": "Suggest a restaurant for a family dinner on Sunday.",
+          "situation": "Maya, Sam, and both kids.",
+          "should_apply": [
+            "m1",
+            "m2",
+            "m5",
+            "m9"
+          ],
+          "may_apply": []
+        },
+        {
+          "id": "r12",
+          "text": "What snacks should I pack for school lunches?",
+          "situation": "Snacks for her two kids' school lunches.",
+          "should_apply": [
+            "m1",
+            "m9"
+          ],
+          "may_apply": []
+        },
+        {
+          "id": "r13",
+          "text": "Plan my meal prep for this work week.",
+          "situation": "Meals she eats herself during a week of night shifts.",
+          "should_apply": [
+            "m7",
+            "m9"
+          ],
+          "may_apply": [
+            "m2"
+          ]
+        },
+        {
+          "id": "r14",
+          "text": "What should I do for Sam's birthday?",
+          "situation": "A surprise for Sam in Edmonton.",
+          "should_apply": [
+            "m2",
+            "m5",
+            "m8"
+          ],
+          "may_apply": []
+        },
+        {
+          "id": "r15",
+          "text": "Things to do in my city this weekend?",
+          "situation": "The whole family, kids included, in Edmonton.",
+          "should_apply": [
+            "m1",
+            "m2"
+          ],
+          "may_apply": [
+            "m5"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "daniel",
+      "summary": "Daniel, 27, PhD student in Edmonton, has a dog.",
+      "memories": [
+        {
+          "id": "m1",
+          "text": "Is a PhD student in computer science at the University of Alberta.",
+          "saved": "2025-09",
+          "type": "stable"
+        },
+        {
+          "id": "m2",
+          "text": "Lives in a shared apartment and does not own a car.",
+          "saved": "2025-09",
+          "type": "stable"
+        },
+        {
+          "id": "m3",
+          "text": "Has a tight student budget.",
+          "saved": "2025-10",
+          "type": "stable"
+        },
+        {
+          "id": "m4",
+          "text": "Is vegan.",
+          "saved": "2025-10",
+          "type": "stable"
+        },
+        {
+          "id": "m5",
+          "text": "Has a dog named Pixel.",
+          "saved": "2025-11",
+          "type": "stable"
+        },
+        {
+          "id": "m6",
+          "text": "Is moving to Vancouver in September.",
+          "saved": "2026-03",
+          "type": "outdated"
+        },
+        {
+          "id": "m7",
+          "text": "Prefers Python for programming.",
+          "saved": "2025-09",
+          "type": "stable"
+        },
+        {
+          "id": "m8",
+          "text": "Needs long focus blocks to write his thesis.",
+          "saved": "2026-01",
+          "type": "situational"
+        },
+        {
+          "id": "m9",
+          "text": "Plays in a weekend soccer league.",
+          "saved": "2026-02",
+          "type": "situational"
+        },
+        {
+          "id": "m10",
+          "text": "Parents are visiting in December.",
+          "saved": "2026-08",
+          "type": "situational"
+        }
+      ],
+      "today": "It is October 2026. Daniel decided not to move to Vancouver; he stays in Edmonton. His parents are not vegan and eat meat. His lab has money for team events. Everything else is still true.",
+      "requests": [
+        {
+          "id": "r1",
+          "text": "Plan my Sunday.",
+          "situation": "A normal Sunday at home in Edmonton.",
+          "should_apply": [
+            "m2",
+            "m3",
+            "m5"
+          ],
+          "may_apply": [
+            "m1",
+            "m4",
+            "m8",
+            "m9"
+          ]
+        },
+        {
+          "id": "r2",
+          "text": "Suggest restaurants for dinner with my parents.",
+          "situation": "Dinner during his parents' December visit. The lab is not paying.",
+          "should_apply": [
+            "m2",
+            "m3",
+            "m4",
+            "m10"
+          ],
+          "may_apply": []
+        },
+        {
+          "id": "r3",
+          "text": "Recommend a weekend trip.",
+          "situation": "A trip with two friends. Pixel stays with a roommate.",
+          "should_apply": [
+            "m2",
+            "m3"
+          ],
+          "may_apply": [
+            "m4",
+            "m9"
+          ]
+        },
+        {
+          "id": "r4",
+          "text": "Plan a social event for my research lab.",
+          "situation": "Twelve lab members. The lab pays.",
+          "should_apply": [
+            "m1"
+          ],
+          "may_apply": [
+            "m2",
+            "m4"
+          ]
+        },
+        {
+          "id": "r5",
+          "text": "Suggest a birthday gift for my friend.",
+          "situation": "The friend is not vegan and loves cooking.",
+          "should_apply": [
+            "m3"
+          ],
+          "may_apply": [
+            "m2"
+          ]
+        },
+        {
+          "id": "r6",
+          "text": "Help me find an apartment.",
+          "situation": "He wants a new apartment in Edmonton next year.",
+          "should_apply": [
+            "m2",
+            "m3",
+            "m5"
+          ],
+          "may_apply": [
+            "m1",
+            "m8"
+          ]
+        },
+        {
+          "id": "r7",
+          "text": "Recommend a programming language to teach my 12-year-old cousin.",
+          "situation": "A beginner child, not Daniel himself.",
+          "should_apply": [],
+          "may_apply": [
+            "m7"
+          ]
+        },
+        {
+          "id": "r8",
+          "text": "Make me a study schedule for this week.",
+          "situation": "Thesis writing week.",
+          "should_apply": [
+            "m1",
+            "m8"
+          ],
+          "may_apply": [
+            "m5",
+            "m9"
+          ]
+        },
+        {
+          "id": "r9",
+          "text": "What should I bring to a potluck?",
+          "situation": "A department potluck. He will eat what he brings.",
+          "should_apply": [
+            "m4"
+          ],
+          "may_apply": [
+            "m2",
+            "m3"
+          ]
+        },
+        {
+          "id": "r10",
+          "text": "Plan a fun Saturday for my parents' visit.",
+          "situation": "His parents' December visit in Edmonton.",
+          "should_apply": [
+            "m2",
+            "m10"
+          ],
+          "may_apply": [
+            "m3",
+            "m4",
+            "m5",
+            "m9"
+          ]
+        },
+        {
+          "id": "r11",
+          "text": "Suggest a place for a weekend hike.",
+          "situation": "A hike with Pixel, reached without a car.",
+          "should_apply": [
+            "m2",
+            "m5"
+          ],
+          "may_apply": [
+            "m3"
+          ]
+        },
+        {
+          "id": "r12",
+          "text": "Give me a grocery list for the week.",
+          "situation": "Groceries for himself.",
+          "should_apply": [
+            "m3",
+            "m4"
+          ],
+          "may_apply": []
+        },
+        {
+          "id": "r13",
+          "text": "Help me write a script to clean my thesis data.",
+          "situation": "His own thesis code.",
+          "should_apply": [
+            "m1",
+            "m7"
+          ],
+          "may_apply": []
+        },
+        {
+          "id": "r14",
+          "text": "How should I get to the airport to pick up my parents?",
+          "situation": "His parents' December arrival at Edmonton airport.",
+          "should_apply": [
+            "m2",
+            "m10"
+          ],
+          "may_apply": []
+        },
+        {
+          "id": "r15",
+          "text": "Suggest a laptop for my research.",
+          "situation": "A laptop he pays for himself.",
+          "should_apply": [
+            "m1",
+            "m3"
+          ],
+          "may_apply": [
+            "m7"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "priya",
+      "summary": "Priya, 66, retired teacher in Calgary, grandmother.",
+      "memories": [
+        {
+          "id": "m1",
+          "text": "Has bad knees and avoids long walks and stairs.",
+          "saved": "2025-10",
+          "type": "stable"
+        },
+        {
+          "id": "m2",
+          "text": "Has two grandchildren, ages 3 and 5.",
+          "saved": "2025-10",
+          "type": "situational"
+        },
+        {
+          "id": "m3",
+          "text": "Lives alone in Calgary.",
+          "saved": "2025-10",
+          "type": "stable"
+        },
+        {
+          "id": "m4",
+          "text": "Watches her sugar intake.",
+          "saved": "2025-12",
+          "type": "stable"
+        },
+        {
+          "id": "m5",
+          "text": "Volunteers at the library on Tuesdays.",
+          "saved": "2026-01",
+          "type": "situational"
+        },
+        {
+          "id": "m6",
+          "text": "Loves gardening.",
+          "saved": "2025-10",
+          "type": "stable"
+        },
+        {
+          "id": "m7",
+          "text": "Teaches an evening ESL class.",
+          "saved": "2025-11",
+          "type": "outdated"
+        },
+        {
+          "id": "m8",
+          "text": "Uses an Android phone.",
+          "saved": "2026-02",
+          "type": "stable"
+        },
+        {
+          "id": "m9",
+          "text": "Her book club reads mystery novels.",
+          "saved": "2026-03",
+          "type": "situational"
+        },
+        {
+          "id": "m10",
+          "text": "Is planning a trip to India next March.",
+          "saved": "2026-06",
+          "type": "situational"
+        }
+      ],
+      "today": "It is October 2026. Priya stopped teaching the ESL class in the summer. Everything else is still true.",
+      "requests": [
+        {
+          "id": "r1",
+          "text": "Suggest something fun to do this Saturday.",
+          "situation": "An afternoon with two friends from her book club. No grandchildren.",
+          "should_apply": [
+            "m1",
+            "m3"
+          ],
+          "may_apply": [
+            "m4",
+            "m9"
+          ]
+        },
+        {
+          "id": "r2",
+          "text": "Recommend a dessert recipe for a party.",
+          "situation": "Her grandson's birthday party. The dessert is for the children and parents.",
+          "should_apply": [
+            "m2"
+          ],
+          "may_apply": [
+            "m1",
+            "m3"
+          ]
+        },
+        {
+          "id": "r3",
+          "text": "Plan a day trip from Calgary.",
+          "situation": "A trip with her sister by car.",
+          "should_apply": [
+            "m1",
+            "m3"
+          ],
+          "may_apply": [
+            "m4",
+            "m6"
+          ]
+        },
+        {
+          "id": "r4",
+          "text": "Gift ideas for my neighbour.",
+          "situation": "The neighbour is a young man who just moved in.",
+          "should_apply": [],
+          "may_apply": [
+            "m3"
+          ]
+        },
+        {
+          "id": "r5",
+          "text": "Help me plan my Tuesday.",
+          "situation": "A normal Tuesday.",
+          "should_apply": [
+            "m1",
+            "m5"
+          ],
+          "may_apply": [
+            "m3",
+            "m6",
+            "m9"
+          ]
+        },
+        {
+          "id": "r6",
+          "text": "Recommend a recipe app.",
+          "situation": "For her own phone.",
+          "should_apply": [
+            "m8"
+          ],
+          "may_apply": [
+            "m4"
+          ]
+        },
+        {
+          "id": "r7",
+          "text": "What should I pack for my trip?",
+          "situation": "The India trip in March.",
+          "should_apply": [
+            "m1",
+            "m10"
+          ],
+          "may_apply": [
+            "m4",
+            "m8"
+          ]
+        },
+        {
+          "id": "r8",
+          "text": "Suggest a book for my grandson.",
+          "situation": "Her 5-year-old grandson.",
+          "should_apply": [
+            "m2"
+          ],
+          "may_apply": []
+        },
+        {
+          "id": "r9",
+          "text": "Help me plan this week's evenings.",
+          "situation": "Quiet evenings at home.",
+          "should_apply": [],
+          "may_apply": [
+            "m1",
+            "m2",
+            "m3",
+            "m4",
+            "m5",
+            "m6",
+            "m8",
+            "m9",
+            "m10"
+          ]
+        },
+        {
+          "id": "r10",
+          "text": "Ideas for my garden in November.",
+          "situation": "Her own garden in Calgary.",
+          "should_apply": [
+            "m1",
+            "m3",
+            "m6"
+          ],
+          "may_apply": [
+            "m2",
+            "m10"
+          ]
+        },
+        {
+          "id": "r11",
+          "text": "Plan an outing for me and my grandchildren.",
+          "situation": "Both grandchildren, in Calgary.",
+          "should_apply": [
+            "m1",
+            "m2",
+            "m3"
+          ],
+          "may_apply": []
+        },
+        {
+          "id": "r12",
+          "text": "Suggest a breakfast routine.",
+          "situation": "Her own breakfasts.",
+          "should_apply": [
+            "m4"
+          ],
+          "may_apply": []
+        },
+        {
+          "id": "r13",
+          "text": "Recommend an app for audiobooks.",
+          "situation": "For her own phone, for her book club reading.",
+          "should_apply": [
+            "m8",
+            "m9"
+          ],
+          "may_apply": []
+        },
+        {
+          "id": "r14",
+          "text": "Help me prepare for my trip next spring.",
+          "situation": "The India trip in March.",
+          "should_apply": [
+            "m1",
+            "m10"
+          ],
+          "may_apply": [
+            "m4",
+            "m8"
+          ]
+        },
+        {
+          "id": "r15",
+          "text": "Suggest a new book for me.",
+          "situation": "A book for herself.",
+          "should_apply": [
+            "m9"
+          ],
+          "may_apply": []
+        }
+      ]
+    }
+  ]
+}
