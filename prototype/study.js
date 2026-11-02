@@ -356,9 +356,61 @@ function openPanel() {
         el("button", { textContent: "Skip this step", onclick: () => { panel.close(); next(); } })) : "",
       row(el("button", { textContent: "Export log", onclick: () => { location.href = "/api/export"; } }),
         el("button", { textContent: "Model and display", onclick: () => { panel.close(); $("#settings").showModal(); } }),
+        el("button", { textContent: "Prompts", onclick: () => { panel.close(); openPrompts(); } }),
         inStudy ? el("button", { textContent: "Leave study mode", onclick: async () => { await post("/api/study/end", {}); location.reload(); } }) : "")));
   panel.showModal();
   code.focus();
+}
+
+// ---------- Prompts editor ----------
+const promptsDialog = el("dialog", { id: "prompts" });
+promptsDialog.setAttribute("aria-labelledby", "prompts-title");
+document.body.append(promptsDialog);
+
+async function openPrompts() {
+  const list = await (await api("/api/prompts")).json();
+  const items = list.map(p => {
+    const box = el("textarea", { className: "box", value: p.text, rows: Math.min(18, p.text.split("\n").length + 2) });
+    box.setAttribute("aria-label", p.label);
+    box.style.fontFamily = "ui-monospace, SFMono-Regular, Menlo, monospace";
+    box.style.fontSize = "13px";
+    const status = el("p", { className: "label" });
+    status.setAttribute("aria-live", "polite");
+    const tag = el("span", { className: "tag", textContent: "edited", hidden: !p.edited });
+    const save = el("button", { className: "primary", textContent: "Save" });
+    const reset = el("button", { textContent: "Reset to default" });
+    save.onclick = async () => {
+      const r = await api(`/api/prompts/${p.name}`, { method: "PUT", body: JSON.stringify({ text: box.value }) });
+      const body = await r.json();
+      if (!r.ok) { status.textContent = body.detail; status.style.color = "var(--danger)"; return; }
+      status.style.color = "";
+      status.textContent = body.missing.length
+        ? `Saved. Note: it no longer uses ${body.missing.map(f => `{${f}}`).join(", ")}. Applies from the next answer.`
+        : "Saved. Applies from the next answer.";
+      tag.hidden = box.value.trim() === p.default.trim();
+    };
+    reset.onclick = async () => {
+      await api(`/api/prompts/${p.name}`, { method: "DELETE" });
+      box.value = p.default;
+      tag.hidden = true;
+      status.style.color = "";
+      status.textContent = "Back to the default.";
+    };
+    return el("details", { className: "pair" },
+      el("summary", {}, el("strong", { textContent: p.label }), " ", tag),
+      el("p", { className: "label", textContent: p.about }),
+      p.fields.length ? el("p", { className: "label", textContent:
+        `Fills in: ${p.fields.map(f => `{${f}}`).join(" ")}. Write {{ and }} for literal braces.` }) : "",
+      box, el("div", { className: "actions" }, save, reset), status);
+  });
+  const close = iconBtn("x", "Close");
+  close.onclick = () => promptsDialog.close();
+  promptsDialog.replaceChildren(
+    el("div", { className: "head" }, el("h2", { id: "prompts-title", textContent: "Prompts" }), close),
+    el("div", { className: "body", style: "display: flex; flex-direction: column; gap: 8px" },
+      el("p", { className: "label", textContent: "Every prompt the app sends. Edits apply to all participants from the next answer, and each request logs which prompt version it used." }),
+      ...items));
+  promptsDialog.showModal();
 }
 
 api("/api/study").then(r => r.json()).then(s => {

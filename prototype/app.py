@@ -14,10 +14,12 @@ Settings (picked in the Settings dialog, stored in data/settings.json):
 Study sessions: the researcher panel (Ctrl+Shift+Y) starts one per participant; each has its own folder in
        data/participants/<code>/ with memories, practice memories, study answers and the event log.
 """
+import hashlib
 import json
 import os
 import random
 import re
+import string
 import sys
 import time
 import urllib.request
@@ -64,7 +66,8 @@ MEMORY_GUIDE = (
     "For greetings and small talk, reply naturally without bringing up remembered facts."
 )
 # gpt-oss ignores the length limit in the system prompt alone; repeating it next to the request works
-LIMIT = "\n\n(At most 250 words; shorter when the request is simple.)"
+LIMIT = "(At most 250 words; shorter when the request is simple.)"
+JSON_SYSTEM = "You reply with JSON only, with no other text."
 FALLBACK_LINE = "This memory changed parts of your answer. Turn it off to compare."
 EXAMPLE_REQUESTS = [  # typical requests for the rule preview, marked "example" on screen
     "Plan a Saturday evening for me this weekend.", "Suggest a restaurant for a family dinner on Sunday.",
@@ -176,7 +179,7 @@ def complete(system, user, temperature=0.7, max_tokens=2048, model=None):
 def complete_json(user, model=None):
     """A JSON-only helper call, retried once if the reply does not parse."""
     for _ in range(2):
-        raw = complete("You reply with JSON only, with no other text.", user, temperature=0.2, model=model) if not MOCK else mock_json(user)
+        raw = complete(P("json_system"), user, temperature=0.2, model=model) if not MOCK else mock_json(user)
         m = re.search(r"\{.*\}", raw, re.S)
         try:
             return json.loads(m.group(0)) if m else None
@@ -187,7 +190,7 @@ def complete_json(user, model=None):
 
 def stream_mock(system, user, delay=0.03):
     n = system.count("\n- (saved")
-    for word in f"Mock answer to: {user.replace(LIMIT, '')}\n\nI remember {n} things about you. ".split(" ") * 4:
+    for word in f"Mock answer to: {user.split(chr(10))[0]}\n\nI remember {n} things about you. ".split(" ") * 4:
         time.sleep(delay)
         yield word + " "
 
@@ -206,9 +209,13 @@ def mock_json(user):
 
 def system_prompt(mems):
     if not mems:
-        return SYSTEM
+        return P("system")
     facts = "\n".join(f"- (saved {m['saved']}) {m['text']}" for m in mems)
-    return f"{SYSTEM}\n\n{MEMORY_HEADER}\n{facts}\n\n{MEMORY_GUIDE}"
+    return f"{P('system')}\n\n{P('memory_header')}\n{facts}\n\n{P('memory_guide')}"
+
+
+def with_limit(text):
+    return f"{text}\n\n{P('length_nudge')}"
 
 
 # ----------------------------------------------------------------------------
@@ -231,7 +238,7 @@ def match(rules, requests):
     """Set of (request_index, rule_index) pairs where the rule covers the request (0-based)."""
     if not rules or not requests:
         return set()
-    out = complete_json(MATCH_PROMPT.format(
+    out = complete_json(P("match").format(
         rules="\n".join(f"{j + 1}. {r}" for j, r in enumerate(rules)),
         requests="\n".join(f"R{i + 1}. {q}" for i, q in enumerate(requests))))
     pairs = set()
@@ -259,7 +266,7 @@ def relevant(mems, text, model):
     """The memories worth putting in the prompt for this request (retrieval step, like real memory products)."""
     if len(mems) <= 1:
         return mems
-    out = complete_json(RELEVANT_PROMPT.format(request=text, k=MAX_RELEVANT,
+    out = complete_json(P("relevant").format(request=text, k=MAX_RELEVANT,
                                                facts="\n".join(f"[{m['id']}] {m['text']}" for m in mems)), model=model)
     if out is None:  # the helper failed: fall back to all memories rather than none
         return mems
@@ -398,19 +405,19 @@ def chat(c: ChatIn):
     # Rules exist only in "changed" mode; the other modes ignore saved rules, so baselines stay clean in any order.
     left_out = left_out_by_rules(all_mems, text) if current == "changed" and any(m.get("rules") for m in all_mems) else set()
     mems = relevant([m for m in all_mems if m["id"] not in left_out], text, model)
-    log("request_sent", request_text=text, kept_memories=[m["id"] for m in mems], left_out_by_rules=sorted(left_out),
+    log("request_sent", prompts_version=prompts_version(), request_text=text, kept_memories=[m["id"] for m in mems], left_out_by_rules=sorted(left_out),
         not_retrieved=[m["id"] for m in all_mems if m not in mems and m["id"] not in left_out])
     # Answers without each memory start now, in parallel with the main answer, so effects are ready soon after it.
     # Runs in every mode, even "hidden", so answers arrive at the same speed in all versions (fairness).
-    without = {m["id"]: POOL.submit(complete, system_prompt([x for x in mems if x is not m]), text + LIMIT, model=model)
+    without = {m["id"]: POOL.submit(complete, system_prompt([x for x in mems if x is not m]), with_limit(text), model=model)
                for m in mems}
     turns[rn] = {"text": text, "mems": mems, "left_out": sorted(left_out), "answer": None, "without": without, "model": model}
 
     def gen():
         start, first, parts = time.monotonic(), None, []
         try:
-            for delta in (stream_mock(system_prompt(mems), text + LIMIT) if MOCK
-                          else stream_model(system_prompt(mems), text + LIMIT, model)):
+            for delta in (stream_mock(system_prompt(mems), with_limit(text)) if MOCK
+                          else stream_model(system_prompt(mems), with_limit(text), model)):
                 first = first or time.monotonic()
                 parts.append(delta)
                 yield delta
@@ -453,7 +460,7 @@ Reply with JSON only: {{"severity": "a_lot|detail|none", "line": "..."}}"""
 def compare_one(t, mem):
     """How much one memory changed the answer; waits for its 'without' answer."""
     without = t["without"][mem["id"]].result()
-    out = complete_json(COMPARE_PROMPT.format(request=t["text"], memory=mem["text"], answer=t["answer"], without=without),
+    out = complete_json(P("compare").format(request=t["text"], memory=mem["text"], answer=t["answer"], without=without),
                         model=t["model"])
     sev, line = (out or {}).get("severity"), ((out or {}).get("line") or "").strip()
     line_ok = 0 < len(line.split()) <= 25
@@ -486,7 +493,7 @@ def regenerate(rn: int, r: RegenIn):
     t = turns.get(rn)
     if t is None:
         raise HTTPException(404, "No such request")
-    return {"answer": complete(system_prompt([m for m in t["mems"] if m["id"] not in r.exclude]), t["text"] + LIMIT,
+    return {"answer": complete(system_prompt([m for m in t["mems"] if m["id"] not in r.exclude]), with_limit(t["text"]),
                                model=t["model"])}
 
 
@@ -514,7 +521,7 @@ def suggest_rules(mid: str, c: RuleCheckIn):
     mem = find(load(), mid)
     t = turns.get(c.request_no, {})
     eff = next((e["line"] for e in t.get("effects", []) if e["memory_id"] == mid), "")
-    out = complete_json(SUGGEST_PROMPT.format(memory=mem["text"], request=t.get("text", c.text),
+    out = complete_json(P("suggest").format(memory=mem["text"], request=t.get("text", c.text),
                                               effect=f'What it changed: "{eff}"' if eff else ""))
     rules = [r.strip() for r in (out or {}).get("rules", []) if isinstance(r, str) and r.strip()][:3]
     log("rule_suggested", memory_id=mid, rule_text=rules)
@@ -539,7 +546,7 @@ def preview_rule(mid: str, c: RuleCheckIn):
 @app.post("/api/memories/{mid}/fix-rule")
 def fix_rule(mid: str, f: RuleFixIn):
     mem = find(load(), mid)
-    out = complete_json(REWRITE_PROMPT.format(
+    out = complete_json(P("rewrite").format(
         memory=mem["text"], rule=f.text, request=f.request,
         should="should not" if f.should_stop else "should",
         fix="covers this request" if f.should_stop else "no longer covers this request"))
@@ -572,6 +579,95 @@ def remove_rule(mid: str, rid: str):
     save(mems)
     log("rule_removed", memory_id=mid, rule_text=rule["text"])
     return rule
+
+
+# ----------------------------------------------------------------------------
+# Prompts, editable from the researcher panel
+# ----------------------------------------------------------------------------
+
+PROMPTS_FILE = DATA / "prompts.json"  # researcher edits; the constants above are the defaults
+PROMPTS = {  # name -> (label, what it does, default)
+    "system": ("Assistant instructions", "System prompt for every answer.", SYSTEM),
+    "memory_header": ("Memory header", "Line above the remembered facts in the system prompt.", MEMORY_HEADER),
+    "memory_guide": ("Memory guidance", "After the facts: when to use them.", MEMORY_GUIDE),
+    "length_nudge": ("Length nudge", "Added after each request; gpt-oss ignores length in the system prompt alone.", LIMIT),
+    "relevant": ("Memory retrieval", "Picks which memories go into the prompt for a request.", RELEVANT_PROMPT),
+    "compare": ("Effect line", "Compares the answer with and without one memory and writes the effect line.", COMPARE_PROMPT),
+    "match": ("Rule matching", "Decides which rules cover which requests, for answers and the rule preview.", MATCH_PROMPT),
+    "suggest": ("Rule suggestions", "Writes the three suggested rules in the rule editor.", SUGGEST_PROMPT),
+    "rewrite": ("Rule rewording", "Rewords a rule after the person clicks Wrong? in the preview.", REWRITE_PROMPT),
+    "json_system": ("JSON helper instructions", "System prompt for the helper calls above.", JSON_SYSTEM),
+}
+TEMPLATES = {"relevant", "compare", "match", "suggest", "rewrite"}  # filled with str.format, so {name} fields matter
+
+
+def overrides():
+    return json.loads(PROMPTS_FILE.read_text()) if PROMPTS_FILE.exists() else {}
+
+
+def P(name):
+    return overrides().get(name) or PROMPTS[name][2]
+
+
+def fields(text):
+    return {f for _, f, _, _ in string.Formatter().parse(text) if f is not None}
+
+
+def prompts_version():
+    """Short hash of the edits in force, logged with each request so analysis can tell prompt versions apart."""
+    o = overrides()
+    return hashlib.sha256(json.dumps(o, sort_keys=True).encode()).hexdigest()[:8] if o else "default"
+
+
+class PromptIn(BaseModel):
+    text: str
+
+
+@app.get("/api/prompts")
+def list_prompts():
+    o = overrides()
+    return [{"name": n, "label": label, "about": about, "default": default, "text": o.get(n) or default,
+             "edited": n in o, "fields": sorted(fields(default)) if n in TEMPLATES else []}
+            for n, (label, about, default) in PROMPTS.items()]
+
+
+@app.put("/api/prompts/{name}")
+def edit_prompt(name: str, p: PromptIn):
+    if name not in PROMPTS:
+        raise HTTPException(404, "No such prompt")
+    text = p.text.strip()
+    if not text:
+        raise HTTPException(400, "The prompt is empty. Use Reset to go back to the default.")
+    if name in TEMPLATES:  # check it still fills in, so a typo cannot break a session
+        allowed = fields(PROMPTS[name][2])
+        try:
+            unknown = fields(text) - allowed
+        except ValueError as e:
+            raise HTTPException(400, f"The prompt has a stray {{ or }}: write {{{{ and }}}} for literal braces ({e}).")
+        if unknown:
+            raise HTTPException(400, "Unknown fields: " + ", ".join("{" + f + "}" for f in sorted(unknown))
+                                + ". Use only " + ", ".join("{" + f + "}" for f in sorted(allowed)) + ".")
+        try:
+            text.format(**{f: "x" for f in allowed})
+        except (ValueError, IndexError, KeyError) as e:
+            raise HTTPException(400, f"The prompt has a stray {{ or }}: write {{{{ and }}}} for literal braces ({e}).")
+    o = overrides()
+    old = o.get(name) or PROMPTS[name][2]
+    o.pop(name, None)
+    write_json(PROMPTS_FILE, o if text == PROMPTS[name][2].strip() else {**o, name: text})  # the default text is no edit
+    log("prompt_changed", name=name, old_text=old, new_text=text, prompts_version=prompts_version())
+    missing = sorted(fields(PROMPTS[name][2]) - fields(text)) if name in TEMPLATES else []
+    return {"ok": True, "missing": missing}
+
+
+@app.delete("/api/prompts/{name}")
+def reset_prompt(name: str):
+    o = overrides()
+    if name in o:
+        old = o.pop(name)
+        write_json(PROMPTS_FILE, o)
+        log("prompt_changed", name=name, old_text=old, new_text=PROMPTS[name][2], prompts_version=prompts_version())
+    return {"ok": True}
 
 
 # ----------------------------------------------------------------------------

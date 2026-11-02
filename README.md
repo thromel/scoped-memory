@@ -100,6 +100,10 @@ versions and their order, and start. An existing code resumes where it stopped. 
 participant's facts, requests, ratings and event log live in `prototype/data/participants/<code>/`
 (never committed). "Export log" downloads everything as one JSON file.
 
+"Prompts" in the same panel shows every prompt the app sends (assistant instructions, memory
+guidance, retrieval, effect lines, rule matching, suggestions and rewording). Edits are checked
+before saving, stored in `prototype/data/prompts.json`, and each request logs a `prompts_version`.
+
 The server runs one session at a time: anything done in another browser tab while a
 session runs is logged under that participant.
 
