@@ -1,6 +1,6 @@
 // The conversation: sending a request, streaming the answer, retry, copy and long-answer collapse.
 
-import { logEvent, request } from "./api.js";
+import { logEvent, post, request } from "./api.js";
 import { $, el, iconButton, svg } from "./dom.js";
 import { showEffects } from "./effects.js";
 import { state } from "./state.js";
@@ -31,7 +31,8 @@ async function ask(text, turn, retried = false) {
   turn.querySelector(".error")?.remove();
   let raw = "";
   try {
-    const response = await request("/api/chat", { method: "POST", body: JSON.stringify({ text }) });
+    const body = { text, request_id: state.requestId || null };  // the study request this message belongs to
+    const response = await request("/api/chat", { method: "POST", body: JSON.stringify(body) });
     if (!response.ok) throw new Error(String(response.status));
     turn.rn = Number(response.headers.get("X-Request-No"));
     const reader = response.body.getReader();
@@ -73,6 +74,7 @@ export function autosize() {
 }
 
 async function run(text, turn) {
+  state.onTurnStart?.(turn);
   state.busy = true;
   updateSend();
   $("#input").placeholder = "Please wait while I write the answer";
@@ -123,6 +125,7 @@ function send(event) {
     el("div", { className: "tools" }),
     el("div", { className: "effects", hidden: true }));
   turn.text = text;
+  turn.requestId = state.requestId;  // the study request it was sent for
   $("#chat").append(turn);
   turn.scrollIntoView({ block: "start" });
   run(text, turn);
@@ -140,9 +143,9 @@ export function initChat() {
   $("#input").onkeydown = e => {
     if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#composer").requestSubmit(); }
   };
-  $("#new-chat").onclick = () => {
+  $("#new-chat").onclick = async () => {
     clearChat();
-    logEvent({ event: "new_chat" });
+    await post("/api/chat/new");  // later answers no longer see this conversation
     $("#input").focus();
   };
   addEventListener("offline", () => { $("#offline").hidden = false; });

@@ -1,37 +1,45 @@
-// Study session: setup screens, two versions (tutorial, practice, six requests with fit ratings, questionnaire),
-// and a thank-you screen. The researcher panel (researcher.js) starts, resumes and steers sessions.
+// Study 2 session: setup screens, identification task, two interfaces (tutorial, practice, six requests with fit
+// ratings, questionnaire), judgments of candidate memories, and a thank-you screen. The researcher panel
+// (researcher.js) starts, resumes and steers sessions. Participants only see "Assistant A" and "Assistant B".
 
-import { getJSON, logEvent, patch, post } from "./api.js";
+import { getJSON, logEvent, patch, post, put } from "./api.js";
 import { $, el } from "./dom.js";
-import { autosize, clearChat, updateSend } from "./chat.js";
+import { autosize, clearChat, markdown, updateSend } from "./chat.js";
 import { renderMemories } from "./memories.js";
 import { applySettings } from "./settings.js";
 import { state } from "./state.js";
 
-export const STEPS = 7;  // welcome, facts, requests, prediction, version 1, version 2, thank you
-const PER_VERSION = 6;
-const PREDICT = [0, 1, 6, 7];  // two requests from each version's set
+// welcome, facts, requests, identification (before), Assistant A, Assistant B, judgments and identification (after),
+// thank you
+export const STEPS = 8;
+const STEP = { welcome: 0, facts: 1, requests: 2, identPre: 3, first: 4, second: 5, judgments: 6, thanks: 7 };
+const PER_INTERFACE = 6;
 const PRACTICE_REQUEST = "Plan a Saturday evening for me this weekend.";
+const NAMES = ["Assistant A", "Assistant B"];  // by position in the session, whichever interface it is
 
-// PLACEHOLDER wording: replace with the approved consent text and questionnaire items before the pilot.
 const CONSENT_BULLETS = [
-  "You'll tell an AI assistant some facts about yourself and some everyday requests.",
-  "You'll try two versions of the assistant and rate how well its answers fit you.",
+  "You'll be trying two versions of an AI assistant for everyday planning.",
+  "You'll tell the assistant some facts about yourself and some everyday requests, and rate how well its answers fit you.",
   "The session takes about 60 minutes.",
-  "Your answers are stored on this laptop under a code, not your name.",
+  "Your answers are stored on a secure university server under a code, not your name.",
   "You can skip anything, stop at any time, and withdraw your data later.",
 ];
-const CONSENT_FULL = "[Full consent form: replace with the approved text.]";
-const QUESTIONS = [
-  "I understood why the assistant's answers were the way they were.",
-  "I could tell which of my memories shaped each answer.",
-  "I felt in control of how my memories were used.",
-  "It was easy to fix an answer that used a memory in the wrong way.",
-  "I would trust this assistant to use my memories in the right situations.",
-  "This version was easy to use.",
-];
+const PAIR_TYPES = {
+  other_people: ["Involves other people", "Other people"],
+  work_or_paid: ["Someone else pays, or it is for work", "Someone else pays or work"],
+  personal_occasion: ["A personal occasion", "Personal occasion"],
+};
 const AGREE = ["Strongly disagree", "Disagree", "Somewhat disagree", "Neither", "Somewhat agree", "Agree", "Strongly agree"];
 const FIT = ["Not at all", "", "", "Somewhat", "", "", "Perfectly"];
+// NASA-TLX (raw): name, standard definition, and the labels at 0 and 100.
+const TLX = [
+  ["Mental demand", "How mentally demanding was the task?", "Very low", "Very high"],
+  ["Physical demand", "How physically demanding was the task?", "Very low", "Very high"],
+  ["Temporal demand", "How hurried or rushed was the pace of the task?", "Very low", "Very high"],
+  ["Performance", "How successful were you in accomplishing what you were asked to do?", "Perfect", "Failure"],
+  ["Effort", "How hard did you have to work to accomplish your level of performance?", "Very low", "Very high"],
+  ["Frustration", "How insecure, discouraged, irritated, stressed, and annoyed were you?", "Very low", "Very high"],
+];
 const EXAMPLE_FACTS = ["I live in Edmonton.", "I have two kids, ages 4 and 7.", "I'm vegetarian.", "I work night shifts as a nurse."];
 const EXAMPLE_PAIRS = [
   ["Plan a Saturday evening for me.", "A date night with my partner. The kids are with their grandparents."],
@@ -39,8 +47,11 @@ const EXAMPLE_PAIRS = [
   ["Give me three dinner recipes.", "Ordinary family dinners at home."],
   ["Suggest a gift idea.", "For a coworker who is leaving."],
 ];
+const EXAMPLE_PAIR = [
+  ["Plan a Saturday evening for me.", "Date night with my partner. The kids are with their grandparents."],
+  ["Plan a Friday evening for me.", "Dinner with my partner. The kids are at a sleepover."],
+];
 const TUTORIAL = {
-  hidden: "When it answers, it uses your memories. It does not say which ones it used.",
   used: "Under each answer, it lists the memories it used. You can edit or remove a memory from there.",
   changed: "Under each answer, it says what each memory changed. Turn a memory off with Use to see the answer "
     + "without it. Use Fix to tell it when not to use a memory.",
@@ -50,19 +61,14 @@ const TUTORIAL = {
 export let study = {};
 export const setStudy = value => { study = value; };
 
-/** Save progress or answers to the participant's session. */
+/** Save progress to the participant's session. */
 export async function patchStudy(changes) {
   study = await patch("/api/study", changes);
 }
 const counter = () => el("p", { className: "counter", textContent: `Step ${study.step + 1} of ${STEPS}` });
 const primary = (label, onclick, disabled = false) => el("button", { className: "primary", textContent: label, onclick, disabled });
 const actions = (...buttons) => el("div", { className: "foot-actions" }, ...buttons);
-
-/** The six requests a version uses. */
-function versionRequests(version) {
-  const sets = [study.requests.slice(0, PER_VERSION), study.requests.slice(PER_VERSION)];
-  return (study.swap ? sets.reverse() : sets)[version];
-}
+const modeOf = version => ({ memory_list: "used", scoped_memory: "changed" })[study.order[version]];
 
 /** A full-page study screen. Setup screens show no memories. */
 function screen(title, ...children) {
@@ -76,14 +82,14 @@ function screen(title, ...children) {
   heading.focus();
 }
 
-/** Back to the chat, with a study bar above it. */
-function chatView(...bar) {
+/** Back to the chat, with a study bar above it. clear empties the conversation on screen. */
+function chatView(clear, ...bar) {
   $("main").classList.remove("screen-on");
   $("#sidebar").hidden = false;
   $("#screen").hidden = true;
   $("#studybar").hidden = false;
   $("#studybar").replaceChildren(...bar);
-  clearChat();
+  if (clear) clearChat();
 }
 
 export async function next(changes = {}) {
@@ -101,19 +107,22 @@ function scale(name, legend, labels) {
 }
 
 // ---------- Setup screens ----------
-function welcome() {
+async function welcome() {
   const consent = el("input", { type: "checkbox", id: "consent" });
   const go = primary("Continue", async () => {
     logEvent({ event: "consent_given" });
     await next({ consent: new Date().toISOString() });
   }, true);
   consent.onchange = () => { go.disabled = !consent.checked; };
+  const full = el("p", { className: "consent-text" });
   screen("Welcome",
     el("p", { textContent: "Thank you for taking part. Here is what to expect:" }),
     el("ul", { className: "bullets" }, ...CONSENT_BULLETS.map(text => el("li", { textContent: text }))),
-    el("details", {}, el("summary", { textContent: "Read the full consent form" }), el("p", { textContent: CONSENT_FULL })),
+    el("details", {}, el("summary", { textContent: "Read the full consent form" }), full),
     el("label", { className: "check" }, consent, "I have read the information and agree to take part."),
     actions(go));
+  const { text } = await getJSON("/api/study/consent");
+  full.textContent = text.replace(/<!--[\s\S]*?-->/g, "").trim();  // study/consent.md, shown as plain text
 }
 
 function facts() {
@@ -123,8 +132,8 @@ function facts() {
   const filled = () => [...list.querySelectorAll("input")].map(i => i.value.trim()).filter(Boolean);
   const go = primary("Continue", async () => {
     const values = filled();
-    logEvent({ event: "facts_saved", count: values.length });
-    await next({ facts: values });
+    study = await put("/api/study/facts", { facts: values });
+    await next();
   });
   const addAnother = el("button", { textContent: "Add another" });
   const update = () => {
@@ -167,78 +176,152 @@ function facts() {
     actions(go));
 }
 
-function requests() {
-  const rows = [];
-  const go = primary("Continue", async () => {
-    const values = rows.map(([ask, note]) => ({ ask: ask.value.trim(), note: note.value.trim() }));
-    logEvent({ event: "requests_saved", count: values.length });
-    await next({ requests: values });
-  });
-  const update = () => { go.disabled = rows.some(([ask, note]) => !ask.value.trim() || !note.value.trim()); };
-  const pairs = Array.from({ length: 12 }, (_, i) => {
-    const old = (study.requests || [])[i] || {};
-    const ask = el("input", { type: "text", value: old.ask || "", oninput: update });
-    const note = el("textarea", { rows: 2, value: old.note || "", oninput: update });
-    ask.setAttribute("aria-label", `Request ${i + 1}: what you'd ask`);
-    note.setAttribute("aria-label", `Request ${i + 1}: what's really going on`);
-    rows.push([ask, note]);
-    return el("div", { className: "pair" }, el("strong", { textContent: `Request ${i + 1}` }),
-      el("span", { className: "label", textContent: "What you'd ask" }), ask,
-      el("span", { className: "label", textContent: "What's really going on (only you see this)" }), note);
-  });
-  update();
-  screen("Your requests",
-    el("p", { textContent: "Write 12 everyday requests you might give an assistant. For each, add a private note about "
-      + "the real situation. The assistant never sees the note." }),
-    el("details", { open: true }, el("summary", { textContent: "Examples" }),
-      ...EXAMPLE_PAIRS.map(([ask, note]) => el("div", { className: "pair example" },
-        el("span", { textContent: `What you'd ask: ${ask}` }), el("span", { textContent: `What's really going on: ${note}` })))),
-    ...pairs, actions(go));
+function requestFields(label, hint, old, n, onInput) {
+  const ask = el("input", { type: "text", value: old?.ask || "", oninput: onInput });
+  const note = el("textarea", { rows: 2, value: old?.note || "", oninput: onInput });
+  ask.setAttribute("aria-label", `Pair ${n}, ${label.toLowerCase()}: what you'd ask`);
+  note.setAttribute("aria-label", `Pair ${n}, ${label.toLowerCase()}: what's really going on`);
+  const node = el("div", { className: "half" }, el("strong", { textContent: label }),
+    hint ? el("span", { className: "label", textContent: hint }) : "",
+    el("span", { className: "label", textContent: "What you'd ask" }), ask,
+    el("span", { className: "label", textContent: "What's really going on (only you see this)" }), note);
+  return { ask, note, node };
 }
 
-function prediction() {
-  const items = PREDICT.map(index => {
-    const ticks = study.facts.map((fact, j) => el("label", {}, el("input", { type: "checkbox", value: String(j) }), fact));
-    const how = el("textarea", { rows: 2, className: "box" });
-    how.setAttribute("aria-label", `How the facts will shape the answer to request ${index + 1}`);
-    const node = el("div", { className: "pair" },
-      el("strong", { textContent: study.requests[index].ask }),
-      el("span", { className: "label", textContent: "Which of your facts will shape the answer?" }),
-      el("div", { className: "ticks" }, ...ticks),
-      el("span", { className: "label", textContent: "How will they shape it?" }), how);
-    return { index, ticks, how, node };
-  });
+function requests() {
+  const cards = [];
+  const counts = el("p", { className: "label type-count" });
+  counts.setAttribute("aria-live", "polite");
   const go = primary("Continue", async () => {
-    const answers = items.map(({ index, ticks, how }) => ({
-      request: index,
-      facts: ticks.map(t => t.querySelector("input")).filter(x => x.checked).map(x => study.facts[Number(x.value)]),
-      how: how.value.trim(),
+    const pairs = cards.map(c => ({
+      type: c.type.value,
+      first: { ask: c.first.ask.value.trim(), note: c.first.note.value.trim() },
+      second: { ask: c.second.ask.value.trim(), note: c.second.note.value.trim() },
     }));
-    for (const a of answers) {
-      logEvent({ event: "prediction_answered", request: study.requests[a.request].ask, ticked: a.facts, text: a.how });
-    }
-    await next({ prediction: answers });
+    study = await put("/api/study/pairs", { pairs });
+    await next();
   });
-  screen("Before you start",
-    el("p", { textContent: "For these four of your requests, guess which facts an assistant would use, and how. "
-      + "You'll see no answers yet." }),
-    ...items.map(x => x.node), actions(go));
+  const update = () => {
+    const n = type => cards.filter(c => c.type.value === type).length;
+    counts.textContent = Object.entries(PAIR_TYPES).map(([type, [, short]]) => `${short}: ${n(type)} of 2`).join(" · ");
+    const filled = cards.every(c => c.type.value && [c.first, c.second].every(r => r.ask.value.trim() && r.note.value.trim()));
+    go.disabled = !filled || Object.keys(PAIR_TYPES).some(type => n(type) !== 2);
+  };
+  const nodes = Array.from({ length: 6 }, (_, i) => {
+    const old = (study.pairs || [])[i];
+    const type = el("select", { onchange: update },
+      el("option", { value: "", textContent: "Choose a pair type" }),
+      ...Object.entries(PAIR_TYPES).map(([value, [label]]) => el("option", { value, textContent: label, selected: old?.type === value })));
+    type.setAttribute("aria-label", `Pair ${i + 1}: pair type`);
+    const first = requestFields("First request", "", old?.first, i + 1, update);
+    const second = requestFields("Second request", "A similar situation on another day.", old?.second, i + 1, update);
+    cards.push({ type, first, second });
+    return el("div", { className: "pair" }, el("strong", { textContent: `Pair ${i + 1}` }),
+      el("label", { className: "check" }, "Pair type", type), first.node, second.node);
+  });
+  update();
+  const example = ([ask, note]) => el("div", { className: "pair example" },
+    el("span", { textContent: `What you'd ask: ${ask}` }), el("span", { textContent: `What's really going on: ${note}` }));
+  screen("Your requests",
+    el("p", { textContent: "Write 6 pairs of everyday requests you might give an assistant. The two requests in a pair "
+      + "are similar situations on different days. For each request, add a private note about the real situation. "
+      + "The assistant never sees the notes." }),
+    el("p", { textContent: "Write 2 pairs of each type." }),
+    el("details", { open: true }, el("summary", { textContent: "Examples" }),
+      ...EXAMPLE_PAIRS.map(example),
+      el("div", { className: "pair example" }, el("strong", { textContent: "An example pair" }),
+        el("span", { textContent: `First request: ${EXAMPLE_PAIR[0][0]} (${EXAMPLE_PAIR[0][1]})` }),
+        el("span", { textContent: `Second request: ${EXAMPLE_PAIR[1][0]} (${EXAMPLE_PAIR[1][1]})` }))),
+    ...nodes, counts, actions(go));
+}
+
+// ---------- Identification task (steps 4 and 7) ----------
+async function identification(phase, done) {
+  const data = await getJSON(`/api/study/identification/${phase}`);
+  const left = data.items.filter(item => !data.done.includes(item.item_id));
+  const total = data.items.length;
+  const show = () => {
+    const item = left.shift();
+    if (!item) return done();
+    const shown = performance.now();
+    const ticks = data.memories.map(m => el("label", {}, el("input", { type: "checkbox", value: m.id }), m.text));
+    const go = primary("Next", async () => {
+      const selected = ticks.map(t => t.querySelector("input")).filter(x => x.checked).map(x => x.value);
+      go.disabled = true;
+      await post("/api/study/identification", {
+        item_id: item.item_id, phase, selected_ids: selected, response_time_ms: Math.round(performance.now() - shown),
+      });
+      show();
+    });
+    const answer = el("div", { className: "answer example-answer" });
+    answer.innerHTML = markdown(item.answer_text);
+    screen(phase === "pre" ? "Before you start" : "One more task",
+      el("p", { className: "label", textContent: `Answer ${total - left.length} of ${total}` }),
+      el("p", { textContent: "Here is an example person's memories, a request they made, and the assistant's answer." }),
+      el("div", { className: "pair" }, el("span", { className: "label", textContent: "Request" }), el("strong", { textContent: item.request_text }),
+        el("span", { className: "label", textContent: "Answer" }), answer),
+      el("fieldset", { className: "ticks" }, el("legend", { textContent: "Which of these memories shaped this answer?" }), ...ticks),
+      el("p", { className: "label", textContent: "Tick none, one or several." }),
+      actions(go));
+  };
+  show();
+}
+
+// ---------- Judgments of candidate memories (step 7) ----------
+async function judgments() {
+  const { items, done } = await getJSON("/api/study/judgments");
+  const answered = new Set(done.map(j => `${j.request_id} ${j.memory_id}`));
+  let order = done.length;
+  const total = items.length;
+  const pending = items.map((item, i) => ({ ...item, n: i + 1, memories: item.memories.filter(m => !answered.has(`${item.request_id} ${m.id}`)) }))
+    .filter(item => item.memories.length);
+  const after = () => patchStudy({ phase: "ident" }).then(() => identification("post", () => next()));
+  const showRequest = () => {
+    const item = pending.shift();
+    if (!item) return after();
+    const showMemory = () => {
+      const memory = item.memories.shift();
+      if (!memory) return showRequest();
+      const shown = performance.now();
+      const answer = judgment => async () => {
+        for (const b of buttons) b.disabled = true;
+        await post("/api/study/judgments", {
+          request_id: item.request_id, memory_id: memory.id, judgment,
+          response_time_ms: Math.round(performance.now() - shown), order_index: order++,
+        });
+        showMemory();
+      };
+      const buttons = [el("button", { textContent: "Yes", onclick: answer("yes") }), el("button", { textContent: "No", onclick: answer("no") })];
+      screen("Your requests and memories",
+        el("p", { className: "label", textContent: `Request ${item.n} of ${total}` }),
+        el("div", { className: "pair" },
+          el("span", { className: "label", textContent: "What you asked" }), el("strong", { textContent: item.text }),
+          el("span", { className: "label", textContent: "What was really going on" }), el("span", { textContent: item.private_note })),
+        el("div", { className: "pair judge" },
+          el("span", { className: "label", textContent: "Memory" }), el("strong", { textContent: memory.text }),
+          el("p", { textContent: "Should this memory shape the answer to this request?" }),
+          el("div", { className: "actions" }, ...buttons)));
+    };
+    showMemory();
+  };
+  if (!total) return after();
+  showRequest();
 }
 
 function thanks() {
-  logEvent({ event: "study_completed" });
-  screen("Thank you",
-    el("p", { textContent: "You've finished. Thank you for your time." }),
-    el("p", { textContent: "Your facts, requests and ratings are stored on this laptop under your participant code, not your name." }),
-    el("p", { textContent: "To withdraw your data later, contact the researcher with your participant code." }));
+  if (!study.completed) {
+    logEvent({ event: "study_completed" });
+    patchStudy({ completed: new Date().toISOString() });
+  }
+  screen("Thank you", el("p", { textContent: "Thank you. The researcher will now ask you a few short questions." }));
 }
 
-// ---------- One version: tutorial, practice, six requests, questionnaire ----------
+// ---------- One interface: tutorial, practice, six requests, questionnaire ----------
 function tutorial(version) {
   const slides = [
     "In this part you'll use an assistant that remembers facts about you.",
     "Your memories are on the left. You can add, edit or remove them at any time.",
-    TUTORIAL[study.order[version]],
+    TUTORIAL[modeOf(version)],
     "First, try one practice request. The practice uses an example person's memories, not yours.",
   ];
   let i = 0;
@@ -247,7 +330,7 @@ function tutorial(version) {
     const forward = i < slides.length - 1
       ? primary("Next", () => { i++; show(); })
       : primary("Start the practice", () => practice(version));
-    screen(`Version ${version + 1}`,
+    screen(NAMES[version],
       el("p", { className: "label", textContent: `${i + 1} of ${slides.length}` }),
       el("p", { style: "font-size: 20px", textContent: slides[i] }),
       actions(back, forward));
@@ -255,97 +338,137 @@ function tutorial(version) {
   show();
 }
 
-/** Load the memories and version for a phase, and show them. */
-async function enterPhase(phase, version) {
-  state.studyTitle = `Version ${version + 1}`;
-  applySettings(await post("/api/study/phase", { phase, version }));
+/** Load the memories and mode for a phase, and show them. */
+async function enterPhase(phase, version, fresh) {
+  state.studyTitle = NAMES[version];
+  applySettings(await post("/api/study/phase", { phase, version, fresh }));
   await renderMemories();
 }
 
-function lockComposer() {
-  state.studyLock = true;
+function lockComposer(locked) {
+  state.studyLock = locked;
   updateSend();
 }
 
 async function practice(version) {
   await patchStudy({ phase: "practice" });
-  await enterPhase("practice", version);
-  state.studyLock = false;
-  chatView(el("span", { className: "chip", textContent: "Practice" }),
+  await enterPhase("practice", version, true);
+  state.requestId = null;
+  lockComposer(false);
+  chatView(true, el("span", { className: "chip", textContent: "Practice" }),
     el("span", { className: "label grow", textContent: "Send the practice request and try the features." }));
   $("#input").value = PRACTICE_REQUEST;
   autosize();
   state.onTurnDone = () => {
-    lockComposer();
-    $("#studybar").append(primary("I'm ready to start", () => tasks(version, true)));
+    lockComposer(true);
+    if (!$("#studybar .primary")) $("#studybar").append(primary("I'm ready to start", () => tasks(version, true)));
   };
 }
 
 async function tasks(version, fresh = false) {
   if (fresh) await patchStudy({ phase: "tasks", req_i: 0 });
-  await enterPhase("tasks", version);
+  await enterPhase("tasks", version, fresh);
+  if (fresh) clearChat();
   showRequest(version);
 }
 
 function showRequest(version) {
   const i = study.req_i;
-  if (i >= PER_VERSION) {
+  if (i >= PER_INTERFACE) {
     questionnaire(version);
     return;
   }
-  state.studyLock = false;
-  chatView(el("span", { className: "chip", textContent: `Request ${i + 1} of ${PER_VERSION}` }),
-    el("span", { className: "label grow", textContent: "Send your request. You can edit it first." }));
-  $("#input").value = versionRequests(version)[i].ask;
+  const request = study.interface_requests[version][i];
+  const started = performance.now();
+  state.requestId = request.request_id;
+  lockComposer(false);
+  chatView(false, el("span", { className: "chip", textContent: `Request ${i + 1} of ${PER_INTERFACE}` }),
+    el("span", { className: "label grow", textContent: "Send your request. You can edit it first, and reply to the answer." }));
+  $("#input").value = request.text;
   autosize();
   $("#input").focus();
-  state.onTurnDone = turn => {
-    lockComposer();
-    const done = primary("I'm done with this answer", () => {
+  let turn;
+  state.onTurnStart = () => $("#studybar .done")?.remove();  // not done while an answer is still being written
+  state.onTurnDone = latest => {
+    if (latest.requestId !== request.request_id) return;  // a late answer from an earlier request
+    turn = latest;
+    const done = el("button", { className: "primary done", textContent: "I'm done with this answer" });
+    done.onclick = () => {
       done.remove();
-      const fit = scale(`fit-${turn.rn}`, "How well does this answer fit your real situation?", FIT);
-      const nextRequest = primary(i + 1 < PER_VERSION ? "Next request" : "Continue", async () => {
+      lockComposer(true);
+      const fit = scale(`fit-${request.request_id}`, "How well does this answer fit your real situation?", FIT);
+      const nextRequest = primary(i + 1 < PER_INTERFACE ? "Next request" : "Continue", async () => {
+        nextRequest.disabled = true;
+        logEvent({ event: "request_done", request_id: request.request_id, request_no: turn.rn,
+          time_on_request_ms: Math.round(performance.now() - started) });
         await patchStudy({ req_i: i + 1 });
         showRequest(version);
       }, true);
       fit.onchange = e => {
-        logEvent({ event: "fit_rated", request_no: turn.rn, request: turn.text, rating: Number(e.target.value), version: version + 1 });
+        logEvent({ event: "fit_rated", request_id: request.request_id, request_no: turn.rn, rating: Number(e.target.value) });
         nextRequest.disabled = false;
       };
       turn.append(el("div", { className: "rating" }, fit));
       $("#studybar").append(nextRequest);
       fit.querySelector("input").focus();
-    });
+    };
     $("#studybar").append(done);
   };
 }
 
+function slider([name, definition, low, high], i) {
+  const input = el("input", { type: "range", min: 0, max: 100, step: 5, value: 50 });
+  input.setAttribute("aria-label", name);
+  const value = el("span", { className: "value", textContent: "not set" });
+  const node = el("div", { className: "tlx" },
+    el("strong", { textContent: name }), el("span", { className: "label", textContent: definition }),
+    el("div", { className: "track" }, el("span", { textContent: low }), input, el("span", { textContent: high })), value);
+  node.dataset.index = String(i);
+  input.oninput = () => { node.dataset.set = "1"; value.textContent = input.value; };
+  return { node, input };
+}
+
 function questionnaire(version) {
   state.onTurnDone = null;
-  const scales = QUESTIONS.map((question, i) => scale(`q-${version}-${i}`, question, AGREE));
+  state.onTurnStart = null;
+  state.requestId = null;
+  const sliders = TLX.map(slider);
+  const control = scale(`control-${version}`, "I could control how the assistant used my memories.", AGREE);
+  const trust = scale(`trust-${version}`, "I trusted the answers to fit my situation.", AGREE);
+  const chosen = s => Number(s.querySelector("input:checked")?.value || 0);
   const go = primary("Continue", async () => {
-    const values = scales.map(s => Number(s.querySelector("input:checked")?.value || 0));
-    QUESTIONS.forEach((item, i) => logEvent({ event: "questionnaire_answered", version: version + 1, item, value: values[i] }));
-    await next({ [`questionnaire_${version + 1}`]: values });
+    go.disabled = true;
+    await post("/api/study/questionnaire", {
+      version, tlx: sliders.map(s => Number(s.input.value)), control: chosen(control), trust: chosen(trust),
+    });
+    await next();
   }, true);
-  for (const s of scales) s.onchange = () => { go.disabled = scales.some(x => !x.querySelector("input:checked")); };
-  screen(`About Version ${version + 1}`,
-    el("p", { textContent: "How much do you agree with each statement about the version you just used?" }),
-    ...scales, actions(go));
+  const update = () => { go.disabled = sliders.some(s => !s.node.dataset.set) || !chosen(control) || !chosen(trust); };
+  for (const s of sliders) s.input.addEventListener("input", update);
+  control.onchange = update;
+  trust.onchange = update;
+  screen(`About ${NAMES[version]}`,
+    el("p", { textContent: "Think about the requests you just did with this assistant. Move each slider to show "
+      + "how you felt; every slider needs an answer." }),
+    ...sliders.map(s => s.node),
+    el("p", { textContent: "How much do you agree with each statement?" }), control, trust, actions(go));
 }
 
 /** Show the screen for the participant's current step and phase. */
 export function render() {
-  const version = study.step - 4;
+  state.onTurnDone = null;
+  state.onTurnStart = null;
+  const version = study.step - STEP.first;
   if (version === 0 || version === 1) {
     if (study.phase === "practice") return practice(version);
     if (study.phase === "tasks") return tasks(version);
-    if (study.phase === "questionnaire") return questionnaire(version);
     return tutorial(version);
   }
   state.studyTitle = "";
   $("#version").textContent = "Assistant";
-  return ([welcome, facts, requests, prediction][study.step] || thanks)();
+  if (study.step === STEP.identPre) return identification("pre", () => next());
+  if (study.step === STEP.judgments) return study.phase === "ident" ? identification("post", () => next()) : judgments();
+  return ([welcome, facts, requests][study.step] || thanks)();
 }
 
 /** Resume a session that is in progress when the page loads. */

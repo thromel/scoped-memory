@@ -1,10 +1,10 @@
-// Researcher panel (Ctrl+Shift+Y): start or resume a participant, move between steps, export, and edit prompts.
+// Researcher panel (Ctrl+Shift+Y): start or resume a participant, counterbalancing, move between steps, export,
+// and edit prompts.
 
 import { ApiError, del, getJSON, post, put } from "./api.js";
 import { $, el, iconButton } from "./dom.js";
 import { renderMemories } from "./memories.js";
 import { openSettings } from "./settings.js";
-import { VERSION_NAMES } from "./state.js";
 import { STEPS, next, patchStudy, render, setStudy, study } from "./study.js";
 
 const panel = el("dialog", { id: "researcher" });
@@ -20,19 +20,34 @@ function dialogHead(title, dialog, id) {
   return el("div", { className: "head" }, el("h2", { id, textContent: title }), close);
 }
 
-function versionSelect(value) {
-  return el("select", {}, ...Object.entries(VERSION_NAMES).map(([mode, label]) =>
-    el("option", { value: mode, textContent: `${label} (${mode})`, selected: mode === value })));
+const INTERFACE_NAMES = { memory_list: "Memory List (Version 2)", scoped_memory: "Scoped Memory (Version 3)" };
+
+function interfaceSelect(value) {
+  return el("select", {}, ...Object.entries(INTERFACE_NAMES).map(([name, label]) =>
+    el("option", { value: name, textContent: label, selected: name === value })));
 }
 
-function openPanel() {
+async function assignmentNote(first, swap) {
+  const { counts, next: cell } = await getJSON("/api/study/assignment");
+  const listed = Object.entries(counts).map(([c, n]) => `${c.replace("|", ", ")}: ${n}`).join(" · ");
+  if (!study.participant) {
+    first.value = cell.first_interface;
+    swap.checked = cell.swap;
+  }
+  return `Next cell: ${cell.first_interface} first, ${cell.swap ? "sets swapped" : "sets not swapped"}. `
+    + `Completed per cell: ${listed}.`;
+}
+
+async function openPanel() {
   const inStudy = Boolean(study.participant);
   const code = el("input", { type: "text", value: study.participant || "" });
-  const first = versionSelect(study.order?.[0] || "used");
-  const second = versionSelect(study.order?.[1] || "changed");
+  const first = interfaceSelect(study.first_interface || "memory_list");
   const swap = el("input", { type: "checkbox", checked: Boolean(study.swap) });
+  const swapIdent = el("input", { type: "checkbox", checked: Boolean(study.swap_ident) });
+  const sampleN = el("input", { type: "number", min: 1, value: 40, style: "width: 6em" });
   const status = el("p", { className: "label" });
   status.setAttribute("aria-live", "polite");
+  const cells = el("p", { className: "label" });
 
   const goTo = async changes => {
     await patchStudy(changes);
@@ -42,7 +57,9 @@ function openPanel() {
   const start = el("button", { className: "primary", textContent: "Start or resume" });
   start.onclick = async () => {
     try {
-      setStudy(await post("/api/study/start", { participant: code.value.trim(), order: [first.value, second.value], swap: swap.checked }));
+      setStudy(await post("/api/study/start", {
+        participant: code.value.trim(), first_interface: first.value, swap: swap.checked, swap_ident: swapIdent.checked,
+      }));
     } catch (e) {
       status.textContent = e instanceof ApiError ? e.message : "Could not start the session.";
       return;
@@ -56,31 +73,37 @@ function openPanel() {
     await post("/api/study/end");
     location.reload();
   };
+  const saveN = async () => { await put("/api/settings", { effect_sample_n: Number(sampleN.value) || 40 }); };
 
   panel.replaceChildren(
     dialogHead("Researcher panel", panel),
     el("div", { className: "body", style: "display: flex; flex-direction: column; gap: 10px" },
       el("p", { className: "label", textContent: inStudy
         ? `Participant ${study.participant}: step ${study.step + 1} of ${STEPS}, ${study.phase}, request ${study.req_i + 1}. `
-          + `Order: ${study.order.join(" then ")}.`
+          + `First interface: ${study.first_interface}.`
         : "No study session. The app is in free use." }),
       el("label", { className: "check" }, "Participant code", code),
-      el("label", { className: "check" }, "First version", first),
-      el("label", { className: "check" }, "Second version", second),
-      el("label", { className: "check" }, swap, "Swap request sets (requests 7-12 go with the first version)"),
-      el("p", { className: "label", textContent: "Order and swap apply to new participants. An existing code resumes where it stopped." }),
+      el("label", { className: "check" }, "First interface (Assistant A)", first),
+      el("label", { className: "check" }, swap, "Swap request sets (set 2 goes with the first interface)"),
+      el("label", { className: "check" }, swapIdent, "Swap identification sets (set 2 before, set 1 after)"),
+      cells,
+      el("p", { className: "label", textContent: "These apply to new participants. An existing code resumes where it stopped." }),
       row(start), status,
       inStudy ? row(
         el("button", { textContent: "Back one step", onclick: () => goTo({ step: Math.max(0, study.step - 1), phase: "tutorial", req_i: 0 }) }),
         el("button", { textContent: "Repeat this step", onclick: () => goTo({ phase: "tutorial", req_i: 0 }) }),
         el("button", { textContent: "Skip this step", onclick: () => { panel.close(); next(); } })) : "",
+      el("label", { className: "check" }, "Effect-line sample size", sampleN),
       row(
-        el("button", { textContent: "Export log", onclick: () => { location.href = "/api/export"; } }),
+        inStudy ? el("button", { textContent: "Export study data", onclick: async () => { await saveN(); location.href = "/api/export"; } }) : "",
+        el("button", { textContent: "Export all participants", onclick: async () => { await saveN(); location.href = "/api/export/all"; } }),
         el("button", { textContent: "Model and display", onclick: () => { panel.close(); openSettings(); } }),
         el("button", { textContent: "Prompts", onclick: () => { panel.close(); openPrompts(); } }),
         inStudy ? el("button", { textContent: "Leave study mode", onclick: leave }) : "")));
   panel.showModal();
   code.focus();
+  sampleN.value = (await getJSON("/api/settings")).effect_sample_n;
+  cells.textContent = await assignmentNote(first, swap);
 }
 
 // ---------- Prompts editor ----------

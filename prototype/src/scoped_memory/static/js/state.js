@@ -8,7 +8,9 @@ export const state = {
   memories: [],       // the memory list in the sidebar
   busy: false,        // an answer is being written
   // Set by the study flow:
-  studyTitle: "",     // "Version 1" or "Version 2" by position, so participants never see mode names
+  studyTitle: "",     // "Assistant A" or "Assistant B" by position, so participants never see interface names
+  requestId: null,    // the study request the next message belongs to
   studyLock: false,   // the composer is locked until the participant moves on
+  onTurnStart: null,  // called with the turn when its answer starts
   onTurnDone: null,   // called with the turn once its answer and memory details are shown
 };
