@@ -71,3 +71,37 @@ Edit `personas.json`. Each persona needs: `memories` (id, text, saved date, `typ
 a `today` card (what changed), and `requests` (text, hidden `situation`, `should_apply` and `may_apply` memory ids;
 any other true memory should not shape the answer). Keep about one-third of requests where memory should help.
 Write requests that leave the situation unsaid, as people do in real use.
+
+# Scoped Memory prototype
+
+A ChatGPT-style assistant for the user study, in `prototype/`. Answers come from
+Aleph on Vulcan (OpenAI-compatible API).
+
+## Run
+```
+TYK_KEY=$(security find-generic-password -a TYK_KEY -w) uv run prototype/app.py
+```
+Open http://localhost:8000. `uv` installs FastAPI on first run. `MOCK=1` instead of
+`TYK_KEY=...` gives fake answers with no API calls.
+
+## Versions (Settings, bottom of the sidebar)
+| Version | Under each answer |
+|---|---|
+| 1 | Nothing: memory is used silently |
+| 2 | "Memories used": memory names, with Edit and Remove |
+| 3 | "What your memories changed": effect lines, a Use switch, Fix menu and rules |
+
+Settings also picks the model (Qwen 3.5 122B was fastest of the always-on Aleph models)
+and hides the header model picker for participants.
+
+## Study sessions
+Press Ctrl+Shift+Y for the researcher panel: enter a participant code, choose the two
+versions and their order, and start. An existing code resumes where it stopped. Each
+participant's facts, requests, ratings and event log live in `prototype/data/participants/<code>/`
+(never committed). "Export log" downloads everything as one JSON file.
+
+The server runs one session at a time: anything done in another browser tab while a
+session runs is logged under that participant.
+
+Before the pilot, replace the placeholder consent text and questionnaire items at the top
+of `prototype/study.js`.
