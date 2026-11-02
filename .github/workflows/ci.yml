@@ -42,3 +42,13 @@ jobs:
         run: |
           python3 test_prompts.py
           python3 run.py --mock --limit 3 --out "$RUNNER_TEMP/prompting/prompting-results.json" --cache "$RUNNER_TEMP/pcache"
+
+  analysis:
+    name: Study 2 metrics (lint and tests)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.3.3
+      - run: uvx ruff check analysis
+      - run: uvx ruff format --check analysis
+      - run: python3 analysis/test_compute_metrics.py
