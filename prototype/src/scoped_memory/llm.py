@@ -1,0 +1,118 @@
+"""Model clients: Aleph (OpenAI-compatible chat completions) and a mock for tests and offline work."""
+
+from __future__ import annotations
+
+import json
+import random
+import re
+import time
+import urllib.request
+from collections.abc import Iterator
+from typing import Any
+
+JSON_OBJECT = re.compile(r"\{.*\}", re.S)
+
+
+def parse_json_object(raw: str) -> dict[str, Any] | None:
+    """The first {...} object in a model reply, or None."""
+    m = JSON_OBJECT.search(raw)
+    if not m:
+        return None
+    try:
+        value = json.loads(m.group(0))
+    except json.JSONDecodeError:
+        return None
+    return value if isinstance(value, dict) else None
+
+
+class ChatClient:
+    """Interface shared by the real and mock clients."""
+
+    def stream(self, system: str, user: str, model: str) -> Iterator[str]:
+        raise NotImplementedError
+
+    def complete(self, system: str, user: str, model: str, *, temperature: float = 0.7, max_tokens: int = 2048) -> str:
+        raise NotImplementedError
+
+    def complete_json(self, system: str, user: str, model: str) -> dict[str, Any] | None:
+        """A JSON-only helper call, retried once if the reply does not parse."""
+        for _ in range(2):
+            out = parse_json_object(self.complete(system, user, model, temperature=0.2))
+            if out is not None:
+                return out
+        return None
+
+
+class AlephClient(ChatClient):
+    def __init__(self, base_url: str, api_key: str, timeout: float = 120) -> None:
+        self.url = base_url.rstrip("/") + "/chat/completions"
+        self.api_key = api_key
+        self.timeout = timeout
+
+    def _open(self, model: str, system: str, user: str, *, stream: bool, temperature: float, max_tokens: int):
+        body = {
+            "model": model,
+            "stream": stream,
+            "max_tokens": max_tokens,  # on reasoning models this budget covers the thinking too
+            "reasoning_effort": "low",
+            "temperature": temperature,
+            "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+        }
+        req = urllib.request.Request(
+            self.url,
+            data=json.dumps(body).encode(),
+            headers={"Authorization": f"Bearer {self.api_key}", "Content-Type": "application/json"},
+        )
+        return urllib.request.urlopen(req, timeout=self.timeout)
+
+    def stream(self, system: str, user: str, model: str) -> Iterator[str]:
+        with self._open(model, system, user, stream=True, temperature=0.7, max_tokens=2048) as resp:
+            for raw in resp:  # server-sent events: "data: {...}"
+                line = raw.decode().strip()
+                if not line.startswith("data: ") or line == "data: [DONE]":
+                    continue
+                chunk = json.loads(line[6:])
+                if "error" in chunk:
+                    raise RuntimeError(chunk["error"])
+                if not chunk.get("choices"):  # usage-only chunks
+                    continue
+                delta = chunk["choices"][0]["delta"].get("content")  # reasoning arrives separately and is skipped
+                if delta:
+                    yield delta
+
+    def complete(self, system: str, user: str, model: str, *, temperature: float = 0.7, max_tokens: int = 2048) -> str:
+        with self._open(model, system, user, stream=False, temperature=temperature, max_tokens=max_tokens) as resp:
+            return json.loads(resp.read())["choices"][0]["message"]["content"] or ""
+
+
+class MockClient(ChatClient):
+    """Fake answers with no API calls. Helper calls are recognised by the first word of their default prompts."""
+
+    def __init__(self, delay: float = 0.03, seed: int = 0, max_relevant: int = 4) -> None:
+        self.delay = delay
+        self.random = random.Random(seed)
+        self.max_relevant = max_relevant
+
+    def stream(self, system: str, user: str, model: str) -> Iterator[str]:
+        remembered = system.count("\n- (saved")
+        text = f"Mock answer to: {user.splitlines()[0]}\n\nI remember {remembered} things about you. "
+        for word in text.split(" ") * 4:
+            if self.delay:
+                time.sleep(self.delay)
+            yield word + " "
+
+    def complete(self, system: str, user: str, model: str, *, temperature: float = 0.7, max_tokens: int = 2048) -> str:
+        return "".join(MockClient(delay=0).stream(system, user, model))
+
+    def complete_json(self, system: str, user: str, model: str) -> dict[str, Any] | None:
+        if user.startswith("SUGGEST"):
+            return {"rules": ["Plans for just you and Sam", "Evenings without the kids", "Dinners with friends"]}
+        if user.startswith("REWRITE"):
+            return {"rule": "Plans without the kids"}
+        if user.startswith("RELEVANT"):
+            return {"ids": re.findall(r"^\[(\w+)\]", user, re.M)[: self.max_relevant]}
+        if user.startswith("MATCH"):
+            requests = re.findall(r"^R(\d+)\.", user, re.M)
+            return {"matches": [[int(i), 1] for i in requests if self.random.random() < 0.4]}
+        severity = self.random.choice(["a_lot", "detail", "none"])
+        return {"severity": severity, "line": "I planned around this memory."}

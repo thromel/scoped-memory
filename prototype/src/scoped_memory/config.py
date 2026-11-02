@@ -1,0 +1,61 @@
+"""Runtime configuration, read from environment variables."""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+from pathlib import Path
+
+# How memory shows under each answer: nothing, memory names, or effect lines with switches and rules.
+MODES = ("hidden", "used", "changed")
+
+# Always-on Aleph chat models that fit the prototype (benchmarked Nov 2026). The Gemma 4 models are left out:
+# their reasoning used the whole output budget and returned empty answers.
+MODELS = {
+    "gpt-oss-120b": "GPT-OSS 120B",
+    "qwen35-122b": "Qwen 3.5 122B",
+    "gpt-oss-20b": "GPT-OSS 20B",
+    "qwen38-27b": "Qwen 3.8 27B",
+}
+
+ALEPH_URL = "https://inference.vulcan.alliancecan.ca/v1"
+
+
+class ConfigError(RuntimeError):
+    """The configuration cannot start the app."""
+
+
+@dataclass(frozen=True)
+class Config:
+    api_key: str = ""
+    base_url: str = ALEPH_URL
+    default_model: str = "gpt-oss-120b"
+    data_dir: Path = Path("data")
+    mock: bool = False
+    participant: str = "P00"  # code written to the log outside study sessions
+    host: str = "127.0.0.1"
+    port: int = 8000
+
+    @classmethod
+    def from_env(cls) -> Config:
+        """Build the config from environment variables. The API key is never read from anywhere else."""
+        env = os.environ
+        return cls(
+            api_key=env.get("TYK_KEY", "").strip(),
+            base_url=env.get("BASE_URL", ALEPH_URL),
+            default_model=env.get("MODEL", "gpt-oss-120b"),
+            data_dir=Path(env.get("SCOPED_MEMORY_DATA_DIR", "data")),
+            mock=env.get("MOCK") == "1",
+            participant=env.get("PARTICIPANT", "P00"),
+            host=env.get("HOST", "127.0.0.1"),
+            port=int(env.get("PORT", "8000")),
+        )
+
+    def validate(self) -> None:
+        if not self.mock and not self.api_key:
+            raise ConfigError(
+                "TYK_KEY is not set. Start with: TYK_KEY=$(security find-generic-password -a TYK_KEY -w) "
+                "uv run scoped-memory  (or MOCK=1 for fake answers)"
+            )
+        if self.default_model not in MODELS:
+            raise ConfigError(f"MODEL must be one of: {', '.join(MODELS)}")
