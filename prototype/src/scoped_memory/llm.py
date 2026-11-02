@@ -126,6 +126,8 @@ class MockClient(ChatClient):
             return {"rules": ["Plans for just you and Sam", "Evenings without the kids", "Dinners with friends"]}
         if user.startswith("REWRITE"):
             return {"rule": "Plans without the kids"}
+        if user.startswith("RANK"):
+            return {"ids": re.findall(r"^\[(\w+)\]", user, re.M)}
         if user.startswith("RELEVANT"):
             return {"ids": re.findall(r"^\[(\w+)\]", user, re.M)[: self.max_relevant]}
         if user.startswith("MATCH"):

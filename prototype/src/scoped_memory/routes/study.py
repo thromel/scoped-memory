@@ -14,7 +14,7 @@ from fastapi.responses import Response
 
 from .. import export
 from ..config import INTERFACES, MODELS
-from ..memory import as_memories, match, relevant
+from ..memory import MIN_CANDIDATES, as_memories, match, relevant
 from ..schemas import FactsIn, JudgmentIn, PairIn, PairsIn, PhaseIn, QuestionnaireIn, StudyStartIn
 from ..services import Services, ServicesDep
 from ..study import (
@@ -63,7 +63,10 @@ def _candidates(s: Services, study: dict[str, Any], requests: list[dict[str, Any
     """Retrieval on each pre-filled request against the original memories, before any rule exists. Run once, at the
     end of step 3, and reused for the judgments, the interfaces' logs and analysis."""
     original, model = snapshot(study), s.model()
-    futures = {r["request_id"]: s.pool.submit(relevant, s.llm, s.prompts, original, r["text"], model) for r in requests}
+    futures = {
+        r["request_id"]: s.pool.submit(relevant, s.llm, s.prompts, original, r["text"], model, MIN_CANDIDATES)
+        for r in requests
+    }
     return {rid: [m["id"] for m in f.result()] for rid, f in futures.items()}
 
 
