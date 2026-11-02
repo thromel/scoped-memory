@@ -348,3 +348,13 @@ def test_without_enough_eligible_pairs_any_type_is_asked_for(client) -> None:
     study = client.post("/api/study/select").json()
     assert (study["selection"]["ok"], study["selection"]["need_any_type"], study["phase"]) == (False, True, "waiting")
     assert not any(p["set"] or p["substitute_for"] for p in study["selection"]["pairs"])
+
+
+def test_export_all_skips_sessions_from_earlier_designs(client, tmp_path) -> None:
+    ready(client)
+    old = tmp_path / "participants" / "OLD1"
+    old.mkdir(parents=True)
+    (old / "study.json").write_text(json.dumps({"order": ["used", "changed"], "judgments": [{"request_id": "x"}]}))
+    files = zipfile.ZipFile(io.BytesIO(client.get("/api/export/all").content))
+    assert "OLD1" in files.read("skipped_participants.txt").decode()
+    assert {r["participant"] for r in csv.DictReader(io.StringIO(files.read("participants.csv").decode()))} == {"T01"}

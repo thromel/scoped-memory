@@ -363,7 +363,7 @@ def to_csv(rows: list[Row], columns: list[str]) -> str:
     return out.getvalue()
 
 
-def zip_tables(all_tables: list[dict[str, list[Row]]], sample: list[Row]) -> bytes:
+def zip_tables(all_tables: list[dict[str, list[Row]]], sample: list[Row], skipped: list[str] = ()) -> bytes:
     """One zip: each table concatenated over participants, the effect-line sample, and the coding sheet (shuffled
     across participants by its item ids) with its key."""
     coding = sorted((row for t in all_tables for row in t["coding"]), key=lambda r: r["item_id"])
@@ -374,4 +374,9 @@ def zip_tables(all_tables: list[dict[str, list[Row]]], sample: list[Row]) -> byt
         z.writestr("effect_line_sample.csv", to_csv(sample, SAMPLE_COLUMNS))
         z.writestr("coding_sheet.csv", to_csv(coding, SHEET_COLUMNS))
         z.writestr("coding_key.csv", to_csv(coding, KEY_COLUMNS))
+        if skipped:
+            z.writestr(
+                "skipped_participants.txt",
+                "Saved by an earlier study design, not exported:\n" + "\n".join(skipped) + "\n",
+            )
     return buf.getvalue()

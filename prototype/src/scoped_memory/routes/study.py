@@ -272,16 +272,19 @@ def _rule_matches(s: Services, folder: Path, study: dict[str, Any], log: list[di
 
 
 def _export(s: Services, codes: list[str], name: str) -> Response:
-    all_tables, logs = [], []
+    all_tables, logs, skipped = [], [], []
     for code in codes:
         folder = s.store.data_dir / "participants" / code
         study = s.store.read_json(folder / "study.json", {})
+        if "cell" not in study:  # a session saved by an earlier study design: its tables would not fit
+            skipped.append(code)
+            continue
         log = s.store.read_log(folder)
         all_tables.append(export.tables(code, study, log, _rule_matches(s, folder, study, log)))
         logs.append((code, log))
     sample = export.effect_sample(logs, s.store.settings()["effect_sample_n"])
     return Response(
-        export.zip_tables(all_tables, sample),
+        export.zip_tables(all_tables, sample, skipped),
         media_type="application/zip",
         headers={"Content-Disposition": f'attachment; filename="{name}.zip"'},
     )
