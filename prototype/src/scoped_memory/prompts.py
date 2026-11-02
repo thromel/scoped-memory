@@ -51,19 +51,25 @@ ANSWER A:
 ANSWER B:
 {without}
 
-Did the memory meaningfully change ANSWER A? Count only these as meaningful changes, and only when they clearly
-come from this memory: a different recommendation, plan, amount or constraint.
-Differences in wording, order, tone or length alone are not meaningful.
-- "a_lot": it changed the main recommendation or plan.
-- "detail": it changed a specific amount, item or constraint.
-- "no_meaningful_change": anything else.
+Did this memory change what ANSWER A recommends? Work in two steps.
+1. Find the most important difference in substance between A and B: a different recommendation, activity, place,
+   item, amount, time or constraint. Ignore wording, order, tone, length and extra explanation.
+2. Decide whether that difference comes from this memory: a reader who knows the memory would see it as a
+   consequence of it.
+These are NOT meaningful changes:
+- A only mentions the memory ("since you live in Edmonton", "for your family") but recommends the same things as B.
+- A and B differ in ways the memory does not explain.
+- A differs only in wording, detail or formatting.
+When unsure, answer "no_meaningful_change".
+- "a_lot": the main recommendation or plan differs because of the memory.
+- "detail": a specific item, amount or constraint differs because of the memory.
 If it changed something, write one line for the person saying what the memory made you put in ANSWER A:
 - Past tense, "I" for the assistant, "you" for the person. At most 25 words.
 - Name one concrete thing in ANSWER A, for example "I planned dinner at a quiet cafe" or "I left peanuts out of the snacks".
 - Describe ANSWER A, not ANSWER B. Never blame the person: write "I planned", not "you said".
 If there was no meaningful change, the line is "no_meaningful_change".
 
-Reply with JSON only: {{"severity": "a_lot|detail|no_meaningful_change", "line": "..."}}"""
+Reply with JSON only: {{"a_has": "what A recommends that B does not, because of the memory, or empty", "severity": "a_lot|detail|no_meaningful_change", "line": "..."}}"""
 
 RANK = """RANK. A person asked an assistant: "{request}"
 The assistant remembers these facts about the person:
