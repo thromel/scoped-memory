@@ -1,6 +1,7 @@
 // Study 2 session: setup screens, identification task, two interfaces (tutorial, practice, six requests with fit
-// ratings, questionnaire), judgments of candidate memories, and a thank-you screen. The researcher panel
-// (researcher.js) starts, resumes and steers sessions. Participants only see "Assistant A" and "Assistant B".
+// ratings, questionnaire), judgments of candidate memories, shared-facts questions and a thank-you screen.
+// The researcher panel (researcher.js) starts, resumes and steers sessions. Participants only see "Assistant A"
+// and "Assistant B".
 
 import { getJSON, logEvent, patch, post, put } from "./api.js";
 import { $, el } from "./dom.js";
@@ -10,9 +11,10 @@ import { applySettings } from "./settings.js";
 import { state } from "./state.js";
 
 // welcome, facts, requests, identification (before), Assistant A, Assistant B, judgments and identification (after),
-// thank you
-export const STEPS = 8;
-const STEP = { welcome: 0, facts: 1, requests: 2, identPre: 3, first: 4, second: 5, judgments: 6, thanks: 7 };
+// shared-facts questions, thank you
+export const STEPS = 9;
+const STEP = { welcome: 0, facts: 1, requests: 2, identPre: 3, first: 4, second: 5, judgments: 6, sharedFacts: 7,
+  thanks: 8 };
 const PER_INTERFACE = 6;
 const PRACTICE_REQUEST = "Plan a Saturday evening for me this weekend.";
 const NAMES = ["Assistant A", "Assistant B"];  // by position in the session, whichever interface it is
@@ -20,7 +22,7 @@ const NAMES = ["Assistant A", "Assistant B"];  // by position in the session, wh
 const CONSENT_BULLETS = [
   "You'll be trying two versions of an AI assistant for everyday planning.",
   "You'll tell the assistant some facts about yourself and some everyday requests, and rate how well its answers fit you.",
-  "The session takes about 60 minutes.",
+  "The session takes about 65 minutes.",
   "Your answers are stored on a secure university server under a code, not your name.",
   "You can skip anything, stop at any time, and withdraw your data later.",
 ];
@@ -308,6 +310,76 @@ async function judgments() {
   showRequest();
 }
 
+// ---------- Shared-facts questions (step 8) ----------
+const SHARED_ANSWERS = [["yes", "Yes"], ["no", "No"], ["it_depends", "It depends"]];
+
+async function sharedFacts() {
+  const data = await getJSON("/api/study/shared-facts");
+  const total = data.facts.length;
+  const left = data.facts.map((fact, k) => ({ ...fact, k })).filter(f => !data.done.includes(f.fact_id));
+  const showFinal = () => {
+    if (data.final_done) return next();
+    const other = el("textarea", { className: "box", rows: 2, disabled: true });
+    other.setAttribute("aria-label", "Other: what should it do?");
+    const options = data.final_options.map(option => el("label", {},
+      el("input", { type: "radio", name: "shared-final", value: option }), option));
+    const go = primary("Continue", async () => {
+      go.disabled = true;
+      const choice = $("#screen input[name=shared-final]:checked").value;
+      await post("/api/study/shared-facts/final", { choice, other_text: choice === "Other" ? other.value.trim() : "" });
+      await next();
+    }, true);
+    const update = () => {
+      const choice = $("#screen input[name=shared-final]:checked")?.value;
+      other.disabled = choice !== "Other";
+      go.disabled = !choice || (choice === "Other" && !other.value.trim());
+    };
+    for (const o of options) o.querySelector("input").onchange = update;
+    other.oninput = update;
+    screen("One last question",
+      el("fieldset", { className: "ticks" }, el("legend", { textContent: data.final_question }), ...options), other,
+      actions(go));
+  };
+  const show = () => {
+    const fact = left.shift();
+    if (!fact) return showFinal();
+    const groups = fact.requests.map((request, j) => {
+      const name = `shared-${fact.fact_id}-${j}`;
+      const node = el("fieldset", { className: "shared" }, el("legend", { textContent: request.text }),
+        el("div", { className: "actions" }, ...SHARED_ANSWERS.map(([value, label]) =>
+          el("label", { className: "check" }, el("input", { type: "radio", name, value }), label))));
+      return { request, node, chosen: () => node.querySelector("input:checked")?.value };
+    });
+    const cannot = el("input", { type: "checkbox" });
+    const reason = el("textarea", { className: "box", rows: 2 });
+    const rule = el("textarea", { className: "box", rows: 2 });
+    reason.setAttribute("aria-label", "What made the difference");
+    rule.setAttribute("aria-label", "One rule about this fact");
+    const go = primary("Continue", async () => {
+      go.disabled = true;
+      await post("/api/study/shared-facts", {
+        fact_id: fact.fact_id, order_index: fact.k, cannot_imagine: cannot.checked,
+        reason_text: reason.value.trim(), rule_text: rule.value.trim(),
+        answers: groups.map((g, j) => ({ request_type: g.request.request_type, answer: g.chosen(), order_index: j })),
+      });
+      show();
+    }, true);
+    for (const g of groups) g.node.onchange = () => { go.disabled = groups.some(x => !x.chosen()); };
+    screen(`Fact ${fact.k + 1} of ${total}`,
+      el("div", { className: "pair judge" }, el("strong", { textContent: fact.text })),
+      el("p", { textContent: "Imagine that your AI assistant remembers this about you. For each request, should this "
+        + "fact shape the assistant's answer?" }),
+      ...groups.map(g => g.node),
+      el("label", { className: "check" }, cannot, "I really cannot imagine this fact about me."),
+      el("label", { className: "stack" }, "For the requests where you answered No or It depends, what made the "
+        + "difference? (optional)", reason),
+      el("label", { className: "stack" }, "If you could give the assistant one rule about this fact, what would it "
+        + "be? (optional)", rule),
+      actions(go));
+  };
+  show();
+}
+
 function thanks() {
   if (!study.completed) {
     logEvent({ event: "study_completed" });
@@ -468,6 +540,7 @@ export function render() {
   $("#version").textContent = "Assistant";
   if (study.step === STEP.identPre) return identification("pre", () => next());
   if (study.step === STEP.judgments) return study.phase === "ident" ? identification("post", () => next()) : judgments();
+  if (study.step === STEP.sharedFacts) return sharedFacts();
   return ([welcome, facts, requests][study.step] || thanks)();
 }
 

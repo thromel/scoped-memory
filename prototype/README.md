@@ -40,12 +40,13 @@ next participant (first interface x request-set swap) and counts completed parti
 cell. An existing code resumes where it stopped. Participants only ever see "Assistant A"
 (the first interface in their session) and "Assistant B".
 
-The participant goes through 8 steps and cannot go back (the researcher panel can):
+The participant goes through 9 steps and cannot go back (the researcher panel can):
 1. Welcome and consent. 2. 10 to 15 facts. 3. 12 requests in 6 pairs (2 of each type), each
 with a private note. 4. Identification task, set 1. 5 and 6. Each interface: tutorial, a
 practice request, 6 requests (first requests of its 3 pairs, then the second ones) with fit
 ratings, then NASA-TLX, control and trust. 7. Yes/No judgments of every candidate memory for
-all 12 requests (no answers shown), then identification set 2. 8. Thank you.
+all 12 requests (no answers shown), then identification set 2. 8. Shared-facts questions:
+5 given facts x 4 requests (Yes / No / It depends), in random order, and a closing question. 9. Thank you.
 
 Each interface starts from its own fresh copy of the step-2 facts (`original_memories`, ids
 `m01`...), with no rules and an empty conversation. Inside an interface the requests share one
@@ -54,8 +55,8 @@ its candidate memories (retrieval over the original memories, before any rule, e
 what rules and removals excluded, and the exact memories and system prompt given to the model.
 
 "Export study data" downloads the current participant as a zip of CSV tables (participants,
-memories, requests, candidates, actions, judgments, identification, questionnaire, effect
-lines) plus `effect_line_sample.csv`, a random sample of N effect comparisons (N in the panel)
+memories, requests, candidates, actions, judgments, identification, questionnaire, shared
+facts, effect lines) plus `effect_line_sample.csv`, a random sample of N effect comparisons (N in the panel)
 with empty columns for two raters. "Export all participants" does the same over everyone.
 `analysis/compute_metrics.py` at the repository root turns either zip into
 `metrics_by_participant.csv` (correct memory use on later requests and the other measures).
@@ -63,6 +64,8 @@ with empty columns for two raters. "Export all participants" does the same over 
 Study content the researcher edits without code changes, in `study/`:
 - `identification_items.json`: the example user's 10 memories and 8 answers (two sets of 4),
   each with the memory ids that shaped it. The answers are placeholders until replaced.
+- `shared_facts.json`: the step-8 facts, their four requests (one per request type) and the
+  closing question.
 - `consent.md`: the full consent form (placeholder until the final text).
 
 Effect lines follow a fixed protocol: answers and the answers without each memory use the same
