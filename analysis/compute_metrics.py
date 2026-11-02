@@ -1,16 +1,29 @@
-"""Study 2 measures from the prototype's export: one row per participant x interface.
+"""Study measures from the prototype's export and the blind coders' results.
 
-Usage: python3 analysis/compute_metrics.py study-data-all.zip [--out metrics_by_participant.csv]
-(the zip, or a folder holding its CSV files). Standard library only.
+Usage:
+    python3 analysis/compute_metrics.py study-data-all.zip --coded coding_sheet_resolved.csv \\
+        [--coders coding_sheet_coders.csv] [--out-dir .]
 
-Definitions (Study 2 spec, section 12). A candidate memory is "used" for a request when it was in the prompt of the
-answer the participant ended on and not switched off there.
-- correct_use_later: over second-position requests, share of (request, candidate) pairs where used == judged "yes".
-- inappropriate_use_later: used but judged "no". inappropriate_omission_later: not used but judged "yes", split by
-  reason (removal or edit, then rule, then switch, else other).
-- caught_first: over first-position requests, among candidates judged "no" that were in the first answer's prompt,
-  the share the participant acted on: switched off, a Fix choice other than "It's right", a saved rule, an edit or
-  removal of that memory, or any chat message sent after the first answer.
+study-data-all.zip is the export (or a folder holding its CSV files). coding_sheet_resolved.csv has the coders'
+agreed result per item: columns item_id, reflects (yes/no); it is joined to coding_key.csv from the export.
+coding_sheet_coders.csv (optional) has item_id, coder1_reflects, coder2_reflects, for Cohen's kappa.
+
+Writes metrics_by_participant.csv (one row per participant x interface), prevalence_breakdown.csv (RQ1 by memory
+and by pair type) and rule_accuracy.csv (one row per rule). Unsure judgments are left out of every share and counted.
+Standard library only.
+
+Definitions (spec, section 13). "Judged" means the before-task judgment unless a column says "after".
+- misapplication_later (primary): final answers of second requests; among candidates judged No, the share coded as
+  reflected. help_kept_later: the same answers, candidates judged Yes.
+- prevalence_first (per participant, pooled over interfaces): first answers of first requests; among candidates
+  judged No, the share reflected.
+- caught_first: among No candidates reflected in a first answer, the share the participant acted on before moving
+  on: switched off, a Fix choice other than "It's right", a saved rule, an edit, a removal or "Don't use this again"
+  of that memory, or any chat message after the first answer.
+- judgment_change: over this interface's requests, the share of items judged Yes or No both before and after whose
+  judgment changed; with counts of Yes to No and No to Yes.
+- rule_too_broad: share of a rule's candidate items judged Yes that the rule would block. rule_too_narrow: share of
+  its items judged No that it would not block. Against before- and after-task judgments.
 """
 
 from __future__ import annotations
@@ -24,35 +37,40 @@ from collections import defaultdict
 from pathlib import Path
 from statistics import mean
 
-TABLES = ["requests.csv", "candidates.csv", "actions.csv", "judgments.csv", "identification.csv", "questionnaire.csv"]
+TABLES = ["requests.csv", "judgments.csv", "actions.csv", "questionnaire.csv", "coding_key.csv", "rules.csv",
+          "rule_matches.csv"]  # fmt: skip
 COLUMNS = [
     "participant", "interface",
-    "correct_use_later", "n_pairs_later",
-    "inappropriate_use_later_n", "inappropriate_use_later_share",
-    "inappropriate_omission_later_n", "inappropriate_omission_later_share",
-    "omission_by_removal_or_edit", "omission_by_rule", "omission_by_switch", "omission_other",
-    "caught_first", "caught_first_n", "caught_first_of",
-    "chat_turns_per_request", "fix_actions_per_request", "mean_time_per_request_ms",
-    "identification_pre", "identification_post",
-    "fit_mean", "tlx_mean", "control", "trust",
+    "misapplication_later", "misapplication_later_n", "misapplication_later_of",
+    "help_kept_later", "help_kept_later_n", "help_kept_later_of",
+    "prevalence_first", "caught_first", "caught_first_n", "caught_first_of",
+    "turns_per_request", "corrections_per_request", "mean_time_per_request_ms", "tlx_mean",
+    "judgment_change", "judgment_change_of", "yes_to_no", "no_to_yes",
+    "rule_too_broad_before", "rule_too_narrow_before", "rule_too_broad_after", "rule_too_narrow_after",
+    "fit_mean", "control", "trust", "n_unsure_before", "n_unsure_after", "n_uncoded",
 ]  # fmt: skip
-ACTED = {"switch_off", "memory_edit", "memory_remove", "rule_saved"}  # plus fix_choice other than its_right
+RULE_COLUMNS = [
+    "participant", "interface", "rule_id", "memory_id", "rule_text",
+    "too_broad_before", "too_broad_before_of", "too_narrow_before", "too_narrow_before_of",
+    "too_broad_after", "too_broad_after_of", "too_narrow_after", "too_narrow_after_of",
+]  # fmt: skip
+BREAKDOWN_COLUMNS = ["participant", "by", "key", "n_reflected", "n_judged_no", "share"]
+ACTED = {"switch_off", "memory_edit", "memory_remove", "dont_use_again", "rule_saved"}  # plus fix_choice != its_right
+FIRST, FINAL = "first_answer_first_request", "final_answer_second_request"
 
 Row = dict[str, str]
+
+
+def read_csv(text: str) -> list[Row]:
+    return list(csv.DictReader(io.StringIO(text)))
 
 
 def read_tables(source: Path) -> dict[str, list[Row]]:
     """The export tables, from the zip or a folder of CSVs."""
     if source.suffix == ".zip":
         with zipfile.ZipFile(source) as z:
-            text = {name: z.read(name).decode() for name in TABLES}
-    else:
-        text = {name: (source / name).read_text() for name in TABLES}
-    return {name: list(csv.DictReader(io.StringIO(t))) for name, t in text.items()}
-
-
-def true(value: str) -> bool:
-    return value == "True"
+            return {name: read_csv(z.read(name).decode()) for name in TABLES}
+    return {name: read_csv((source / name).read_text()) for name in TABLES}
 
 
 def share(n: int, of: int) -> float | str:
@@ -71,14 +89,15 @@ def avg(values) -> float | str:
     return round(mean(values), 4) if values else ""
 
 
-def omission_reason(c: Row) -> str:
-    if true(c["excluded_by_removal_or_edit"]):
-        return "omission_by_removal_or_edit"
-    if true(c["excluded_by_rule"]):
-        return "omission_by_rule"
-    if true(c["switched_off"]):
-        return "omission_by_switch"
-    return "omission_other"
+def kappa(pairs: list[tuple[str, str]]) -> float | None:
+    """Cohen's kappa for two coders' labels."""
+    n = len(pairs)
+    if not n:
+        return None
+    observed = sum(a == b for a, b in pairs) / n
+    labels = {x for p in pairs for x in p}
+    expected = sum((sum(a == x for a, _ in pairs) / n) * (sum(b == x for _, b in pairs) / n) for x in labels)
+    return round((observed - expected) / (1 - expected), 4) if expected < 1 else 1.0
 
 
 def acted_on(actions: list[Row], memory_id: str) -> bool:
@@ -92,82 +111,147 @@ def acted_on(actions: list[Row], memory_id: str) -> bool:
     return False
 
 
-def compute(t: dict[str, list[Row]]) -> list[dict]:
-    judged = {(j["participant"], j["request_id"], j["memory_id"]): j["judgment"] for j in t["judgments.csv"]}
+def compute(t: dict[str, list[Row]], coded: dict[str, str]) -> tuple[list[dict], list[dict], list[dict]]:
+    """(metrics rows, prevalence breakdown rows, rule accuracy rows)."""
+    judged = {
+        (j["phase"], j["participant"], j["request_id"], j["memory_id"]): j["judgment"] for j in t["judgments.csv"]
+    }
+    requests = {(r["participant"], r["request_id"]): r for r in t["requests.csv"]}
     actions = defaultdict(list)
     for a in t["actions.csv"]:
-        actions[(a["participant"], a["interface"], a["request_id"])].append(a)
-    ident = defaultdict(lambda: [0, 0])
-    for i in t["identification.csv"]:
-        ident[(i["participant"], i["phase"])][0] += int(i["n_correct"])
-        ident[(i["participant"], i["phase"])][1] += int(i["n_total"])
+        actions[(a["participant"], a["request_id"])].append(a)
     questionnaire = {(q["participant"], q["interface"]): q for q in t["questionnaire.csv"]}
-    candidates = defaultdict(list)
-    for c in t["candidates.csv"]:
-        candidates[(c["participant"], c["interface"])].append(c)
-    requests = defaultdict(list)
-    for r in t["requests.csv"]:
-        requests[(r["participant"], r["interface"])].append(r)
+
+    items = defaultdict(list)  # (participant, interface, answer type) -> (item, reflects or None)
+    for k in t["coding_key.csv"]:
+        items[(k["participant"], k["interface"], k["answer_type"])].append((k, coded.get(k["item_id"])))
+
+    def before(k: Row) -> str | None:
+        return judged.get(("before", k["participant"], k["request_id"], k["memory_id"]))
+
+    def reflected_share(pool, judgment: str) -> tuple[int, int]:
+        hits = [r for k, r in pool if r in ("yes", "no") and before(k) == judgment]
+        return sum(r == "yes" for r in hits), len(hits)
+
+    # Rule accuracy, per rule
+    matches = defaultdict(list)
+    for m in t["rule_matches.csv"]:
+        matches[(m["participant"], m["rule_id"])].append(m)
+    rule_rows = []
+    rule_counts = defaultdict(lambda: [0, 0])  # (participant, interface, phase, broad|narrow) -> [hits, of]
+    for rule in t["rules.csv"]:
+        row = {k: rule[k] for k in ("participant", "interface", "rule_id", "memory_id", "rule_text")}
+        for phase in ("before", "after"):
+            verdicts = [
+                (judged.get((phase, rule["participant"], m["request_id"], rule["memory_id"])), m["rule_would_block"])
+                for m in matches[(rule["participant"], rule["rule_id"])]
+            ]
+            yes = [b for j, b in verdicts if j == "yes"]
+            no = [b for j, b in verdicts if j == "no"]
+            row[f"too_broad_{phase}"] = share(yes.count("yes"), len(yes))
+            row[f"too_broad_{phase}_of"] = len(yes)
+            row[f"too_narrow_{phase}"] = share(no.count("no"), len(no))
+            row[f"too_narrow_{phase}_of"] = len(no)
+            for kind, hits, of in (("broad", yes.count("yes"), len(yes)), ("narrow", no.count("no"), len(no))):
+                counts = rule_counts[(rule["participant"], rule["interface"], phase, kind)]
+                counts[0] += hits
+                counts[1] += of
+        rule_rows.append(row)
+
+    participants = sorted({p for p, _ in requests})
+    breakdown, prevalence = [], {}
+    for p in participants:
+        first = [x for (pp, _, kind), pool in items.items() if pp == p and kind == FIRST for x in pool]
+        n, of = reflected_share(first, "no")
+        prevalence[p] = share(n, of)
+        for by, field in (("memory", "memory_id"), ("pair_type", None)):
+            groups = defaultdict(list)
+            for k, r in first:
+                key = k[field] if field else requests[(p, k["request_id"])]["pair_type"]
+                groups[key].append((k, r))
+            for key, pool in sorted(groups.items()):
+                n, of = reflected_share(pool, "no")
+                breakdown.append({"participant": p, "by": by, "key": key, "n_reflected": n, "n_judged_no": of,
+                                  "share": share(n, of)})  # fmt: skip
 
     out = []
-    for key in sorted(requests):
-        participant, interface = key
-        row: dict = {"participant": participant, "interface": interface}
-        later = []
-        for c in candidates[key]:
-            judgment = judged.get((participant, c["request_id"], c["memory_id"]))
-            if c["position"] == "second" and judgment:
-                later.append((c, judgment == "yes", true(c["used"])))
-        n = len(later)
-        bad_use = [c for c, yes, used in later if used and not yes]
-        omitted = [c for c, yes, used in later if yes and not used]
-        row["n_pairs_later"] = n
-        row["correct_use_later"] = share(sum(used == yes for _, yes, used in later), n)
-        row["inappropriate_use_later_n"] = len(bad_use)
-        row["inappropriate_use_later_share"] = share(len(bad_use), n)
-        row["inappropriate_omission_later_n"] = len(omitted)
-        row["inappropriate_omission_later_share"] = share(len(omitted), n)
-        for reason in ("omission_by_removal_or_edit", "omission_by_rule", "omission_by_switch", "omission_other"):
-            row[reason] = sum(omission_reason(c) == reason for c in omitted)
+    for p in participants:
+        for iface in sorted({r["interface"] for (pp, _), r in requests.items() if pp == p} - {"none"}):
+            row: dict = {"participant": p, "interface": iface, "prevalence_first": prevalence[p]}
+            final = items[(p, iface, FINAL)]
+            row["misapplication_later_n"], row["misapplication_later_of"] = reflected_share(final, "no")
+            row["misapplication_later"] = share(row["misapplication_later_n"], row["misapplication_later_of"])
+            row["help_kept_later_n"], row["help_kept_later_of"] = reflected_share(final, "yes")
+            row["help_kept_later"] = share(row["help_kept_later_n"], row["help_kept_later_of"])
 
-        misapplied = [
-            c
-            for c in candidates[key]
-            if c["position"] == "first"
-            and true(c["given_first_answer"])
-            and judged.get((participant, c["request_id"], c["memory_id"])) == "no"
-        ]
-        caught = [c for c in misapplied if acted_on(actions[(participant, interface, c["request_id"])], c["memory_id"])]
-        row["caught_first"] = share(len(caught), len(misapplied))
-        row["caught_first_n"], row["caught_first_of"] = len(caught), len(misapplied)
+            first = items[(p, iface, FIRST)]
+            misapplied = [k for k, r in first if r == "yes" and before(k) == "no"]
+            caught = [k for k in misapplied if acted_on(actions[(p, k["request_id"])], k["memory_id"])]
+            row["caught_first"] = share(len(caught), len(misapplied))
+            row["caught_first_n"], row["caught_first_of"] = len(caught), len(misapplied)
+            row["n_uncoded"] = sum(r not in ("yes", "no") for _, r in final + first)
 
-        mine = requests[key]
-        mine_actions = [a for (p, i, _), acts in actions.items() if (p, i) == key for a in acts]
-        row["chat_turns_per_request"] = share(sum(a["action"] == "chat_turn" for a in mine_actions), len(mine))
-        row["fix_actions_per_request"] = share(sum(a["action"] == "fix_choice" for a in mine_actions), len(mine))
-        row["mean_time_per_request_ms"] = avg(number(r["time_on_request_ms"]) for r in mine)
-        for phase in ("pre", "post"):
-            right, total = ident[(participant, phase)]
-            row[f"identification_{phase}"] = share(right, total)
-        row["fit_mean"] = avg(number(r["fit_rating"]) for r in mine)
-        q = questionnaire.get(key, {})
-        for field in ("tlx_mean", "control", "trust"):
-            row[field] = q.get(field, "")
-        out.append(row)
-    return out
+            mine = [r for (pp, _), r in requests.items() if pp == p and r["interface"] == iface]
+            turns = [number(r["n_turns"]) for r in mine]
+            row["turns_per_request"] = avg(turns)
+            row["corrections_per_request"] = avg(x - 1 for x in turns if x)
+            row["mean_time_per_request_ms"] = avg(number(r["time_on_request_ms"]) for r in mine)
+            row["fit_mean"] = avg(number(r["fit_rating"]) for r in mine)
+
+            ids = {r["request_id"] for r in mine}
+            pairs, unsure = [], {"before": 0, "after": 0}
+            for (phase, pp, rid, mid), j in judged.items():
+                if pp != p or rid not in ids:
+                    continue
+                if j == "unsure":
+                    unsure[phase] += 1
+                elif phase == "before":
+                    other = judged.get(("after", p, rid, mid))
+                    if other in ("yes", "no"):
+                        pairs.append((j, other))
+            row["n_unsure_before"], row["n_unsure_after"] = unsure["before"], unsure["after"]
+            changed = [x for x in pairs if x[0] != x[1]]
+            row["judgment_change"], row["judgment_change_of"] = share(len(changed), len(pairs)), len(pairs)
+            row["yes_to_no"] = changed.count(("yes", "no"))
+            row["no_to_yes"] = changed.count(("no", "yes"))
+
+            for phase in ("before", "after"):
+                for kind in ("broad", "narrow"):
+                    row[f"rule_too_{kind}_{phase}"] = share(*rule_counts[(p, iface, phase, kind)])
+            q = questionnaire.get((p, iface), {})
+            for field in ("tlx_mean", "control", "trust"):
+                row[field] = q.get(field, "")
+            out.append(row)
+    return out, breakdown, rule_rows
+
+
+def write(path: Path, rows: list[dict], columns: list[str]) -> None:
+    with path.open("w", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=columns)
+        writer.writeheader()
+        writer.writerows(rows)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("source", type=Path, help="export zip, or a folder with its CSV files")
-    parser.add_argument("--out", type=Path, default=Path("metrics_by_participant.csv"))
+    parser.add_argument("--coded", type=Path, required=True, help="coding_sheet_resolved.csv (item_id, reflects)")
+    parser.add_argument(
+        "--coders", type=Path, help="coding_sheet_coders.csv (item_id, coder1_reflects, coder2_reflects)"
+    )
+    parser.add_argument("--out-dir", type=Path, default=Path("."))
     args = parser.parse_args()
-    rows = compute(read_tables(args.source))
-    with args.out.open("w", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=COLUMNS)
-        writer.writeheader()
-        writer.writerows(rows)
-    print(f"{len(rows)} rows -> {args.out}", file=sys.stderr)
+    coded = {r["item_id"]: r["reflects"].strip().lower() for r in read_csv(args.coded.read_text())}
+    rows, breakdown, rules = compute(read_tables(args.source), coded)
+    args.out_dir.mkdir(parents=True, exist_ok=True)
+    write(args.out_dir / "metrics_by_participant.csv", rows, COLUMNS)
+    write(args.out_dir / "prevalence_breakdown.csv", breakdown, BREAKDOWN_COLUMNS)
+    write(args.out_dir / "rule_accuracy.csv", rules, RULE_COLUMNS)
+    print(f"{len(rows)} participant x interface rows, {len(rules)} rules -> {args.out_dir}", file=sys.stderr)
+    if args.coders:
+        raw = read_csv(args.coders.read_text())
+        pairs = [(r["coder1_reflects"].strip().lower(), r["coder2_reflects"].strip().lower()) for r in raw]
+        print(f"Coder agreement: Cohen's kappa = {kappa(pairs)} over {len(pairs)} items", file=sys.stderr)
 
 
 if __name__ == "__main__":
