@@ -53,8 +53,11 @@ the snapshot, never an interface's edited store. After step 4 the app picks 6 of
 invisibly: a pair is eligible when its second request has a candidate judged No and one judged
 Yes; each interface gets one eligible pair of each type (within a type, more No items first,
 then entry order). When that is impossible the participant sees a neutral "let the researcher
-know" screen and the panel shows an alert with "Ask for one more pair"; that pair's two
-requests are judged and selection runs again.
+know" screen. The panel lists every selection run, why each pair of the short type is not
+eligible (its second request, candidates and judgments), and "Ask for one more pair"; it then
+follows that pair (being written, being judged, run again). If a type is still short after one
+extra pair of that type, eligible pairs of other types fill its place and `pairs.csv` records
+each substitute; if there are not 6 eligible pairs at all, the panel asks for a pair of any type.
 
 Each interface starts from its own fresh copy of the original memories with no rules, and every
 request starts a new conversation. Scored requests are sent exactly as written (the box is

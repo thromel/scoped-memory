@@ -35,20 +35,62 @@ async function cellPicker() {
   return { select, note: `Suggested next cell: ${suggested}. Completed participants per cell: ${listed}.` };
 }
 
-/** Shown when the 6 pairs could not be picked: ask the participant for one more pair of a missing type. */
-function selectionAlert(goTo) {
-  const missing = study.selection?.missing || [];
-  const type = el("select", {}, ...missing.map(t => el("option", { value: t, textContent: PAIR_TYPE_NAMES[t] })));
-  return el("div", { className: "warn", role: "alert" },
-    el("p", { textContent: `Pair selection failed: not enough eligible pairs of type ${missing.map(t => PAIR_TYPE_NAMES[t]).join(", ")}. `
-      + "Ask the participant to write one more pair of that type (no reason given); its two requests are then judged "
-      + "and selection runs again." }),
-    row(el("label", { className: "check" }, "Type", type),
+const typeName = t => PAIR_TYPE_NAMES[t] || t;
+const VERDICT = { yes: "Yes", no: "No", unsure: "Unsure" };
+
+/** Where a failed pair selection stands: each run, what the participant is doing now, and why pairs are not
+ * eligible. Shown while selection has failed, and afterwards when substitutes were used. */
+function selectionBox(goTo) {
+  const runs = study.selection_runs || [];
+  const selection = study.selection || {};
+  if (!runs.length || (runs.at(-1).ok && !runs.some(r => !r.ok) && !runs.at(-1).imbalance.length)) return "";
+  const newPair = `p${(study.pairs || []).length}`;
+  let now;
+  if (study.phase === "add_pair") {
+    now = `Waiting for the participant to write the new pair (${typeName(study.add_pair_type)}).`;
+  } else if (study.phase === "judging" && !selection.ok) {
+    const items = [`${newPair}-first`, `${newPair}-second`].flatMap(rid =>
+      (study.candidates?.[rid] || []).map(mid => `${rid} ${mid}`));
+    const done = new Set((study.judgments || []).filter(j => j.phase === "before").map(j => `${j.request_id} ${j.memory_id}`));
+    now = `Waiting for the judgments of the new pair ${newPair}: ${items.filter(i => done.has(i)).length} of ${items.length} done.`;
+  } else {
+    now = `Selection run ${runs.length}: ${runs.at(-1).ok ? "passed" : "failed"}.`;
+  }
+  const history = el("ul", {}, ...runs.map((r, i) => el("li", { textContent: `Run ${i + 1} (${r.pairs} pairs): `
+    + (r.ok ? "passed" : `failed, short of ${r.missing.map(typeName).join(", ")}`)
+    + (r.imbalance.length ? `; substitutes: ${r.imbalance.map(x => `set ${x.set} uses ${x.substitute_pair_id} `
+      + `(${typeName(x.substitute_type)}) for ${typeName(x.missing_type)}`).join("; ")}` : "") })));
+  const box = el("div", { className: "warn selection", role: selection.ok ? "status" : "alert" },
+    el("p", {}, el("strong", { textContent: now })), history);
+  if (selection.ok) return box;
+
+  const failing = selection.need_any_type ? null : new Set(selection.missing);
+  // The failing types' pairs, or, when any type will do, every pair that is not eligible.
+  const pairs = (selection.pairs || []).filter(p => (failing ? failing.has(p.pair_type) : !p.eligible));
+  box.append(el("p", { textContent: selection.need_any_type
+    ? "Even with eligible pairs of other types filling in, there are not 6 eligible pairs. Ask for one more pair of any type."
+    : `Not enough eligible pairs of type ${selection.missing.map(typeName).join(", ")}. Ask for one more pair of that type. `
+      + "If that pair is not eligible either, the next run fills the gap with an eligible pair of another type and records the imbalance." }),
+  el("p", { className: "label", textContent: "A pair is eligible when its second request has a candidate judged No and one judged Yes." }),
+  el("ul", { className: "pairs" }, ...pairs.map(p => el("li", {},
+    el("strong", { textContent: `${p.pair_id} · ${typeName(p.pair_type)}` }),
+    el("span", { textContent: `Second request: ${p.second_request}` }),
+    el("span", { className: "label", textContent: p.eligible ? "Eligible" : `Not eligible: ${p.reason_not_selected}` }),
+    p.second_candidates.length
+      ? el("ul", {}, ...p.second_candidates.map(c => el("li", { textContent: `${c.text}: ${VERDICT[c.judgment] || "not judged"}` })))
+      : el("span", { className: "label", textContent: "Retrieval picked no memory for this request." })))));
+  if (study.phase === "waiting") {
+    const types = selection.need_any_type ? Object.keys(PAIR_TYPE_NAMES) : [...selection.missing, ...Object.keys(PAIR_TYPE_NAMES)];
+    const type = el("select", {}, ...[...new Set(types)].map(t => el("option", { value: t, textContent: typeName(t) })));
+    box.append(row(el("label", { className: "check" }, "Type", type),
       el("button", { className: "primary", textContent: "Ask for one more pair",
         onclick: () => goTo({ phase: "add_pair", add_pair_type: type.value }) })));
+  }
+  return box;
 }
 
 async function openPanel() {
+  if (study.participant) setStudy(await getJSON("/api/study"));  // judgments since the last screen change
   const inStudy = Boolean(study.participant);
   const code = el("input", { type: "text", value: study.participant || "" });
   const background = el("input", { type: "checkbox", checked: Boolean(study.ai_hci_background) });
@@ -88,7 +130,7 @@ async function openPanel() {
   panel.replaceChildren(
     dialogHead("Researcher panel", panel),
     el("div", { className: "body", style: "display: flex; flex-direction: column; gap: 10px" },
-      inStudy && study.selection && !study.selection.ok ? selectionAlert(goTo) : "",
+      inStudy ? selectionBox(goTo) : "",
       el("p", { className: "label", textContent: inStudy
         ? `Participant ${study.participant}: step ${study.step + 1} of ${STEPS}, ${study.phase}, request ${study.req_i + 1}. `
           + `Cell ${study.cell}: ${INTERFACE_NAMES[study.first_interface]} first.`
@@ -111,7 +153,7 @@ async function openPanel() {
         el("button", { textContent: "Prompts", onclick: () => { panel.close(); openPrompts(); } }),
         inStudy ? el("button", { textContent: "Leave study mode", onclick: leave }) : "")));
   panel.showModal();
-  code.focus();
+  code.focus({ preventScroll: true });  // keep the selection box, at the top, in view
   sampleN.value = (await getJSON("/api/settings")).effect_sample_n;
 }
 

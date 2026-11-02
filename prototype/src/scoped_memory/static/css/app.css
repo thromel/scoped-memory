@@ -234,3 +234,6 @@ dialog input[type="text"] { min-height: 40px; border: 1px solid var(--line); bor
 #toast { position: fixed; bottom: 110px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg);
          padding: 8px 8px 8px 16px; border-radius: 12px; display: flex; gap: 12px; align-items: center; max-width: 90vw; z-index: 5; }
 #toast button { border-color: transparent; color: var(--bg); text-decoration: underline; background: none; }
+.warn.selection ul { margin: 4px 0 8px; padding-left: 20px; }
+.warn.selection ul.pairs { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.warn.selection ul.pairs > li { display: flex; flex-direction: column; gap: 2px; border-top: 1px solid var(--line); padding-top: 8px; }
