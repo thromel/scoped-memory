@@ -48,7 +48,8 @@ then NASA-TLX, control and trust. 7. The same judgments for the 12 requests used
 order. 8. Thank you.
 
 Candidate memories are computed once, at the end of step 3: retrieval on each request against
-the original memories (`m01`...), stored with a snapshot of those memories. All scoring reads
+the original memories (`m01`...), topped up to at least 3 by a ranking call when retrieval
+picks fewer, and stored with a snapshot of those memories. All scoring reads
 the snapshot, never an interface's edited store. After step 4 the app picks 6 of the 8 pairs,
 invisibly: a pair is eligible when its second request has a candidate judged No and one judged
 Yes; each interface gets one eligible pair of each type (within a type, more No items first,
@@ -73,7 +74,8 @@ memories, pairs, requests, candidates, judgments, answers, actions, rules, rule 
 questionnaire, effect lines) plus `effect_line_sample.csv` (N effect comparisons with empty
 rater columns, N in the panel) and the blind coding files: `coding_sheet.csv` (first answers of
 first requests, and first and final answers of second requests, one row per candidate memory,
-shuffled, with nothing that reveals participant, interface or judgments; coders fill
+shuffled, with nothing that reveals participant, interface or judgments; an unchanged final
+answer appears once and the key maps it to both answer types; coders fill
 `coder_consistent_use` with yes, no or ambiguous) and `coding_key.csv`, which
 coders never see. `rule_matches.csv` applies each saved rule to every request where its memory
 is a candidate (cached in the participant's folder). "Export all participants" does the same

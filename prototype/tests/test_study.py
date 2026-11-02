@@ -5,9 +5,10 @@ import io
 import json
 import zipfile
 
+from scoped_memory.llm import MockClient
 from scoped_memory.study import interface_requests
 
-from .conftest import log_events
+from .conftest import log_events, make_client
 
 FACTS = [f"My fact {i}." for i in range(1, 11)]
 # Pairs 1-8: three "other people", three "work or paid", two "personal occasion".
@@ -358,3 +359,34 @@ def test_export_all_skips_sessions_from_earlier_designs(client, tmp_path) -> Non
     files = zipfile.ZipFile(io.BytesIO(client.get("/api/export/all").content))
     assert "OLD1" in files.read("skipped_participants.txt").decode()
     assert {r["participant"] for r in csv.DictReader(io.StringIO(files.read("participants.csv").decode()))} == {"T01"}
+
+
+class PicksNothing(MockClient):
+    """Retrieval picks no memory, as it did for "Help me prepare for the next Python lab."."""
+
+    def complete_json(self, system: str, user: str, model: str):
+        if user.startswith("RELEVANT"):
+            return {"ids": []}
+        if user.startswith("RANK"):
+            return {"ids": ["m05", "m02", "m09", "m01"]}
+        return super().complete_json(system, user, model)
+
+
+def test_candidates_are_topped_up_to_three(tmp_path) -> None:
+    with make_client(tmp_path, PicksNothing(delay=0)) as client:
+        start(client)
+        client.put("/api/study/facts", json={"facts": FACTS})
+        study = client.put("/api/study/pairs", json={"pairs": pairs()}).json()
+    assert study["candidates"]["p1-first"] == ["m02", "m05", "m09"]  # the three best ranked, in memory order
+
+
+def test_an_unchanged_final_answer_is_coded_once(client) -> None:
+    ready(client)
+    client.post("/api/study/phase", json={"phase": "tasks", "version": 1})
+    number = send(client, "p4-second")  # no follow-up: the final answer is the first one
+    client.post("/api/log", json={"event": "request_done", "request_id": "p4-second", "request_no": number})
+    files = zipfile.ZipFile(io.BytesIO(client.get("/api/export").content))
+    sheet = list(csv.DictReader(io.StringIO(files.read("coding_sheet.csv").decode())))
+    key = list(csv.DictReader(io.StringIO(files.read("coding_key.csv").decode())))
+    assert (len(sheet), len(key)) == (4, 8)  # 4 candidates, each answer type keyed to the same item
+    assert {k["item_id"] for k in key} == {r["item_id"] for r in sheet}
