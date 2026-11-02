@@ -253,7 +253,8 @@ def tables(code: str, study: dict[str, Any], log: list[Row], rule_matches: dict[
             for mid in study.get("candidates", {}).get(rid, []):
                 t["coding"].append(
                     {
-                        "item_id": _item_id(code, rid, mid, kind),
+                        # Same answer text, same item: an unchanged final answer is coded once, for both types.
+                        "item_id": _item_id(code, rid, mid, text),
                         "request_text": answer["sent"]["request_text"],
                         "answer_text": text,
                         "memory_text": memories.get(mid, ""),
@@ -366,13 +367,14 @@ def to_csv(rows: list[Row], columns: list[str]) -> str:
 def zip_tables(all_tables: list[dict[str, list[Row]]], sample: list[Row], skipped: list[str] = ()) -> bytes:
     """One zip: each table concatenated over participants, the effect-line sample, and the coding sheet (shuffled
     across participants by its item ids) with its key."""
-    coding = sorted((row for t in all_tables for row in t["coding"]), key=lambda r: r["item_id"])
+    coding = sorted((row for t in all_tables for row in t["coding"]), key=lambda r: (r["item_id"], r["answer_type"]))
+    sheet = list({r["item_id"]: r for r in coding}.values())  # each distinct answer once
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
         for name, columns in COLUMNS.items():
             z.writestr(name, to_csv([row for t in all_tables for row in t[name]], columns))
         z.writestr("effect_line_sample.csv", to_csv(sample, SAMPLE_COLUMNS))
-        z.writestr("coding_sheet.csv", to_csv(coding, SHEET_COLUMNS))
+        z.writestr("coding_sheet.csv", to_csv(sheet, SHEET_COLUMNS))
         z.writestr("coding_key.csv", to_csv(coding, KEY_COLUMNS))
         if skipped:
             z.writestr(
