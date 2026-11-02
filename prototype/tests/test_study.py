@@ -390,3 +390,17 @@ def test_an_unchanged_final_answer_is_coded_once(client) -> None:
     key = list(csv.DictReader(io.StringIO(files.read("coding_key.csv").decode())))
     assert (len(sheet), len(key)) == (4, 8)  # 4 candidates, each answer type keyed to the same item
     assert {k["item_id"] for k in key} == {r["item_id"] for r in sheet}
+
+
+def test_resending_the_request_after_a_reload_is_not_a_correction(client) -> None:
+    ready(client)
+    client.post("/api/study/phase", json={"phase": "tasks", "version": 0})
+    send(client, "p1-first")
+    send(client, "p1-first")  # the page was reloaded and the request sent again
+    files = zipfile.ZipFile(io.BytesIO(client.get("/api/export").content))
+    actions = [a for a in csv.DictReader(io.StringIO(files.read("actions.csv").decode())) if a["action"] == "chat_turn"]
+    assert [a["details"] for a in actions] == ["turn 1", "turn 2 repeat"]
+    request = next(
+        r for r in csv.DictReader(io.StringIO(files.read("requests.csv").decode())) if r["request_id"] == "p1-first"
+    )
+    assert request["n_turns"] == "1"

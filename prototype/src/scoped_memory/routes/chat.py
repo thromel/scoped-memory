@@ -43,6 +43,8 @@ def chat(body: ChatIn, s: ServicesDep) -> StreamingResponse:
     if prefilled is not None and not any(t.answer is not None for t in earlier) and text != prefilled:
         # Scored requests are sent exactly as written; extra context can only follow the first answer.
         raise HTTPException(422, "A study request is sent exactly as written")
+    # After a page reload the chat is empty and the request is shown again; sending it again is not a correction.
+    repeat = prefilled is not None and text == prefilled and any(t.answer is not None for t in earlier)
     context = "\n".join([*(t.text for t in earlier), text])  # a correction is read with the request it corrects
 
     # Rules exist only in "changed" mode; the other modes ignore saved rules, so baselines stay clean in any order.
@@ -94,6 +96,7 @@ def chat(body: ChatIn, s: ServicesDep) -> StreamingResponse:
         prompt_versions=turn.prompt_versions,
         request_text=text,
         turn_index=turn.turn_index,
+        repeat_of_request=repeat,
         message_id=f"{body.request_id}-{turn.turn_index}" if body.request_id else None,
         candidate_ids=candidate_ids,
         excluded_by_rule={i: r for i, r in left_out.items() if candidate_ids is None or i in candidate_ids},

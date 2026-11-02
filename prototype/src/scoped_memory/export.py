@@ -197,7 +197,10 @@ def tables(code: str, study: dict[str, Any], log: list[Row], rule_matches: dict[
                 "private_note": r["private_note"],
                 "fit_rating": fit.get("rating") if fit else "",
                 "time_on_request_ms": done.get("time_on_request_ms") if done else "",
-                "n_turns": sum(x["answer"] is not None for x in turns.get(rid, [])),
+                # resends of the request after a page reload are not turns of their own
+                "n_turns": sum(
+                    x["answer"] is not None and not x["sent"].get("repeat_of_request") for x in turns.get(rid, [])
+                ),
                 "first_message_id": message_id(first) if first else "",
                 "final_message_id": message_id(final) if final else "",
             }
@@ -278,7 +281,8 @@ def tables(code: str, study: dict[str, Any], log: list[Row], rule_matches: dict[
         if e["event"] == "switch_changed":
             action = f"switch_{e.get('value')}"
         elif e["event"] == "request_sent":
-            action, details = "chat_turn", f"turn {e.get('turn_index')}"
+            action = "chat_turn"
+            details = f"turn {e.get('turn_index')}" + (" repeat" if e.get("repeat_of_request") else "")
         elif e["event"] == "fix_chosen":
             details = e.get("action", "")
         elif e["event"] in ("rule_saved", "rule_removed", "rule_preview_changed", "rule_suggested"):

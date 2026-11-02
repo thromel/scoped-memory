@@ -110,7 +110,7 @@ def kappa(pairs: list[tuple[str, str]]) -> float | None:
 
 def acted_on(actions: list[Row], memory_id: str) -> bool:
     for a in actions:
-        if a["action"] == "chat_turn" and a["details"] != "turn 1":
+        if a["action"] == "chat_turn" and a["details"] != "turn 1" and "repeat" not in a["details"]:
             return True
         if a["memory_id"] == memory_id and (
             a["action"] in ACTED or (a["action"] == "fix_choice" and a["details"] != "its_right")
