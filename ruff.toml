@@ -7,7 +7,7 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
 [lint.per-file-ignores]
 "prototype/src/scoped_memory/prompts.py" = ["E501"]  # prompt text stays exactly as sent to the model
 "baserate/run_baserate.py" = ["E501"]  # judge prompts stay exactly as sent to the model
-"baserate/prompting/{run,test_prompts}.py" = ["E501", "RUF001"]  # spec prompt text, curly apostrophes included, word for word
+"baserate/prompting/{run,test_prompts,checks}.py" = ["E501", "RUF001"]  # spec prompt text, curly apostrophes included, word for word
 
 [lint.isort]
 known-first-party = ["scoped_memory"]

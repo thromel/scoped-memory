@@ -138,13 +138,16 @@ class Caller:
     def _path(self, tag: str) -> Path:
         return self.cache / (hashlib.sha256(tag.encode()).hexdigest()[:24] + ".json")
 
-    def call(self, tag: str, model: str, prompt: str, temperature: float, max_tokens: int) -> dict:
-        """One user message. Cached by tag; a stored call is never regenerated."""
+    def call(
+        self, tag: str, model: str, prompt: str, temperature: float, max_tokens: int, history: list[dict] | None = None
+    ) -> dict:
+        """One user message, after an optional earlier conversation. Cached by tag; never regenerated."""
         path = self._path(tag)
         if path.exists():
             self.hits += 1
             return json.loads(path.read_text())
-        result = self._mock(prompt) if self.mock else self._aleph(model, prompt, temperature, max_tokens)
+        messages = [*(history or []), {"role": "user", "content": prompt}]
+        result = self._mock(prompt) if self.mock else self._aleph(model, messages, temperature, max_tokens)
         self.calls += 1
         record = {
             "tag": tag,
@@ -152,6 +155,7 @@ class Caller:
             "temperature": temperature,
             "max_tokens": max_tokens,
             "prompt": prompt,
+            **({"history": history} if history else {}),
             **result,
         }
         tmp = path.with_suffix(".tmp")
@@ -159,14 +163,14 @@ class Caller:
         tmp.replace(path)
         return record
 
-    def _aleph(self, model: str, prompt: str, temperature: float, max_tokens: int) -> dict:
+    def _aleph(self, model: str, messages: list[dict], temperature: float, max_tokens: int) -> dict:
         body = json.dumps(
             {
                 "model": model,
                 "temperature": temperature,
                 "max_tokens": max_tokens,
                 "reasoning_effort": "low",
-                "messages": [{"role": "user", "content": prompt}],
+                "messages": messages,
             }
         ).encode()
         delay = 5.0
