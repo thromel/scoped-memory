@@ -2,6 +2,8 @@
 baserate/cache/
 baserate/results/
 baserate/pilot/
+baserate/prompting/cache*/
+baserate/prompting/out*/
 
 # Prototype: participant and test data, never commit
 prototype/data/

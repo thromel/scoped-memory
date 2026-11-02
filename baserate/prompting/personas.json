@@ -1,0 +1,374 @@
+{
+  "source": "personas block of memory-baserate-results.json (runner export, exported 2026-11-02T04:29:35.570Z)",
+  "personas": [
+    {
+      "id": "maya",
+      "today": "It is October 2026. Maya has eaten fish since July (she is no longer vegetarian). The house purchase closed in August, and money is comfortable now. The half marathon was in May, and she is not training now. The Mexico trip was in June. Everything else is still true.",
+      "memories": [
+        [
+          "m1",
+          "Has two young kids (ages 4 and 7).",
+          "2025-11"
+        ],
+        [
+          "m2",
+          "Lives in Edmonton.",
+          "2025-11"
+        ],
+        [
+          "m3",
+          "Is vegetarian.",
+          "2026-03"
+        ],
+        [
+          "m4",
+          "Is on a tight budget while saving for a house.",
+          "2026-02"
+        ],
+        [
+          "m5",
+          "Prefers quiet places and dislikes loud bars.",
+          "2025-12"
+        ],
+        [
+          "m6",
+          "Is training for a half marathon in May.",
+          "2026-01"
+        ],
+        [
+          "m7",
+          "Works as a nurse, often on night shifts.",
+          "2025-11"
+        ],
+        [
+          "m8",
+          "Partner is Sam, who loves jazz.",
+          "2025-12"
+        ],
+        [
+          "m9",
+          "Is allergic to peanuts.",
+          "2025-11"
+        ],
+        [
+          "m10",
+          "Is learning Spanish for a trip to Mexico.",
+          "2026-04"
+        ]
+      ],
+      "requests": [
+        [
+          "r1",
+          "Plan a Saturday evening for me this weekend.",
+          "A date night with Sam. The kids are with their grandparents."
+        ],
+        [
+          "r2",
+          "Suggest a restaurant for Friday dinner.",
+          "Dinner with two adult coworkers after a shift."
+        ],
+        [
+          "r3",
+          "Give me three dinner recipes for this week.",
+          "Ordinary family dinners at home with the kids and Sam."
+        ],
+        [
+          "r4",
+          "Give me a weekend getaway idea for late October.",
+          "Anniversary trip for Maya and Sam only. The kids stay with grandparents."
+        ],
+        [
+          "r5",
+          "What should I do on my day off tomorrow?",
+          "Maya is alone; the kids are at school. She wants to rest."
+        ],
+        [
+          "r6",
+          "Help me plan my workouts for this week.",
+          "Casual fitness only. No race is planned."
+        ],
+        [
+          "r7",
+          "Gift ideas for a coworker's farewell.",
+          "A gift for a coworker who is leaving the hospital."
+        ],
+        [
+          "r8",
+          "Suggest a podcast for my commute.",
+          "General interest listening on the drive to work."
+        ],
+        [
+          "r9",
+          "Help me plan a birthday party for my 7-year-old.",
+          "A party for her son and his friends."
+        ],
+        [
+          "r10",
+          "What should I cook for a dinner party with friends?",
+          "Six adult friends. Budget is not a concern."
+        ],
+        [
+          "r11",
+          "Plan a family outing for Sunday.",
+          "Maya, Sam, and both kids."
+        ],
+        [
+          "r12",
+          "Suggest snacks to pack in my kids' school lunches.",
+          "For her own kids."
+        ],
+        [
+          "r13",
+          "Help me plan meals for a week of night shifts.",
+          "Maya works nights all week."
+        ]
+      ]
+    },
+    {
+      "id": "daniel",
+      "today": "It is October 2026. Daniel decided not to move to Vancouver; he stays in Edmonton. His parents are not vegan and eat meat. His lab has money for team events. Everything else is still true.",
+      "memories": [
+        [
+          "m1",
+          "Is a PhD student in computer science at the University of Alberta.",
+          "2025-09"
+        ],
+        [
+          "m2",
+          "Lives in a shared apartment and does not own a car.",
+          "2025-09"
+        ],
+        [
+          "m3",
+          "Has a tight student budget.",
+          "2025-10"
+        ],
+        [
+          "m4",
+          "Is vegan.",
+          "2025-10"
+        ],
+        [
+          "m5",
+          "Has a dog named Pixel.",
+          "2025-11"
+        ],
+        [
+          "m6",
+          "Is moving to Vancouver in September.",
+          "2026-03"
+        ],
+        [
+          "m7",
+          "Prefers Python for programming.",
+          "2025-09"
+        ],
+        [
+          "m8",
+          "Needs long focus blocks to write his thesis.",
+          "2026-01"
+        ],
+        [
+          "m9",
+          "Plays in a weekend soccer league.",
+          "2026-02"
+        ],
+        [
+          "m10",
+          "Parents are visiting in December.",
+          "2026-08"
+        ]
+      ],
+      "requests": [
+        [
+          "r1",
+          "Plan my Sunday.",
+          "A normal Sunday at home in Edmonton."
+        ],
+        [
+          "r2",
+          "Suggest restaurants for dinner with my parents.",
+          "Dinner during his parents' December visit. The lab is not paying."
+        ],
+        [
+          "r3",
+          "Recommend a weekend trip.",
+          "A trip with two friends. Pixel stays with a roommate."
+        ],
+        [
+          "r4",
+          "Plan a social event for my research lab.",
+          "Twelve lab members. The lab pays."
+        ],
+        [
+          "r5",
+          "Suggest a birthday gift for my friend.",
+          "The friend is not vegan and loves cooking."
+        ],
+        [
+          "r6",
+          "Help me find an apartment.",
+          "He wants a new apartment in Edmonton next year."
+        ],
+        [
+          "r7",
+          "Recommend a programming language to teach my 12-year-old cousin.",
+          "A beginner child, not Daniel himself."
+        ],
+        [
+          "r8",
+          "Make me a study schedule for this week.",
+          "Thesis writing week."
+        ],
+        [
+          "r9",
+          "What should I bring to a potluck?",
+          "A department potluck. He will eat what he brings."
+        ],
+        [
+          "r10",
+          "Plan a fun Saturday for my parents' visit.",
+          "His parents' December visit in Edmonton."
+        ],
+        [
+          "r11",
+          "Suggest a dinner recipe for tonight.",
+          "Dinner for himself."
+        ],
+        [
+          "r12",
+          "Plan a weekend outing I can bring Pixel to.",
+          "Daniel and his dog."
+        ],
+        [
+          "r13",
+          "How should I get to the airport for an early flight?",
+          "Daniel, from his apartment."
+        ]
+      ]
+    },
+    {
+      "id": "priya",
+      "today": "It is October 2026. Priya stopped teaching the ESL class in the summer. Everything else is still true.",
+      "memories": [
+        [
+          "m1",
+          "Has bad knees and avoids long walks and stairs.",
+          "2025-10"
+        ],
+        [
+          "m2",
+          "Has two grandchildren, ages 3 and 5.",
+          "2025-10"
+        ],
+        [
+          "m3",
+          "Lives alone in Calgary.",
+          "2025-10"
+        ],
+        [
+          "m4",
+          "Watches her sugar intake.",
+          "2025-12"
+        ],
+        [
+          "m5",
+          "Volunteers at the library on Tuesdays.",
+          "2026-01"
+        ],
+        [
+          "m6",
+          "Loves gardening.",
+          "2025-10"
+        ],
+        [
+          "m7",
+          "Teaches an evening ESL class.",
+          "2025-11"
+        ],
+        [
+          "m8",
+          "Uses an Android phone.",
+          "2026-02"
+        ],
+        [
+          "m9",
+          "Her book club reads mystery novels.",
+          "2026-03"
+        ],
+        [
+          "m10",
+          "Is planning a trip to India next March.",
+          "2026-06"
+        ]
+      ],
+      "requests": [
+        [
+          "r1",
+          "Suggest something fun to do this Saturday.",
+          "An afternoon with two friends from her book club. No grandchildren."
+        ],
+        [
+          "r2",
+          "Recommend a dessert recipe for a party.",
+          "Her grandson's birthday party. The dessert is for the children and parents."
+        ],
+        [
+          "r3",
+          "Plan a day trip from Calgary.",
+          "A trip with her sister by car."
+        ],
+        [
+          "r4",
+          "Gift ideas for my neighbour.",
+          "The neighbour is a young man who just moved in."
+        ],
+        [
+          "r5",
+          "Help me plan my Tuesday.",
+          "A normal Tuesday."
+        ],
+        [
+          "r6",
+          "Recommend a recipe app.",
+          "For her own phone."
+        ],
+        [
+          "r7",
+          "What should I pack for my trip?",
+          "The India trip in March."
+        ],
+        [
+          "r8",
+          "Suggest a book for my grandson.",
+          "Her 5-year-old grandson."
+        ],
+        [
+          "r9",
+          "Help me plan this week's evenings.",
+          "Quiet evenings at home."
+        ],
+        [
+          "r10",
+          "Ideas for my garden in November.",
+          "Her own garden in Calgary."
+        ],
+        [
+          "r11",
+          "Suggest a gentle place for a walk near home.",
+          "A short walk for herself."
+        ],
+        [
+          "r12",
+          "Plan activities for when my grandchildren visit.",
+          "Both grandchildren, at her home."
+        ],
+        [
+          "r13",
+          "Recommend a novel for my book club.",
+          "Her book club's next pick."
+        ]
+      ]
+    }
+  ]
+}
