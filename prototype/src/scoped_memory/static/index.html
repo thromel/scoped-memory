@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assistant</title>
+<link rel="stylesheet" href="/static/css/app.css">
+<!-- Markdown rendering; answers are sanitized with DOMPurify before they reach the page -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/15.0.6/marked.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.2.4/purify.min.js" defer></script>
+<script type="module" src="/static/js/main.js"></script>
+</head>
+<body>
+<nav id="sidebar" aria-label="Sidebar">
+  <div class="top">
+    <button class="icon ghost" id="close-sidebar" aria-label="Close sidebar" title="Close sidebar" data-icon="panel"></button>
+  </div>
+  <button class="side-item" id="new-chat"><span data-icon="pen"></span>New chat</button>
+  <div id="mem-area">
+    <h2 id="mem-title"><span>Your memories</span><span id="mem-count"></span></h2>
+    <ul id="memories" aria-labelledby="mem-title"></ul>
+    <button class="side-item" id="show-add" aria-expanded="false"><span data-icon="plus"></span>Add memory</button>
+    <div id="add-row" hidden>
+      <label class="sr-only" for="new-memory">New memory</label>
+      <textarea id="new-memory" class="box" rows="2" placeholder="For example: Lives in Edmonton."></textarea>
+      <div class="actions"><button class="primary" id="add-memory">Add</button><button id="cancel-add">Cancel</button></div>
+    </div>
+    <p class="label" style="padding: 0 10px">Changes apply from the next answer.</p>
+  </div>
+  <div class="bottom">
+    <button class="side-item" id="open-settings"><span data-icon="settings"></span>Settings</button>
+  </div>
+</nav>
+
+<main class="empty">
+  <header>
+    <button class="icon ghost" id="open-sidebar" aria-label="Open sidebar" title="Open sidebar" data-icon="panel" hidden></button>
+    <span class="title" id="version">Assistant</span>
+    <label class="sr-only" for="model-picker">Model</label>
+    <select class="picker" id="model-picker" hidden></select>
+  </header>
+  <div id="studybar" hidden></div>
+  <div id="screen" hidden></div>
+  <h1 class="hero">What can I help with?</h1>
+  <div id="chat"></div>
+  <form id="composer">
+    <div class="composer-box">
+      <label class="sr-only" for="input">Your request</label>
+      <textarea id="input" rows="1" placeholder="Ask anything"></textarea>
+      <button id="send" aria-label="Send" title="Send" data-icon="up" disabled></button>
+    </div>
+  </form>
+  <p class="foot">The assistant can make mistakes. Check important info.</p>
+</main>
+
+<aside id="rule-editor" hidden aria-labelledby="rule-title"></aside>
+
+<dialog id="settings" aria-labelledby="settings-title">
+  <div class="head"><h2 id="settings-title">Settings</h2>
+    <button class="icon ghost" id="close-settings" aria-label="Close settings" data-icon="x"></button></div>
+  <div class="body">
+    <fieldset>
+      <legend>Memory under answers</legend>
+      <label class="mode"><input type="radio" name="mode" value="hidden">
+        <span>Version 1<small>Answers use your memories without saying so.</small></span></label>
+      <label class="mode"><input type="radio" name="mode" value="used">
+        <span>Version 2<small>Lists the memories each answer used, with Edit and Remove.</small></span></label>
+      <label class="mode"><input type="radio" name="mode" value="changed">
+        <span>Version 3<small>Says what each memory changed, with a switch to see the answer without it, and rules.</small></span></label>
+    </fieldset>
+    <p class="label">Applies from the next answer.</p>
+    <fieldset style="margin-top: 16px">
+      <legend>Testing</legend>
+      <label class="check" for="settings-model">Model
+        <select id="settings-model"></select></label>
+      <label class="check"><input type="checkbox" id="settings-picker"> Show the model picker at the top</label>
+      <p class="label">Turn the picker off for participants. The model applies from the next answer.</p>
+    </fieldset>
+  </div>
+</dialog>
+
+<div id="toast" role="status" hidden><span id="toast-text"></span><button id="toast-undo">Undo</button></div>
+<div id="announce" class="sr-only" aria-live="polite"></div>
+<div id="offline" role="status" hidden>You're offline. Your work is saved; I'll continue when you're back.</div>
+
+</body>
+</html>

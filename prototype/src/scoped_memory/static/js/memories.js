@@ -1,0 +1,109 @@
+// The sidebar: memory list, editing, removing with undo, and the rules under each memory.
+
+import { del, getJSON, post, put } from "./api.js";
+import { $, el, iconButton, lowerFirst, quote, toast } from "./dom.js";
+import { state } from "./state.js";
+
+export function setSidebar(open) {
+  $("#sidebar").hidden = !open;
+  $("#open-sidebar").hidden = open;
+  (open ? $("#close-sidebar") : $("#open-sidebar")).focus();
+}
+
+export async function renderMemories() {
+  state.memories = await getJSON("/api/memories");
+  $("#mem-count").textContent = state.memories.length || "";
+  const list = $("#memories");
+  list.replaceChildren();
+  if (!state.memories.length) list.append(el("li", { className: "label", textContent: "No memories yet." }));
+  for (const memory of state.memories) list.append(memoryItem(memory));
+}
+
+function memoryItem(memory) {
+  const item = el("li");
+  item.dataset.id = memory.id;
+  const edit = iconButton("edit", `Edit ${quote(memory.text)}`);
+  const remove = iconButton("trash", `Remove ${quote(memory.text)}`);
+  edit.onclick = () => editMemory(memory);
+  remove.onclick = () => removeMemory(memory);
+  item.append(el("div", { className: "mrow" }, el("span", { textContent: memory.text }), edit, remove));
+  const rules = memory.rules || [];
+  if (rules.length && state.mode === "changed") {  // rules exist only in the effect-line version
+    const list = el("ul", { className: "rules" });
+    for (const rule of rules) {
+      const removeRuleButton = el("button", { className: "link", textContent: "Remove" });
+      removeRuleButton.setAttribute("aria-label", `Remove rule "${rule.text}"`);
+      removeRuleButton.onclick = () => removeRule(memory, rule);
+      list.append(el("li", {}, el("span", { textContent: `Rule: not for ${lowerFirst(rule.text)}` }), removeRuleButton));
+    }
+    item.append(list);
+  }
+  return item;
+}
+
+export function editMemory(memory) {
+  setSidebar(true);
+  const item = $(`#memories li[data-id="${memory.id}"]`);
+  if (!item) return;
+  const box = el("textarea", { value: memory.text, rows: 3, className: "box" });
+  box.setAttribute("aria-label", "Memory text");
+  const save = el("button", { textContent: "Save", className: "primary" });
+  const cancel = el("button", { textContent: "Cancel", onclick: renderMemories });
+  const remove = el("button", { textContent: "Remove", className: "remove", onclick: () => removeMemory(memory) });
+  save.onclick = async () => {
+    const text = box.value.trim();
+    if (!text || text === memory.text) return renderMemories();
+    await put(`/api/memories/${memory.id}`, { text });
+    await renderMemories();
+    toast("Memory updated. Changes apply from the next answer.", async () => {
+      await put(`/api/memories/${memory.id}`, { text: memory.text });
+      renderMemories();
+    });
+  };
+  item.replaceChildren(box, el("div", { className: "row" }, save, cancel, remove));
+  item.scrollIntoView({ block: "nearest" });
+  box.select();
+}
+
+export async function removeMemory(memory) {
+  const count = (memory.rules || []).length;
+  const rules = count === 1 ? "1 rule" : `${count} rules`;
+  if (count && state.mode === "changed" && !confirm(`Remove ${quote(memory.text)} and its ${rules}?`)) return;
+  const removed = await del(`/api/memories/${memory.id}`);
+  await renderMemories();
+  toast(`Removed ${quote(memory.text)}.`, async () => {
+    await post("/api/memories/restore", removed);
+    renderMemories();
+  });
+}
+
+async function removeRule(memory, rule) {
+  await del(`/api/memories/${memory.id}/rules/${rule.id}`);
+  await renderMemories();
+  toast(`Rule removed. I'll use ${quote(memory.text)} again for ${lowerFirst(rule.text)}.`, async () => {
+    await post(`/api/memories/${memory.id}/rules`, { text: rule.text });
+    renderMemories();
+  });
+}
+
+function showAddRow(open) {
+  $("#add-row").hidden = !open;
+  $("#show-add").hidden = open;
+  $("#show-add").setAttribute("aria-expanded", String(open));
+  (open ? $("#new-memory") : $("#show-add")).focus();
+}
+
+export function initMemories() {
+  $("#close-sidebar").onclick = () => setSidebar(false);
+  $("#open-sidebar").onclick = () => setSidebar(true);
+  $("#show-add").onclick = () => showAddRow(true);
+  $("#cancel-add").onclick = () => { $("#new-memory").value = ""; showAddRow(false); };
+  $("#add-memory").onclick = async () => {
+    const text = $("#new-memory").value.trim();
+    if (!text) return $("#new-memory").focus();
+    await post("/api/memories", { text });
+    $("#new-memory").value = "";
+    await renderMemories();
+    $("#new-memory").focus();
+  };
+}
