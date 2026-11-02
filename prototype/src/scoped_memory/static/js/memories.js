@@ -77,6 +77,16 @@ export async function removeMemory(memory) {
   });
 }
 
+/** Memory List's "Don't use this again": the same effect as Remove, logged as its own action. */
+export async function dontUseAgain(memory) {
+  const removed = await post(`/api/memories/${memory.id}/dont-use`);
+  await renderMemories();
+  toast(`I won't use ${quote(memory.text)} again.`, async () => {
+    await post("/api/memories/restore", removed);
+    renderMemories();
+  });
+}
+
 async function removeRule(memory, rule) {
   await del(`/api/memories/${memory.id}/rules/${rule.id}`);
   await renderMemories();

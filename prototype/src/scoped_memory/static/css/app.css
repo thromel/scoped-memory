@@ -192,7 +192,6 @@ dialog input[type="text"] { min-height: 40px; border: 1px solid var(--line); bor
 #screen .half { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--line); padding-top: 10px; }
 #screen select { min-height: 40px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); padding: 0 10px; }
 #screen .consent-text { white-space: pre-wrap; }
-#screen .example-answer { background: var(--sidebar); border-radius: 10px; padding: 4px 14px; }
 #screen .judge { border-color: var(--accent); }
 #screen .judge p { font-weight: 600; margin: 4px 0 0; }
 #screen .judge button { min-width: 96px; min-height: 44px; }
@@ -222,6 +221,3 @@ dialog input[type="text"] { min-height: 40px; border: 1px solid var(--line); bor
 #toast { position: fixed; bottom: 110px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg);
          padding: 8px 8px 8px 16px; border-radius: 12px; display: flex; gap: 12px; align-items: center; max-width: 90vw; z-index: 5; }
 #toast button { border-color: transparent; color: var(--bg); text-decoration: underline; background: none; }
-#screen fieldset.shared { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin: 0; }
-#screen fieldset.shared legend { font-weight: 600; padding: 0 4px; }
-#screen label.stack { display: flex; flex-direction: column; gap: 6px; }

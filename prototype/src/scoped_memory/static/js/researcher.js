@@ -20,34 +20,43 @@ function dialogHead(title, dialog, id) {
   return el("div", { className: "head" }, el("h2", { id, textContent: title }), close);
 }
 
-const INTERFACE_NAMES = { memory_list: "Memory List (Version 2)", scoped_memory: "Scoped Memory (Version 3)" };
+const INTERFACE_NAMES = { memory_list: "Memory List", scoped_memory: "Scoped Memory" };
+const PAIR_TYPE_NAMES = { other_people: "Involves other people", work_or_paid: "Someone else pays, or it is for work",
+  personal_occasion: "A personal occasion" };
 
-function interfaceSelect(value) {
-  return el("select", {}, ...Object.entries(INTERFACE_NAMES).map(([name, label]) =>
-    el("option", { value: name, textContent: label, selected: name === value })));
+/** The counterbalancing cell picker, preset to the suggested next cell, and the completed counts per cell. */
+async function cellPicker() {
+  const { counts, cells, next: suggested } = await getJSON("/api/study/assignment");
+  const select = el("select", {}, ...Object.entries(cells).map(([n, c]) => el("option", {
+    value: n, selected: Number(n) === (study.cell || suggested),
+    textContent: `${n}: ${INTERFACE_NAMES[c.first_interface]} first, ${c.swap ? "sets swapped" : "sets not swapped"}`,
+  })));
+  const listed = Object.entries(counts).map(([n, k]) => `cell ${n}: ${k}`).join(" · ");
+  return { select, note: `Suggested next cell: ${suggested}. Completed participants per cell: ${listed}.` };
 }
 
-async function assignmentNote(first, swap) {
-  const { counts, next: cell } = await getJSON("/api/study/assignment");
-  const listed = Object.entries(counts).map(([c, n]) => `${c.replace("|", ", ")}: ${n}`).join(" · ");
-  if (!study.participant) {
-    first.value = cell.first_interface;
-    swap.checked = cell.swap;
-  }
-  return `Next cell: ${cell.first_interface} first, ${cell.swap ? "sets swapped" : "sets not swapped"}. `
-    + `Completed per cell: ${listed}.`;
+/** Shown when the 6 pairs could not be picked: ask the participant for one more pair of a missing type. */
+function selectionAlert(goTo) {
+  const missing = study.selection?.missing || [];
+  const type = el("select", {}, ...missing.map(t => el("option", { value: t, textContent: PAIR_TYPE_NAMES[t] })));
+  return el("div", { className: "warn", role: "alert" },
+    el("p", { textContent: `Pair selection failed: not enough eligible pairs of type ${missing.map(t => PAIR_TYPE_NAMES[t]).join(", ")}. `
+      + "Ask the participant to write one more pair of that type (no reason given); its two requests are then judged "
+      + "and selection runs again." }),
+    row(el("label", { className: "check" }, "Type", type),
+      el("button", { className: "primary", textContent: "Ask for one more pair",
+        onclick: () => goTo({ phase: "add_pair", add_pair_type: type.value }) })));
 }
 
 async function openPanel() {
   const inStudy = Boolean(study.participant);
   const code = el("input", { type: "text", value: study.participant || "" });
-  const first = interfaceSelect(study.first_interface || "memory_list");
-  const swap = el("input", { type: "checkbox", checked: Boolean(study.swap) });
-  const swapIdent = el("input", { type: "checkbox", checked: Boolean(study.swap_ident) });
+  const background = el("input", { type: "checkbox", checked: Boolean(study.ai_hci_background) });
   const sampleN = el("input", { type: "number", min: 1, value: 40, style: "width: 6em" });
   const status = el("p", { className: "label" });
   status.setAttribute("aria-live", "polite");
-  const cells = el("p", { className: "label" });
+  const { select: cell, note } = await cellPicker();
+  cell.disabled = inStudy;
 
   const goTo = async changes => {
     await patchStudy(changes);
@@ -58,7 +67,7 @@ async function openPanel() {
   start.onclick = async () => {
     try {
       setStudy(await post("/api/study/start", {
-        participant: code.value.trim(), first_interface: first.value, swap: swap.checked, swap_ident: swapIdent.checked,
+        participant: code.value.trim(), cell: Number(cell.value), ai_hci_background: background.checked,
       }));
     } catch (e) {
       status.textContent = e instanceof ApiError ? e.message : "Could not start the session.";
@@ -69,6 +78,7 @@ async function openPanel() {
     panel.close();
     render();
   };
+  background.onchange = () => { if (inStudy) patchStudy({ ai_hci_background: background.checked }); };
   const leave = async () => {
     await post("/api/study/end");
     location.reload();
@@ -78,16 +88,16 @@ async function openPanel() {
   panel.replaceChildren(
     dialogHead("Researcher panel", panel),
     el("div", { className: "body", style: "display: flex; flex-direction: column; gap: 10px" },
+      inStudy && study.selection && !study.selection.ok ? selectionAlert(goTo) : "",
       el("p", { className: "label", textContent: inStudy
         ? `Participant ${study.participant}: step ${study.step + 1} of ${STEPS}, ${study.phase}, request ${study.req_i + 1}. `
-          + `First interface: ${study.first_interface}.`
+          + `Cell ${study.cell}: ${INTERFACE_NAMES[study.first_interface]} first.`
         : "No study session. The app is in free use." }),
       el("label", { className: "check" }, "Participant code", code),
-      el("label", { className: "check" }, "First interface (Assistant A)", first),
-      el("label", { className: "check" }, swap, "Swap request sets (set 2 goes with the first interface)"),
-      el("label", { className: "check" }, swapIdent, "Swap identification sets (set 2 before, set 1 after)"),
-      cells,
-      el("p", { className: "label", textContent: "These apply to new participants. An existing code resumes where it stopped." }),
+      el("label", { className: "check" }, "Counterbalancing cell", cell),
+      el("p", { className: "label", textContent: note }),
+      el("label", { className: "check" }, background, "Participant has an AI or HCI background"),
+      el("p", { className: "label", textContent: "The cell applies to new participants. An existing code resumes where it stopped." }),
       row(start), status,
       inStudy ? row(
         el("button", { textContent: "Back one step", onclick: () => goTo({ step: Math.max(0, study.step - 1), phase: "tutorial", req_i: 0 }) }),
@@ -103,7 +113,6 @@ async function openPanel() {
   panel.showModal();
   code.focus();
   sampleN.value = (await getJSON("/api/settings")).effect_sample_n;
-  cells.textContent = await assignmentNote(first, swap);
 }
 
 // ---------- Prompts editor ----------

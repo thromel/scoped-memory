@@ -1,10 +1,10 @@
-// Memory details under an answer: the pill that shows or hides them, memory names (Version 2), and effect lines
-// with the Use switch and Fix menu (Version 3).
+// Memory details under an answer: the pill that shows or hides them, memory names with Edit, Remove and
+// "Don't use this again" (Version 2), and effect lines with the Use switch and Fix menu (Version 3).
 
 import { getJSON, logEvent, post } from "./api.js";
 import { announce, chevron, el, quote, svg } from "./dom.js";
 import { showAnswer } from "./chat.js";
-import { editMemory, removeMemory } from "./memories.js";
+import { dontUseAgain, editMemory, removeMemory } from "./memories.js";
 import { openRuleEditor } from "./rules.js";
 import { state } from "./state.js";
 
@@ -68,9 +68,11 @@ function renderUsed(turn, box, note) {
     const memory = state.memories.find(m => m.id === effect.memory_id);
     const edit = el("button", { textContent: "Edit", className: "ghost", onclick: () => memory && editMemory(memory) });
     const remove = el("button", { textContent: "Remove", className: "ghost remove", onclick: () => memory && removeMemory(memory) });
+    const stop = el("button", { textContent: "Don't use this again", className: "ghost", onclick: () => memory && dontUseAgain(memory) });
     edit.setAttribute("aria-label", `Edit ${quote(effect.memory_text)}`);
     remove.setAttribute("aria-label", `Remove ${quote(effect.memory_text)}`);
-    list.append(el("li", {}, el("strong", {}, svg("memory"), quote(effect.memory_text)), edit, remove));
+    stop.setAttribute("aria-label", `Don't use ${quote(effect.memory_text)} again`);
+    list.append(el("li", {}, el("strong", {}, svg("memory"), quote(effect.memory_text)), edit, remove, stop));
   }
   box.replaceChildren(el("h3", { textContent: "Memories used" }), list, note);
 }
