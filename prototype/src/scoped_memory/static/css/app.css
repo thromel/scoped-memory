@@ -144,7 +144,7 @@ form#composer { max-width: 800px; width: 100%; margin: 0 auto; padding: 0 16px 8
 .preview h3 { font-size: 13px; margin: 12px 0 4px; }
 .preview ul { list-style: none; margin: 0; padding: 0; }
 .preview li { display: flex; align-items: center; gap: 4px; font-size: 15px; border-bottom: 1px solid var(--line); }
-.preview li span { flex: 1; }
+.preview li span:first-child { flex: 1; }  /* the request text grows; the "example" tag stays small */
 .tag { font-size: 13px; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
 .warn { background: var(--sidebar); border-radius: 10px; padding: 8px 12px; font-size: 15px; }
 .actions { display: flex; gap: 8px; }
