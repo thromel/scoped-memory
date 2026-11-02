@@ -17,7 +17,7 @@ jobs:
         working-directory: prototype
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.3.3
         with:
           enable-cache: true
       - run: uv sync --locked
@@ -33,7 +33,7 @@ jobs:
         working-directory: baserate
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.3.3
       - run: uvx ruff check .
       - run: uvx ruff format --check .
       - run: python3 run_baserate.py --mock --confirm --limit 3 --out "$RUNNER_TEMP/out" --cache "$RUNNER_TEMP/cache"
