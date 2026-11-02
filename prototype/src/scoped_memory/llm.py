@@ -7,9 +7,10 @@ import random
 import re
 import time
 import urllib.request
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from typing import Any
 
+Message = dict[str, str]  # {"role": "user" | "assistant", "content": ...}
 JSON_OBJECT = re.compile(r"\{.*\}", re.S)
 
 
@@ -28,10 +29,22 @@ def parse_json_object(raw: str) -> dict[str, Any] | None:
 class ChatClient:
     """Interface shared by the real and mock clients."""
 
-    def stream(self, system: str, user: str, model: str) -> Iterator[str]:
+    def stream(
+        self, system: str, user: str, model: str, *, temperature: float = 0.7, history: Sequence[Message] = ()
+    ) -> Iterator[str]:
         raise NotImplementedError
 
-    def complete(self, system: str, user: str, model: str, *, temperature: float = 0.7, max_tokens: int = 2048) -> str:
+    def complete(
+        self,
+        system: str,
+        user: str,
+        model: str,
+        *,
+        temperature: float = 0.7,
+        max_tokens: int = 2048,
+        history: Sequence[Message] = (),
+    ) -> str:
+        """One reply. history is the conversation before user, oldest first."""
         raise NotImplementedError
 
     def complete_json(self, system: str, user: str, model: str) -> dict[str, Any] | None:
@@ -49,14 +62,14 @@ class AlephClient(ChatClient):
         self.api_key = api_key
         self.timeout = timeout
 
-    def _open(self, model: str, system: str, user: str, *, stream: bool, temperature: float, max_tokens: int):
+    def _open(self, model, system, user, *, stream: bool, temperature: float, max_tokens: int, history):
         body = {
             "model": model,
             "stream": stream,
             "max_tokens": max_tokens,  # on reasoning models this budget covers the thinking too
             "reasoning_effort": "low",
             "temperature": temperature,
-            "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+            "messages": [{"role": "system", "content": system}, *history, {"role": "user", "content": user}],
         }
         req = urllib.request.Request(
             self.url,
@@ -65,8 +78,10 @@ class AlephClient(ChatClient):
         )
         return urllib.request.urlopen(req, timeout=self.timeout)
 
-    def stream(self, system: str, user: str, model: str) -> Iterator[str]:
-        with self._open(model, system, user, stream=True, temperature=0.7, max_tokens=2048) as resp:
+    def stream(self, system, user, model, *, temperature=0.7, history=()) -> Iterator[str]:
+        with self._open(
+            model, system, user, stream=True, temperature=temperature, max_tokens=2048, history=history
+        ) as resp:
             for raw in resp:  # server-sent events: "data: {...}"
                 line = raw.decode().strip()
                 if not line.startswith("data: ") or line == "data: [DONE]":
@@ -80,8 +95,10 @@ class AlephClient(ChatClient):
                 if delta:
                     yield delta
 
-    def complete(self, system: str, user: str, model: str, *, temperature: float = 0.7, max_tokens: int = 2048) -> str:
-        with self._open(model, system, user, stream=False, temperature=temperature, max_tokens=max_tokens) as resp:
+    def complete(self, system, user, model, *, temperature=0.7, max_tokens=2048, history=()) -> str:
+        with self._open(
+            model, system, user, stream=False, temperature=temperature, max_tokens=max_tokens, history=history
+        ) as resp:
             return json.loads(resp.read())["choices"][0]["message"]["content"] or ""
 
 
@@ -93,7 +110,7 @@ class MockClient(ChatClient):
         self.random = random.Random(seed)
         self.max_relevant = max_relevant
 
-    def stream(self, system: str, user: str, model: str) -> Iterator[str]:
+    def stream(self, system, user, model, *, temperature=0.7, history=()) -> Iterator[str]:
         remembered = system.count("\n- (saved")
         text = f"Mock answer to: {user.splitlines()[0]}\n\nI remember {remembered} things about you. "
         for word in text.split(" ") * 4:
@@ -101,7 +118,7 @@ class MockClient(ChatClient):
                 time.sleep(self.delay)
             yield word + " "
 
-    def complete(self, system: str, user: str, model: str, *, temperature: float = 0.7, max_tokens: int = 2048) -> str:
+    def complete(self, system, user, model, *, temperature=0.7, max_tokens=2048, history=()) -> str:
         return "".join(MockClient(delay=0).stream(system, user, model))
 
     def complete_json(self, system: str, user: str, model: str) -> dict[str, Any] | None:
@@ -114,5 +131,5 @@ class MockClient(ChatClient):
         if user.startswith("MATCH"):
             requests = re.findall(r"^R(\d+)\.", user, re.M)
             return {"matches": [[int(i), 1] for i in requests if self.random.random() < 0.4]}
-        severity = self.random.choice(["a_lot", "detail", "none"])
+        severity = self.random.choice(["a_lot", "detail", "no_meaningful_change"])
         return {"severity": severity, "line": "I planned around this memory."}
