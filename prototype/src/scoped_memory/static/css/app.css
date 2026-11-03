@@ -222,3 +222,4 @@ dialog input[type="text"] { min-height: 40px; border: 1px solid var(--line); bor
 .rating fieldset.ticks { border: none; padding: 0; margin: 0; }
 .rating fieldset.ticks legend { font-weight: 600; margin-bottom: 4px; }
 .rating fieldset.ticks label { display: flex; gap: 8px; align-items: center; min-height: 36px; }
+body.study .hero { display: none; }  /* task cards and practice: the situation, not a greeting */
