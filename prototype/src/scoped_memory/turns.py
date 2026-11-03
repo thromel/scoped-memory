@@ -27,7 +27,7 @@ class Turn:
     model: str
     history: list[Message]  # the conversation before this message
     without: dict[str, Future[str]]  # memory id -> the answer written without that memory
-    request_id: str | None = None  # the study request this message belongs to
+    task_id: str | None = None  # the study task this message belongs to
     turn_index: int = 1  # 1 for the request itself, 2+ for messages typed after its first answer
     prompt_versions: dict[str, str] = field(default_factory=dict)
     answer: str | None = None
@@ -44,6 +44,7 @@ class Turns:
         self._turns: dict[int, Turn] = {}
         self._counter = 0
         self._conversation: list[Turn] = []
+        self.retrievals: dict[tuple, list[str]] = {}  # deterministic retrieval: (text, memories) -> memory ids
 
     @property
     def current(self) -> int:
@@ -60,21 +61,22 @@ class Turns:
     def get(self, number: int) -> Turn | None:
         return self._turns.get(number)
 
-    def history(self, request_id: str | None = None) -> list[Message]:
+    def history(self, task_id: str | None = None) -> list[Message]:
         """The conversation so far as chat messages, for the next answer: only this study request's messages when
-        one is given (every study request starts a new conversation), else everything since New chat."""
+        one is given (every study task starts a new conversation), else everything since New chat."""
         messages: list[Message] = []
-        for t in self.of_request(request_id) if request_id else self._conversation:
+        for t in self.of_task(task_id) if task_id else self._conversation:
             if t.answer is not None:  # a failed answer leaves nothing to continue from
                 messages += [{"role": "user", "content": t.text}, {"role": "assistant", "content": t.answer}]
         return messages
 
-    def of_request(self, request_id: str) -> list[Turn]:
-        return [t for t in self._turns.values() if t.request_id == request_id]
+    def of_task(self, task_id: str) -> list[Turn]:
+        return [t for t in self._turns.values() if t.task_id == task_id]
 
     def new_conversation(self) -> None:
         with self._lock:
             self._conversation = []
+            self.retrievals = {}
 
     def texts(self) -> list[str]:
         """The distinct requests so far, in order."""

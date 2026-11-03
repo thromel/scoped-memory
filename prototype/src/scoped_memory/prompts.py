@@ -71,13 +71,6 @@ If there was no meaningful change, the line is "no_meaningful_change".
 
 Reply with JSON only: {{"a_has": "what A recommends that B does not, because of the memory, or empty", "severity": "a_lot|detail|no_meaningful_change", "line": "..."}}"""
 
-RANK = """RANK. A person asked an assistant: "{request}"
-The assistant remembers these facts about the person:
-{facts}
-
-Order all the facts from the one most likely to matter for this request to the least likely. Include every id once.
-Reply with JSON only: {{"ids": ["id", ...]}}"""
-
 MATCH = """MATCH. Each rule says when NOT to use a remembered fact about a person. Decide which rules cover which requests.
 A rule covers a request only if the request clearly falls in the situation the rule describes.
 
@@ -124,12 +117,6 @@ SPECS: dict[str, PromptSpec] = {
     ),
     "relevant": PromptSpec(
         "Memory retrieval", "Picks which memories go into the prompt for a request.", RELEVANT, template=True
-    ),
-    "rank": PromptSpec(
-        "Memory ranking",
-        "Tops up a study request's candidate memories to at least 3 when retrieval picks fewer.",
-        RANK,
-        template=True,
     ),
     "compare": PromptSpec(
         "Effect line",

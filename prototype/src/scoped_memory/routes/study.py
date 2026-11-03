@@ -1,38 +1,29 @@
-"""Study sessions: one participant at a time, each with their own folder, plus export."""
+"""Study sessions: one participant at a time, each with their own folder, plus export and the template pre-test."""
 
 from __future__ import annotations
 
 import copy
 import json
+import threading
 from datetime import datetime, timezone
 from importlib import resources
-from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import Response
 
-from .. import export
+from .. import export, pretest
 from ..config import INTERFACES, MODELS
-from ..memory import MIN_CANDIDATES, as_memories, match, relevant
-from ..schemas import FactsIn, JudgmentIn, PairIn, PairsIn, PhaseIn, QuestionnaireIn, StudyStartIn
+from ..memory import as_memories
+from ..schemas import AgreementIn, AnswersIn, PhaseIn, PostInterfaceIn, PreferenceIn, StudyStartIn
 from ..services import Services, ServicesDep
-from ..study import (
-    CELLS,
-    build_requests,
-    interface_of,
-    interface_requests,
-    judgment_items,
-    original_memories,
-    select_pairs,
-    snapshot,
-)
+from ..study import CELLS, assign_sets, interface_of, interface_tasks, original_memories
 
 router = APIRouter(prefix="/api", tags=["study"])
 
 # Fields only the server writes; a progress update cannot overwrite them.
-DERIVED = {"cell", "first_interface", "order", "swap", "created", "original_memories", "memory_snapshot", "pairs",
-           "requests", "candidates", "judgments", "selection", "selection_runs", "questionnaires"}  # fmt: skip
+DERIVED = {"cell", "first_interface", "order", "swap", "created", "answers", "original_memories", "assignment",
+           "agreements", "post_interface", "preference"}  # fmt: skip
 
 
 def _now() -> str:
@@ -42,6 +33,14 @@ def _now() -> str:
 def _practice_memories() -> list[str]:
     """The example person's memories for the practice request, never the participant's own."""
     return json.loads(resources.files("scoped_memory").joinpath("practice_memories.json").read_text())["memories"]
+
+
+def study_file(s: Services, name: str) -> dict[str, Any]:
+    """A researcher-edited file in study/: questionnaire.json or task_sets.json."""
+    path = s.config.study_dir / name
+    if not path.exists():
+        raise HTTPException(500, f"Missing {path}")
+    return json.loads(path.read_text())
 
 
 def _study(s: Services) -> dict[str, Any]:
@@ -54,20 +53,9 @@ def _study(s: Services) -> dict[str, Any]:
 def _study_view(s: Services) -> dict[str, Any]:
     study = s.store.study() or {}
     view = {"participant": s.store.settings()["participant"], **study}
-    if (study.get("selection") or {}).get("ok"):
-        view["interface_requests"] = [interface_requests(study, v) for v in (0, 1)]
+    if (study.get("assignment") or {}).get("ok"):
+        view["interface_tasks"] = [interface_tasks(study, v) for v in (0, 1)]
     return view
-
-
-def _candidates(s: Services, study: dict[str, Any], requests: list[dict[str, Any]]) -> dict[str, list[str]]:
-    """Retrieval on each pre-filled request against the original memories, before any rule exists. Run once, at the
-    end of step 3, and reused for the judgments, the interfaces' logs and analysis."""
-    original, model = snapshot(study), s.model()
-    futures = {
-        r["request_id"]: s.pool.submit(relevant, s.llm, s.prompts, original, r["text"], model, MIN_CANDIDATES)
-        for r in requests
-    }
-    return {rid: [m["id"] for m in f.result()] for rid, f in futures.items()}
 
 
 @router.get("/study")
@@ -90,10 +78,9 @@ def start_study(body: StudyStartIn, s: ServicesDep) -> dict:
             "first_interface": first,
             "order": [first, next(i for i in INTERFACES if i != first)],
             "swap": swap,
-            "ai_hci_background": body.ai_hci_background,
             "step": 0,
             "phase": "tutorial",
-            "req_i": 0,
+            "task_i": 0,
             "created": _now(),
         }
     )
@@ -111,70 +98,37 @@ def end_study(s: ServicesDep) -> dict:
 
 @router.patch("/study")
 def patch_study(changes: dict[str, Any], s: ServicesDep) -> dict:
-    """Save the participant's progress (step, phase, req_i, consent, completed, ai_hci_background)."""
+    """Save the participant's progress (step, phase, task_i, consent, completed)."""
     study = _study(s)
     s.store.save_study({**study, **{k: v for k, v in changes.items() if k not in DERIVED}})
     return _study_view(s)
 
 
-@router.put("/study/facts")
-def save_facts(body: FactsIn, s: ServicesDep) -> dict:
-    """The step-2 facts, kept unchanged as the original memories both interfaces start from."""
+@router.get("/study/questionnaire")
+def get_questionnaire(s: ServicesDep) -> dict:
+    """The questions and options, without the memory each option creates."""
+    q = study_file(s, "questionnaire.json")
+    questions = [{**x, "options": [{k: o[k] for k in ("option_id", "text")} for o in x["options"]]}
+                 for x in q["questions"]]  # fmt: skip
+    return {"intro": q.get("intro", ""), "questions": questions}
+
+
+@router.put("/study/answers")
+def save_answers(body: AnswersIn, s: ServicesDep) -> dict:
+    """The questionnaire answers become the original memories; then 8 task sets are assigned. If fewer than 8 match,
+    the participant waits for the researcher."""
+    questionnaire = study_file(s, "questionnaire.json")
+    valid = {q["question_id"]: {o["option_id"] for o in q["options"]} for q in questionnaire["questions"]}
+    if set(body.answers) != set(valid) or any(body.answers[q] not in valid[q] for q in valid):
+        raise HTTPException(422, "Answer every question with one of its options")
     study = _study(s)
-    s.store.save_study({**study, "facts": body.facts, "original_memories": original_memories(body.facts)})
-    s.log("facts_saved", count=len(body.facts))
-    return _study_view(s)
-
-
-@router.put("/study/pairs")
-def save_pairs(body: PairsIn, s: ServicesDep) -> dict:
-    """The 8 request pairs, and the candidate memories of all 16 requests."""
-    pairs = [p.model_dump() for p in body.pairs]
-    study = _study(s)
-    requests = build_requests(pairs)
-    study["memory_snapshot"] = copy.deepcopy(study["original_memories"])  # before any edit, removal or rule
-    study.update(pairs=pairs, requests=requests, candidates=_candidates(s, study, requests), selection=None)
-    s.store.save_study(study)
-    s.log("requests_saved", pair_types=[p["type"] for p in pairs], candidates=study["candidates"])
-    return _study_view(s)
-
-
-@router.post("/study/pairs/add")
-def add_pair(body: PairIn, s: ServicesDep) -> dict:
-    """One more pair, asked for by the researcher when selection fails. Its two requests are judged next."""
-    study = _study(s)
-    pairs = [*study["pairs"], body.model_dump()]
-    requests = build_requests(pairs)
-    new = requests[-2:]
-    study.update(pairs=pairs, requests=requests, phase="judging")  # the failed selection stays for the panel
-    study["candidates"] = {**study["candidates"], **_candidates(s, study, new)}
-    s.store.save_study(study)
-    s.log("pair_added", pair_id=new[0]["pair_id"], pair_type=body.type,
-          candidates={r["request_id"]: study["candidates"][r["request_id"]] for r in new})  # fmt: skip
-    return _study_view(s)
-
-
-@router.post("/study/select")
-def select(s: ServicesDep) -> dict:
-    """Choose the 6 pairs after the before-task judgments. On failure the participant waits for the researcher."""
-    study = _study(s)
-    if any(item["memories"] for item in judgment_items(study, "before")):
-        raise HTTPException(409, "Some before-task judgments are missing")
-    study["selection"] = select_pairs(study)
-    selection = study["selection"]
-    study.setdefault("selection_runs", []).append(
-        {
-            "at": _now(),
-            "ok": selection["ok"],
-            "missing": selection["missing"],
-            "pairs": len(study["pairs"]),
-            "imbalance": selection["imbalance"],
-        }
-    )
-    if not selection["ok"]:
+    study.update(answers=body.answers, original_memories=original_memories(body.answers, questionnaire))
+    study["assignment"] = assign_sets(study, study_file(s, "task_sets.json"))
+    if not study["assignment"]["ok"]:
         study["phase"] = "waiting"
     s.store.save_study(study)
-    s.log("pairs_selected", **study["selection"])
+    s.log("answers_saved", answers=body.answers, assignment=study["assignment"]["halves"],
+          matched=study["assignment"]["matched"])  # fmt: skip
     return _study_view(s)
 
 
@@ -192,46 +146,40 @@ def start_phase(body: PhaseIn, s: ServicesDep) -> dict:
     else:
         s.store.update_settings(memory_set=iface, mode=mode)
         if body.fresh or not s.store.memories():
-            s.store.save_memories(copy.deepcopy(snapshot(study)))
+            s.store.save_memories(copy.deepcopy(study.get("original_memories", [])))
             s.turns.reset()
     s.log("phase_started", phase=body.phase, version=body.version + 1, fresh=body.fresh)
     return {**s.store.settings(), "models": MODELS}
 
 
-# ---------- Judgments and questionnaires ----------
-@router.get("/study/judgments/{phase}")
-def get_judgments(phase: str, s: ServicesDep) -> dict:
-    """The items for the judgment screen: every request before the task, the selected ones after."""
-    if phase not in ("before", "after"):
-        raise HTTPException(404, "No such phase")
+# ---------- Checks and end-of-interface answers ----------
+@router.post("/study/agreement")
+def add_agreement(body: AgreementIn, s: ServicesDep) -> dict:
     study = _study(s)
-    if phase == "after" and not (study.get("selection") or {}).get("ok"):
-        raise HTTPException(409, "No pairs selected yet")
-    done = sum(j["phase"] == phase for j in study.get("judgments", []))
-    return {"items": judgment_items(study, phase), "done": done}
-
-
-@router.post("/study/judgments")
-def add_judgment(body: JudgmentIn, s: ServicesDep) -> dict:
-    study = _study(s)
-    answer = body.model_dump()
-    key = (body.phase, body.request_id, body.memory_id)
-    study["judgments"] = [
-        j for j in study.get("judgments", []) if (j["phase"], j["request_id"], j["memory_id"]) != key
-    ] + [answer]
+    study.setdefault("agreements", {})[body.set_id] = {"conflict": body.conflict, "should_apply": body.should_apply}
     s.store.save_study(study)
-    s.log("judgment_given", **answer)
+    s.log("agreement_answered", **body.model_dump())
     return {"ok": True}
 
 
-@router.post("/study/questionnaire")
-def add_questionnaire(body: QuestionnaireIn, s: ServicesDep) -> dict:
+@router.post("/study/post-interface")
+def add_post_interface(body: PostInterfaceIn, s: ServicesDep) -> dict:
+    """Memory decisions, comfort, willingness and NASA-TLX for one interface."""
     study = _study(s)
     iface = interface_of(study, body.version)
     answer = body.model_dump(exclude={"version"})
-    study.setdefault("questionnaires", {})[iface] = answer
+    study.setdefault("post_interface", {})[iface] = answer
     s.store.save_study(study)
-    s.log("questionnaire_answered", questionnaire_interface=iface, **answer)
+    s.log("post_interface_answered", post_interface=iface, **answer)
+    return {"ok": True}
+
+
+@router.post("/study/preference")
+def add_preference(body: PreferenceIn, s: ServicesDep) -> dict:
+    study = _study(s)
+    study["preference"] = body.model_dump()
+    s.store.save_study(study)
+    s.log("preference_answered", **study["preference"])
     return {"ok": True}
 
 
@@ -247,7 +195,7 @@ def assignment(s: ServicesDep) -> dict:
     counts = dict.fromkeys(CELLS, 0)
     for code in s.store.participant_codes():
         study = s.store.read_json(s.store.data_dir / "participants" / code / "study.json")
-        if study.get("completed") and study.get("cell") in counts:
+        if study.get("completed") and study.get("cell") in counts and "answers" in study:
             counts[study["cell"]] += 1
     return {
         "counts": counts,
@@ -256,34 +204,60 @@ def assignment(s: ServicesDep) -> dict:
     }
 
 
+# ---------- Template pre-test ----------
+_pretest: dict[str, Any] = {"running": False, "done": 0, "total": 0, "error": ""}
+
+
+@router.post("/pretest")
+def start_pretest(s: ServicesDep) -> dict:
+    """Run every task template against its target memory and filler memories, in the background."""
+    if _pretest["running"]:
+        return _pretest
+    task_sets = study_file(s, "task_sets.json")
+    out = s.store.data_dir / "pretest_results.csv"
+
+    def progress(done: int, total: int) -> None:
+        _pretest.update(done=done, total=total)
+
+    def run() -> None:
+        try:
+            rows = pretest.run(s, task_sets, study_file(s, "questionnaire.json"), progress=progress)
+            out.write_text(pretest.to_csv(rows))
+        except Exception as e:  # shown in the panel
+            _pretest["error"] = str(e)[:300]
+        finally:
+            _pretest["running"] = False
+
+    _pretest.update(running=True, done=0, total=0, error="")
+    threading.Thread(target=run, daemon=True).start()
+    return _pretest
+
+
+@router.get("/pretest")
+def pretest_status(s: ServicesDep) -> dict:
+    return {**_pretest, "results": (s.store.data_dir / "pretest_results.csv").exists()}
+
+
+@router.get("/pretest/results.csv")
+def pretest_results(s: ServicesDep) -> Response:
+    path = s.store.data_dir / "pretest_results.csv"
+    if not path.exists():
+        raise HTTPException(404, "No pre-test results yet")
+    return Response(path.read_text(), media_type="text/csv",
+                    headers={"Content-Disposition": 'attachment; filename="pretest_results.csv"'})  # fmt: skip
+
+
 # ---------- Export ----------
-def _rule_matches(s: Services, folder: Path, study: dict[str, Any], log: list[dict]) -> dict[str, dict[str, bool]]:
-    """Rule id -> {request id: would the rule block its memory}, over every request where the rule's memory is a
-    candidate. Uses the rule matcher on the pre-filled texts; cached in the participant's folder, so exports agree."""
-    path = folder / "rule_matches.json"
-    cached = s.store.read_json(path, {})
-    texts = {r["request_id"]: r["text"] for r in study.get("requests", [])}
-    for rule in export.saved_rules(log):
-        if rule["rule_id"] in cached:
-            continue
-        ids = [rid for rid, mids in study.get("candidates", {}).items() if rule["memory_id"] in mids]
-        hits = match(s.llm, s.prompts, [rule["rule_text"]], [texts[i] for i in ids], s.model())
-        cached[rule["rule_id"]] = {rid: (k, 0) in hits for k, rid in enumerate(ids)}
-    if cached:
-        s.store.write_json(path, cached)
-    return cached
-
-
 def _export(s: Services, codes: list[str], name: str) -> Response:
     all_tables, logs, skipped = [], [], []
     for code in codes:
         folder = s.store.data_dir / "participants" / code
         study = s.store.read_json(folder / "study.json", {})
-        if "cell" not in study:  # a session saved by an earlier study design: its tables would not fit
+        if "answers" not in study:  # not started, or saved by an earlier study design
             skipped.append(code)
             continue
         log = s.store.read_log(folder)
-        all_tables.append(export.tables(code, study, log, _rule_matches(s, folder, study, log)))
+        all_tables.append(export.tables(code, study, log))
         logs.append((code, log))
     sample = export.effect_sample(logs, s.store.settings()["effect_sample_n"])
     return Response(

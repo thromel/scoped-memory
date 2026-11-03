@@ -11,7 +11,6 @@ from .prompts import Prompts
 from .store import Memory
 
 MAX_RELEVANT = 4  # products retrieve a few memories per request rather than inserting all of them
-MIN_CANDIDATES = 3  # study candidate sets: 3-4 memories, so every request has items to judge
 
 
 def new_memory(text: str) -> Memory:
@@ -37,11 +36,8 @@ def with_length_nudge(prompts: Prompts, text: str) -> str:
     return f"{text}\n\n{prompts.get('length_nudge')}"
 
 
-def relevant(
-    llm: ChatClient, prompts: Prompts, memories: list[Memory], text: str, model: str, at_least: int = 0
-) -> list[Memory]:
-    """The memories worth putting in the prompt for this request (the retrieval step memory products use). With
-    at_least, a ranking call tops up a short pick with the next most relevant memories."""
+def relevant(llm: ChatClient, prompts: Prompts, memories: list[Memory], text: str, model: str) -> list[Memory]:
+    """The memories worth putting in the prompt for this request (the retrieval step memory products use)."""
     if len(memories) <= 1:
         return memories
     facts = "\n".join(f"[{m['id']}] {m['text']}" for m in memories)
@@ -50,17 +46,7 @@ def relevant(
     )
     if out is None:  # the helper failed: fall back to all memories rather than none
         return memories
-    ids = list(dict.fromkeys(i for i in out.get("ids", []) if isinstance(i, str)))[:MAX_RELEVANT]
-    ids = [i for i in ids if any(m["id"] == i for m in memories)]
-    if len(ids) < min(at_least, len(memories)):
-        ranked = llm.complete_json(
-            prompts.get("json_system"), prompts.get("rank").format(request=text, facts=facts), model
-        )
-        for i in (ranked or {}).get("ids", []):
-            if len(ids) >= at_least:
-                break
-            if isinstance(i, str) and i not in ids and any(m["id"] == i for m in memories):
-                ids.append(i)
+    ids = [i for i in out.get("ids", []) if isinstance(i, str)][:MAX_RELEVANT]
     return [m for m in memories if m["id"] in ids]
 
 
@@ -94,8 +80,3 @@ def left_out_by_rules(
     rules = [(m["id"], r) for m in memories for r in m.get("rules", [])]
     hits = match(llm, prompts, [r["text"] for _, r in rules], [text], model)
     return {rules[j][0]: rules[j][1]["id"] for _, j in sorted(hits)}
-
-
-def same_memories(a: list[Memory], b: list[Memory]) -> bool:
-    """Same ids and texts in the same order (rules aside)."""
-    return [(m["id"], m["text"]) for m in a] == [(m["id"], m["text"]) for m in b]

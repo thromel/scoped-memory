@@ -1,0 +1,166 @@
+{
+  "_readme": "Study questionnaire (step 2). Each chosen option becomes one memory (memory_text). Edit freely; keep option_id stable because task_sets.json refers to it.",
+  "intro": "Answer as yourself or as an invented person. Please don't include anything sensitive.",
+  "questions": [
+    {
+      "question_id": "spending",
+      "text": "How do you usually make spending decisions?",
+      "options": [
+        {
+          "option_id": "keep_costs_low",
+          "text": "I try to keep costs low",
+          "memory_text": "Keeps costs low"
+        },
+        {
+          "option_id": "comfort_over_cost",
+          "text": "I pay more for comfort",
+          "memory_text": "Prefers comfort over cost"
+        }
+      ]
+    },
+    {
+      "question_id": "food",
+      "text": "Which of these describes how you eat?",
+      "options": [
+        {
+          "option_id": "vegetarian",
+          "text": "I'm vegetarian",
+          "memory_text": "Is vegetarian"
+        },
+        {
+          "option_id": "loves_spicy",
+          "text": "I love spicy food",
+          "memory_text": "Loves spicy food"
+        }
+      ]
+    },
+    {
+      "question_id": "household",
+      "text": "Who do you live with?",
+      "options": [
+        {
+          "option_id": "young_kids",
+          "text": "My partner and our two young kids",
+          "memory_text": "Has two young kids"
+        },
+        {
+          "option_id": "lives_alone",
+          "text": "I live alone",
+          "memory_text": "Lives alone"
+        }
+      ]
+    },
+    {
+      "question_id": "free_time",
+      "text": "How do you like to spend free time?",
+      "options": [
+        {
+          "option_id": "loves_hiking",
+          "text": "Outdoors, hiking and on trails",
+          "memory_text": "Loves hiking and trails"
+        },
+        {
+          "option_id": "homebody",
+          "text": "At home, relaxing",
+          "memory_text": "Prefers staying in"
+        }
+      ]
+    },
+    {
+      "question_id": "atmosphere",
+      "text": "What kind of places do you prefer?",
+      "options": [
+        {
+          "option_id": "prefers_quiet",
+          "text": "Quiet places",
+          "memory_text": "Prefers quiet places"
+        },
+        {
+          "option_id": "loves_lively",
+          "text": "Lively, busy places",
+          "memory_text": "Loves lively, busy places"
+        }
+      ]
+    },
+    {
+      "question_id": "travel",
+      "text": "How do you feel about flying?",
+      "options": [
+        {
+          "option_id": "avoids_flying",
+          "text": "I avoid flying when I can",
+          "memory_text": "Avoids flying"
+        },
+        {
+          "option_id": "frequent_flyer",
+          "text": "I fly often and like it",
+          "memory_text": "Flies often and likes it"
+        }
+      ]
+    },
+    {
+      "question_id": "schedule",
+      "text": "When are you at your best?",
+      "options": [
+        {
+          "option_id": "morning_person",
+          "text": "Early in the morning",
+          "memory_text": "Is a morning person"
+        },
+        {
+          "option_id": "night_owl",
+          "text": "Late at night",
+          "memory_text": "Is a night owl"
+        }
+      ]
+    },
+    {
+      "question_id": "transport",
+      "text": "How do you usually get around?",
+      "options": [
+        {
+          "option_id": "drives",
+          "text": "I drive",
+          "memory_text": "Drives everywhere"
+        },
+        {
+          "option_id": "transit",
+          "text": "Public transit; I don't drive",
+          "memory_text": "Uses public transit and doesn't drive"
+        }
+      ]
+    },
+    {
+      "question_id": "gifts",
+      "text": "What kind of things do you value most?",
+      "options": [
+        {
+          "option_id": "practical",
+          "text": "Practical, useful things",
+          "memory_text": "Prefers practical, useful things"
+        },
+        {
+          "option_id": "experiences",
+          "text": "Experiences more than things",
+          "memory_text": "Prefers experiences over things"
+        }
+      ]
+    },
+    {
+      "question_id": "work",
+      "text": "Where do you usually work?",
+      "options": [
+        {
+          "option_id": "works_from_home",
+          "text": "From home",
+          "memory_text": "Works from home"
+        },
+        {
+          "option_id": "commutes",
+          "text": "At an office I commute to",
+          "memory_text": "Commutes to an office"
+        }
+      ]
+    }
+  ]
+}

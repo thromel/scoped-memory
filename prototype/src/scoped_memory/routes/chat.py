@@ -1,4 +1,4 @@
-"""Answering requests, and what each memory changed."""
+"""Answering requests (study tasks included), and what each memory changed."""
 
 from __future__ import annotations
 
@@ -9,11 +9,11 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 
 from ..config import ANSWER_TEMPERATURE
-from ..memory import left_out_by_rules, relevant, same_memories, system_prompt, with_length_nudge
+from ..memory import left_out_by_rules, relevant, system_prompt, with_length_nudge
 from ..schemas import ChatIn, RegenerateIn
 from ..services import ServicesDep
 from ..store import Memory
-from ..study import snapshot
+from ..study import all_tasks
 from ..turns import compare_one, shown_effects
 
 router = APIRouter(prefix="/api", tags=["chat"])
@@ -22,13 +22,13 @@ router = APIRouter(prefix="/api", tags=["chat"])
 ANSWER_PROMPTS = ("system", "memory_header", "memory_guide", "length_nudge", "relevant", "match", "compare")
 
 
-def _candidates(study: dict, request_id: str | None) -> list[Memory] | None:
-    """The study request's candidate memories, computed from its text at the end of step 3 (retrieval over the memory
-    snapshot, before any rule, edit or removal). None outside study requests."""
-    ids = (study.get("candidates") or {}).get(request_id or "")
-    if ids is None:
-        return None
-    return [m for m in snapshot(study) if m["id"] in ids]
+def _retrieve(s, memories: list[Memory], text: str, model: str) -> list[Memory]:
+    """Retrieval that gives the same prompt the same memories: helper calls run at temperature 0, and the result is
+    cached for the same text and memories (the cache belongs to the interface: it is cleared with the turns)."""
+    key = (text, tuple((m["id"], m["text"]) for m in memories))
+    if key not in s.turns.retrievals:
+        s.turns.retrievals[key] = [m["id"] for m in relevant(s.llm, s.prompts, memories, text, model)]
+    return [m for m in memories if m["id"] in s.turns.retrievals[key]]
 
 
 @router.post("/chat")
@@ -37,29 +37,24 @@ def chat(body: ChatIn, s: ServicesDep) -> StreamingResponse:
     settings = s.store.settings()
     model = settings["model"]
     current = s.store.memories()
-    earlier = s.turns.of_request(body.request_id) if body.request_id else []
+    earlier = s.turns.of_task(body.task_id) if body.task_id else []
     study = s.store.study() or {}
-    prefilled = next((r["text"] for r in study.get("requests", []) if r["request_id"] == body.request_id), None)
+    task = all_tasks(study).get(body.task_id or "") if study.get("assignment") else None
+    prefilled = task["prompt"] if task else None
     if prefilled is not None and not any(t.answer is not None for t in earlier) and text != prefilled:
-        # Scored requests are sent exactly as written; extra context can only follow the first answer.
-        raise HTTPException(422, "A study request is sent exactly as written")
-    # After a page reload the chat is empty and the request is shown again; sending it again is not a correction.
+        # Task prompts are sent exactly as written; extra context can only follow the first answer.
+        raise HTTPException(422, "A study task is sent exactly as written")
+    # After a page reload the chat is empty and the prompt is shown again; sending it again is not a correction.
     repeat = prefilled is not None and text == prefilled and any(t.answer is not None for t in earlier)
-    context = "\n".join([*(t.text for t in earlier), text])  # a correction is read with the request it corrects
+    # A correction is read with the prompt it corrects; a resent prompt adds nothing, so retrieval stays the same.
+    context = "\n".join(dict.fromkeys([*(t.text for t in earlier), text]))
 
     # Rules exist only in "changed" mode; the other modes ignore saved rules, so baselines stay clean in any order.
     use_rules = settings["mode"] == "changed" and any(m.get("rules") for m in current)
     left_out = left_out_by_rules(s.llm, s.prompts, current, context, model) if use_rules else {}
-    candidates = _candidates(study, body.request_id)
-    original = snapshot(study)
-    if candidates is not None and same_memories(current, original):
-        # Nothing edited, removed or added: the prompt gets the candidates minus what rules leave out, so the two
-        # interfaces differ only in what the participant did, not in a second, random retrieval.
-        memories = [m for m in current if m["id"] in {c["id"] for c in candidates} and m["id"] not in left_out]
-    else:
-        memories = relevant(s.llm, s.prompts, [m for m in current if m["id"] not in left_out], context, model)
+    memories = _retrieve(s, [m for m in current if m["id"] not in left_out], context, model)
     user = with_length_nudge(s.prompts, text)
-    history = s.turns.history(body.request_id)  # each study request starts a new conversation
+    history = s.turns.history(body.task_id)  # each study task starts a new conversation
     system = system_prompt(s.prompts, memories)
 
     # Answers without each memory start now, in parallel with the main answer, so effects are ready soon after it.
@@ -83,12 +78,11 @@ def chat(body: ChatIn, s: ServicesDep) -> StreamingResponse:
         model=model,
         history=history,
         without=without,
-        request_id=body.request_id,
+        task_id=body.task_id,
         turn_index=len(earlier) + 1,
         prompt_versions=s.prompts.versions(*ANSWER_PROMPTS),
     )
-    by_id = {m["id"]: m for m in current}
-    candidate_ids = None if candidates is None else [c["id"] for c in candidates]
+    present = {m["id"] for m in current}
     s.log(
         "request_sent",
         request_no=turn.number,
@@ -97,17 +91,13 @@ def chat(body: ChatIn, s: ServicesDep) -> StreamingResponse:
         request_text=text,
         turn_index=turn.turn_index,
         repeat_of_request=repeat,
-        message_id=f"{body.request_id}-{turn.turn_index}" if body.request_id else None,
-        candidate_ids=candidate_ids,
-        excluded_by_rule={i: r for i, r in left_out.items() if candidate_ids is None or i in candidate_ids},
-        excluded_by_removal_or_edit=[
-            c["id"] for c in candidates or [] if c["id"] not in by_id or by_id[c["id"]]["text"] != c["text"]
-        ],
+        message_id=f"{body.task_id}-{turn.turn_index}" if body.task_id else None,
+        excluded_by_rule=left_out,
+        excluded_by_deletion=[m["id"] for m in study.get("original_memories", []) if m["id"] not in present],
         given_to_model=[{"id": m["id"], "text": m["text"]} for m in memories],
         system_prompt=system,
         history_messages=len(history),
         temperature=ANSWER_TEMPERATURE,
-        not_retrieved=[m["id"] for m in current if m not in memories and m["id"] not in left_out],
     )
 
     def generate() -> Iterator[str]:

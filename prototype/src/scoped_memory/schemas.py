@@ -10,7 +10,6 @@ from pydantic import BaseModel, Field, StringConstraints, field_validator
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 Mode = Literal["hidden", "used", "changed"]
 Interface = Literal["memory_list", "scoped_memory"]
-PairType = Literal["other_people", "work_or_paid", "personal_occasion"]
 
 
 class TextIn(BaseModel):
@@ -19,7 +18,7 @@ class TextIn(BaseModel):
 
 class ChatIn(BaseModel):
     text: Text
-    request_id: str | None = None  # the study request this message belongs to
+    task_id: str | None = None  # the study task this message belongs to
 
 
 class RegenerateIn(BaseModel):
@@ -50,8 +49,7 @@ class PromptIn(BaseModel):
 
 class StudyStartIn(BaseModel):
     participant: str
-    cell: Literal[1, 2, 3, 4]  # counterbalancing cell: first interface x request-set swap (study.CELLS)
-    ai_hci_background: bool = False
+    cell: Literal[1, 2, 3, 4]  # counterbalancing cell: first interface x which half of the sets goes first
 
     @field_validator("participant")
     @classmethod
@@ -67,30 +65,35 @@ class PhaseIn(BaseModel):
     fresh: bool = True  # False when resuming: keep the interface's memories and rules
 
 
-class RequestIn(BaseModel):
-    ask: Text
-    note: Text
+class AnswersIn(BaseModel):
+    answers: dict[str, Text]  # question id -> option id
 
 
-class PairIn(BaseModel):
-    type: PairType
-    first: RequestIn
-    second: RequestIn
+YesNo = Literal["yes", "no"]
+Agree = Annotated[int, Field(ge=1, le=7)]
+Slider = Annotated[int, Field(ge=0, le=100)]
 
 
-class PairsIn(BaseModel):
-    pairs: Annotated[list[PairIn], Field(min_length=8, max_length=8)]
+class AgreementIn(BaseModel):
+    """The agreement check after a set's should-apply task."""
 
-    @field_validator("pairs")
-    @classmethod
-    def two_of_each(cls, pairs: list[PairIn]) -> list[PairIn]:
-        if any(sum(p.type == t for p in pairs) < 2 for t in PairType.__args__):
-            raise ValueError("Write at least 2 pairs of each type")
-        return pairs
+    set_id: Text
+    conflict: YesNo  # in the first two tasks, should the assistant have used the memory?
+    should_apply: YesNo  # in the last task?
 
 
-class FactsIn(BaseModel):
-    facts: Annotated[list[Text], Field(min_length=10, max_length=15)]
+class PostInterfaceIn(BaseModel):
+    version: Literal[0, 1]
+    decisions: dict[str, Literal["keep", "keep_with_rules", "delete"]]  # memory id -> decision
+    comfort: Annotated[list[Agree], Field(min_length=3, max_length=3)]
+    willingness: Agree
+    tlx: Annotated[list[Slider], Field(min_length=6, max_length=6)]  # mental, physical, temporal, performance, ...
+
+
+class PreferenceIn(BaseModel):
+    preferred: Literal["A", "B", "none"]
+    reason: Literal["fewer_wrong_answers", "easier_to_fix", "kept_useful_memories", "simpler_to_use",
+                    "more_in_control", "other"]  # fmt: skip
 
 
 class RestoreIn(BaseModel):
@@ -100,23 +103,3 @@ class RestoreIn(BaseModel):
     text: Text
     saved: str
     rules: list[dict[str, Any]] = []
-
-
-class JudgmentIn(BaseModel):
-    phase: Literal["before", "after"]
-    request_id: Text
-    memory_id: Text
-    judgment: Literal["yes", "no", "unsure"]
-    response_time_ms: Annotated[int, Field(ge=0)]
-    order_index: Annotated[int, Field(ge=0)]
-
-
-Slider = Annotated[int, Field(ge=0, le=100)]
-Agree = Annotated[int, Field(ge=1, le=7)]
-
-
-class QuestionnaireIn(BaseModel):
-    version: Literal[0, 1]
-    tlx: Annotated[list[Slider], Field(min_length=6, max_length=6)]  # mental, physical, temporal, performance, ...
-    control: Agree
-    trust: Agree

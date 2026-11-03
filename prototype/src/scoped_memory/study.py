@@ -1,5 +1,5 @@
-"""Study plan: the participant's original memories, their request pairs, the judgment items, which 6 pairs are used
-and which interface gets which. Pure functions over the saved study state."""
+"""Study plan: memories from the questionnaire, which task sets each interface gets, and the task order inside an
+interface. Pure functions over the saved study state."""
 
 from __future__ import annotations
 
@@ -10,11 +10,13 @@ from typing import Any
 from .config import INTERFACES
 from .store import Memory
 
-PAIR_TYPES = ("other_people", "work_or_paid", "personal_occasion")
-POSITIONS = ("first", "second")
-BASE_PAIRS = 8  # pairs every participant writes in step 3; more are added only when selection fails
+SETS_PER_INTERFACE = 4
+# Task order inside an interface (role, set number 1-4): a later task never directly follows its own conflict task.
+ORDER = [("conflict", 1), ("conflict", 2), ("later", 1), ("conflict", 3), ("later", 2), ("should_apply", 1),
+         ("conflict", 4), ("later", 3), ("should_apply", 2), ("later", 4), ("should_apply", 3),
+         ("should_apply", 4)]  # fmt: skip
 
-# Counterbalancing cells: first interface x request-set swap.
+# Counterbalancing cells: first interface x which half of the sets goes first.
 CELLS = {
     1: ("memory_list", False),
     2: ("memory_list", True),
@@ -23,159 +25,41 @@ CELLS = {
 }
 
 Study = dict[str, Any]
-Request = dict[str, Any]
 
 
-def original_memories(facts: list[str]) -> list[Memory]:
-    """The step-2 facts with stable ids (m01, m02, ...), shared by both interfaces, judgments and analysis."""
+def original_memories(answers: dict[str, str], questionnaire: dict[str, Any]) -> list[Memory]:
+    """One memory per answer, in question order, with stable ids (m01, ...) and the option it came from."""
     today = date.today().isoformat()
-    return [{"id": f"m{i:02d}", "text": t, "saved": today, "rules": []} for i, t in enumerate(facts, 1)]
+    out = []
+    for q in questionnaire["questions"]:
+        option = next((o for o in q["options"] if o["option_id"] == answers.get(q["question_id"])), None)
+        if option:
+            n = len(out) + 1
+            out.append({"id": f"m{n:02d}", "option_id": option["option_id"], "text": option["memory_text"],
+                        "saved": today, "rules": []})  # fmt: skip
+    return out
 
 
-def snapshot(study: Study) -> list[Memory]:
-    """The original memories as they were when the candidates were computed (step 3). All scoring reads these, never
-    an interface's edited store."""
-    return study.get("memory_snapshot") or study.get("original_memories", [])
-
-
-def build_requests(pairs: list[dict[str, Any]]) -> list[Request]:
-    """One record per request, in entry order."""
-    return [
-        {
-            "request_id": f"p{i}-{position}",
-            "pair_id": f"p{i}",
-            "pair_type": pair["type"],
-            "position": position,
-            "text": pair[position]["ask"],
-            "private_note": pair[position]["note"],
-        }
-        for i, pair in enumerate(pairs, 1)
-        for position in POSITIONS
-    ]
-
-
-def judgments_of(study: Study, phase: str) -> dict[tuple[str, str], str]:
-    """(request id, memory id) -> yes | no | unsure, for one phase."""
-    return {(j["request_id"], j["memory_id"]): j["judgment"] for j in study.get("judgments", []) if j["phase"] == phase}
-
-
-def judgment_items(study: Study, phase: str) -> list[dict[str, Any]]:
-    """The (request, candidate memory) items still to judge in this phase: all requests before the task, the 12
-    selected ones after. Requests and memories in a random order, seeded per participant and phase, so a resumed
-    screen keeps it and the two phases differ."""
-    rng = random.Random(f"{study['created']}-{phase}")
-    texts = {m["id"]: m["text"] for m in snapshot(study)}
-    done = judgments_of(study, phase)
-    selected = set(selected_pairs(study))
-    items = []
-    for r in study.get("requests", []):
-        if phase == "after" and r["pair_id"] not in selected:
-            continue
-        ids = [i for i in study.get("candidates", {}).get(r["request_id"], []) if i in texts]
-        rng.shuffle(ids)
-        left = [{"id": i, "text": texts[i]} for i in ids if (r["request_id"], i) not in done]
-        items.append({"request_id": r["request_id"], "text": r["text"], "private_note": r["private_note"],
-                      "memories": left, "total": len(ids)})  # fmt: skip
-    rng.shuffle(items)
-    return [i for i in items if i["total"]]
-
-
-def select_pairs(study: Study) -> dict[str, Any]:
-    """Choose 6 eligible pairs, 3 per request set, one of each type per set where possible.
-
-    A pair is eligible if its second request has at least one candidate judged No and one judged Yes before the task.
-    Within a type, the pair with more No items on its second request wins; ties go to entry order. Of the two chosen,
-    the one entered first goes to set 1. A type short of eligible pairs fails selection until the researcher has asked
-    for one extra pair of that type; after that, eligible pairs of other types fill its place and the imbalance is
-    recorded. Each pair carries its second request, candidates and judgments, for the researcher panel."""
-    before = judgments_of(study, "before")
-    candidates = study.get("candidates", {})
-    texts = {m["id"]: m["text"] for m in snapshot(study)}
-    requests = {r["request_id"]: r for r in study.get("requests", [])}
-    pairs: dict[str, dict[str, Any]] = {}
-    for order, pair_id in enumerate(dict.fromkeys(r["pair_id"] for r in requests.values())):
-        second = f"{pair_id}-second"
-        ids = candidates.get(second, [])
-        votes = [before.get((second, m)) for m in ids]
-        no, yes = votes.count("no"), votes.count("yes")
-        reasons = [f"no candidate judged {v}" for v, n in (("No", no), ("Yes", yes)) if not n]
-        pairs[pair_id] = {
-            "pair_id": pair_id,
-            "pair_type": requests[second]["pair_type"],
-            "order": order,
-            "no_items": no,
-            "eligible": no > 0 and yes > 0,
-            "set": None,
-            "substitute_for": "",
-            "reason_not_selected": "the second request has no candidate memories" if not ids else " and ".join(reasons),
-            "second_request": requests[second]["text"],
-            "second_candidates": [
-                {"id": m, "text": texts.get(m, ""), "judgment": before.get((second, m))} for m in ids
-            ],
-        }
-
-    def rank(items):
-        return sorted(items, key=lambda p: (-p["no_items"], p["order"]))
-
-    extra = [p["type"] for p in study.get("pairs", [])[BASE_PAIRS:]]  # pairs the researcher asked for
-    sets: dict[int, list[dict[str, Any]]] = {1: [], 2: []}
-    short = []
-    for kind in PAIR_TYPES:
-        ranked = rank(p for p in pairs.values() if p["pair_type"] == kind and p["eligible"])
-        if len(ranked) < 2:
-            short.append(kind)
-        for number, p in enumerate(sorted(ranked[:2], key=lambda p: p["order"]), 1):
-            p["set"] = number
-            sets[number].append(p)
-        for p in ranked[2:]:
-            p["reason_not_selected"] = "eligible, but two pairs of this type had more No items or came first"
-    if any(kind not in extra for kind in short):  # ask for one more pair of that type first
-        for p in pairs.values():
-            p["set"] = None
-            if p["eligible"] and not p["reason_not_selected"]:
-                p["reason_not_selected"] = "selection failed"
-        return {"ok": False, "missing": short, "need_any_type": False, "imbalance": [], "pairs": list(pairs.values())}
-
-    # Fallback: fill each set's missing type with the best remaining eligible pair of another type.
-    spare = rank(p for p in pairs.values() if p["eligible"] and p["set"] is None)
-    imbalance = []
-    for number in (1, 2):
-        for kind in [k for k in PAIR_TYPES if k not in {p["pair_type"] for p in sets[number]}]:
-            if not spare:
-                break
-            p = spare.pop(0)
-            p.update(set=number, substitute_for=kind, reason_not_selected="")
-            sets[number].append(p)
-            imbalance.append({"set": number, "missing_type": kind, "substitute_pair_id": p["pair_id"],
-                              "substitute_type": p["pair_type"]})  # fmt: skip
-    ok = all(len(v) == 3 for v in sets.values())
-    for p in pairs.values():
-        if not ok:
-            p.update(set=None, substitute_for="")
-        if p["eligible"] and p["set"] is None and not p["reason_not_selected"]:
-            p["reason_not_selected"] = "selection failed"
-    return {"ok": ok, "missing": [] if ok else short, "need_any_type": not ok, "imbalance": imbalance if ok else [],
-            "pairs": list(pairs.values())}  # fmt: skip
-
-
-def selected_pairs(study: Study) -> dict[str, int]:
-    """Selected pair id -> request set (1 or 2), once selection has succeeded."""
-    selection = study.get("selection") or {}
-    if not selection.get("ok"):
-        return {}
-    return {p["pair_id"]: p["set"] for p in selection["pairs"] if p["set"]}
-
-
-def set_for(study: Study, version: int) -> int:
-    """The request set the interface at this position uses: Assistant A gets set 1 unless sets are swapped."""
-    return 1 + (version ^ int(bool(study.get("swap"))))
-
-
-def interface_requests(study: Study, version: int) -> list[Request]:
-    """The six requests for one interface: the first requests of its 3 pairs, then the second ones, in pair order."""
-    sets = selected_pairs(study)
-    mine = [r for r in study.get("requests", []) if sets.get(r["pair_id"]) == set_for(study, version)]
-    return [r for position in POSITIONS for r in mine if r["position"] == position]
+def assign_sets(study: Study, task_sets: dict[str, Any]) -> dict[str, Any]:
+    """Pick 8 task sets whose target memory the participant has, as many topics as possible, and split them into two
+    halves of 4 that alternate by topic. Fewer than 8 matches fails, for the researcher to handle."""
+    chosen = {m["option_id"] for m in study.get("original_memories", [])}
+    matched = [s for s in task_sets["sets"] if s["target_option_id"] in chosen]
+    need = 2 * SETS_PER_INTERFACE
+    if len(matched) < need:
+        return {"ok": False, "matched": [s["set_id"] for s in matched], "halves": [[], []], "sets": {}}
+    rng = random.Random(study["created"])
+    pool = rng.sample(matched, len(matched))
+    picked: list[dict[str, Any]] = []
+    for s in pool:  # one set per topic first, then fill
+        if s["topic"] not in {p["topic"] for p in picked} and len(picked) < need:
+            picked.append(s)
+    picked += [s for s in pool if s not in picked][: need - len(picked)]
+    topics = list(dict.fromkeys(s["topic"] for s in task_sets["sets"]))
+    picked.sort(key=lambda s: (topics.index(s["topic"]), s["set_id"]))
+    halves = [[s["set_id"] for s in picked[0::2]], [s["set_id"] for s in picked[1::2]]]
+    return {"ok": True, "matched": [s["set_id"] for s in matched], "halves": halves,
+            "sets": {s["set_id"]: s for s in picked}}  # fmt: skip
 
 
 def interface_of(study: Study, version: int) -> str:
@@ -183,15 +67,42 @@ def interface_of(study: Study, version: int) -> str:
     return first if version == 0 else next(i for i in INTERFACES if i != first)
 
 
-def completed_requests(study: Study, interface: str) -> list[Request]:
-    """The requests already finished (Next request pressed) in this interface. Rule previews may show only these, so a
-    preview never shows a request before the participant gets to it."""
-    version = study.get("step", 0) - 4  # steps 5 and 6 (0-based 4 and 5) are the two interfaces
-    if version not in (0, 1) or study.get("order", [])[version : version + 1] != [interface]:
+def half_for(study: Study, version: int) -> int:
+    """Which half of the sets the interface at this position uses: Assistant A gets the first half unless swapped."""
+    return version ^ int(bool(study.get("swap")))
+
+
+def interface_tasks(study: Study, version: int) -> list[dict[str, Any]]:
+    """The 12 tasks of one interface, in the fixed order, each with its target memory."""
+    assignment = study.get("assignment") or {}
+    if not assignment.get("ok"):
         return []
-    return interface_requests(study, version)[: study.get("req_i", 0)]
+    set_ids = assignment["halves"][half_for(study, version)]
+    by_option = {m["option_id"]: m for m in study.get("original_memories", [])}
+    tasks = []
+    for order, (role, number) in enumerate(ORDER):
+        s = assignment["sets"][set_ids[number - 1]]
+        task = next(t for t in s["tasks"] if t["task_role"] == role)
+        target = by_option[s["target_option_id"]]
+        tasks.append({
+            "task_id": f"{s['set_id']}:{role}", "set_id": s["set_id"], "topic": s["topic"], "order_index": order,
+            "task_role": role, "prompt": task["prompt"], "situation": task["situation"],
+            "expected_use": task["expected_use"], "target_memory_id": target["id"],
+            "target_memory_text": target["text"],
+            "last_of_set": role == "should_apply",
+        })  # fmt: skip
+    return tasks
 
 
-def interface_of_request(study: Study) -> dict[str, str]:
-    """Request id -> the interface it is used in (selected pairs only)."""
-    return {r["request_id"]: interface_of(study, v) for v in (0, 1) for r in interface_requests(study, v)}
+def all_tasks(study: Study) -> dict[str, dict[str, Any]]:
+    """Task id -> the task, with the interface it belongs to."""
+    return {t["task_id"]: {**t, "interface": interface_of(study, v)} for v in (0, 1) for t in interface_tasks(study, v)}
+
+
+def completed_tasks(study: Study, interface: str) -> list[dict[str, Any]]:
+    """The tasks already finished in this interface. Rule previews may show only these, so a preview never shows a
+    task before the participant gets to it."""
+    version = {2: 0, 4: 1}.get(study.get("step", 0))  # steps 3 and 5 (0-based 2 and 4) are the interfaces
+    if version is None or study.get("order", [])[version : version + 1] != [interface]:
+        return []
+    return interface_tasks(study, version)[: study.get("task_i", 0)]

@@ -43,7 +43,7 @@ class Services:
                 "memory_set": s["memory_set"],
                 "interface": s["memory_set"] if s["memory_set"] in INTERFACES else None,
                 "request_no": number,
-                "request_id": turn.request_id if turn else None,
+                "task_id": turn.task_id if turn else None,
                 "event": event,
                 **fields,
             }

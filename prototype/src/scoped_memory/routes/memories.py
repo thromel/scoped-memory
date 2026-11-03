@@ -11,7 +11,7 @@ from ..memory import find_memory, match, new_memory
 from ..schemas import RestoreIn, RuleCheckIn, RuleFixIn, TextIn
 from ..services import Services, ServicesDep
 from ..store import Memory
-from ..study import completed_requests
+from ..study import completed_tasks
 
 router = APIRouter(prefix="/api/memories", tags=["memories"])
 
@@ -134,9 +134,9 @@ def preview_rule(memory_id: str, body: RuleCheckIn, s: ServicesDep) -> dict:
     _find(s.store.memories(), memory_id)
     study, memory_set = s.store.study(), s.store.settings()["memory_set"]
     if study and memory_set in INTERFACES:
-        # Only requests already completed in this interface: never one the participant has not reached yet.
-        done = completed_requests(study, memory_set)
-        own, shown_ids = [r["text"] for r in done], [r["request_id"] for r in done]
+        # Only tasks already completed in this interface: never one the participant has not reached yet.
+        done = completed_tasks(study, memory_set)
+        own, shown_ids = list(dict.fromkeys(t["prompt"] for t in done)), [t["task_id"] for t in done]
     else:
         own, shown_ids = s.turns.texts(), []
     examples = [q for q in EXAMPLE_REQUESTS if q not in own][:6]
@@ -150,7 +150,7 @@ def preview_rule(memory_id: str, body: RuleCheckIn, s: ServicesDep) -> dict:
         rule_text=body.text,
         stop=[x["text"] for x in items if x["stop"]],
         keep=[x["text"] for x in items if not x["stop"]],
-        shown_request_ids=shown_ids,
+        shown_task_ids=shown_ids,
     )
     return {"items": items}
 

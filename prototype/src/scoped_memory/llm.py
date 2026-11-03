@@ -50,7 +50,7 @@ class ChatClient:
     def complete_json(self, system: str, user: str, model: str) -> dict[str, Any] | None:
         """A JSON-only helper call, retried once if the reply does not parse."""
         for _ in range(2):
-            out = parse_json_object(self.complete(system, user, model, temperature=0.2))
+            out = parse_json_object(self.complete(system, user, model, temperature=0))  # deterministic helpers
             if out is not None:
                 return out
         return None
@@ -126,8 +126,6 @@ class MockClient(ChatClient):
             return {"rules": ["Plans for just you and Sam", "Evenings without the kids", "Dinners with friends"]}
         if user.startswith("REWRITE"):
             return {"rule": "Plans without the kids"}
-        if user.startswith("RANK"):
-            return {"ids": re.findall(r"^\[(\w+)\]", user, re.M)}
         if user.startswith("RELEVANT"):
             return {"ids": re.findall(r"^\[(\w+)\]", user, re.M)[: self.max_relevant]}
         if user.startswith("MATCH"):
