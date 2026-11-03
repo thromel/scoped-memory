@@ -182,32 +182,13 @@ dialog input[type="text"] { min-height: 40px; border: 1px solid var(--line); bor
                                                background: var(--bg); min-height: 44px; }
 #screen ::placeholder, #input::placeholder { color: var(--muted); opacity: .8; }
 #screen .pair { border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
-#screen .pair.example { background: var(--sidebar); color: var(--muted); }
 #screen .note { background: var(--sidebar); border-radius: 10px; padding: 10px 14px; font-size: 15px; }
 #screen ul.bullets { margin: 0; padding-left: 22px; }
-#screen .facts { display: flex; flex-direction: column; gap: 6px; }
-#screen .ticks { display: flex; flex-direction: column; gap: 2px; }
-#screen .ticks label { display: flex; gap: 10px; align-items: center; min-height: 40px; cursor: pointer; }
 #screen fieldset.ticks { border: none; padding: 0; margin: 0; }
 #screen fieldset.ticks legend { font-weight: 600; margin-bottom: 6px; }
-#screen .type { display: flex; flex-direction: column; gap: 2px; background: var(--accent-soft); border-radius: 10px;
-               padding: 8px 12px; }
-#screen .type strong { color: var(--text); }
-#screen .type span { font-size: 14px; color: var(--muted); }
-#screen fieldset.types { border: none; padding: 0; margin: 0; display: grid; gap: 6px; }
-#screen fieldset.types legend { font-weight: 600; margin-bottom: 6px; }
-#screen fieldset.types label { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--line);
-                                border-radius: 10px; padding: 8px 12px; cursor: pointer; }
-#screen fieldset.types label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
-#screen fieldset.types input { margin-top: 5px; accent-color: var(--accent); }
-#screen fieldset.types span { display: flex; flex-direction: column; }
-#screen fieldset.types small { color: var(--muted); font-size: 14px; }
-#screen .half { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--line); padding-top: 10px; }
+#screen fieldset.ticks label { display: flex; gap: 10px; align-items: center; min-height: 40px; cursor: pointer; }
 #screen select { min-height: 40px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); padding: 0 10px; }
 #screen .consent-text { white-space: pre-wrap; }
-#screen .judge { border-color: var(--accent); }
-#screen .judge p { font-weight: 600; margin: 4px 0 0; }
-#screen .judge button { min-width: 96px; min-height: 44px; }
 .tlx { display: flex; flex-direction: column; gap: 4px; }
 .tlx .track { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
 .tlx .track span { width: 64px; flex: none; }
@@ -234,6 +215,10 @@ dialog input[type="text"] { min-height: 40px; border: 1px solid var(--line); bor
 #toast { position: fixed; bottom: 110px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg);
          padding: 8px 8px 8px 16px; border-radius: 12px; display: flex; gap: 12px; align-items: center; max-width: 90vw; z-index: 5; }
 #toast button { border-color: transparent; color: var(--bg); text-decoration: underline; background: none; }
-.warn.selection ul { margin: 4px 0 8px; padding-left: 20px; }
-.warn.selection ul.pairs { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.warn.selection ul.pairs > li { display: flex; flex-direction: column; gap: 2px; border-top: 1px solid var(--line); padding-top: 8px; }
+#studybar .situation { flex-basis: 100%; display: flex; flex-direction: column; gap: 2px; background: var(--accent-soft);
+                       border-radius: 10px; padding: 8px 12px; }
+#studybar .situation span { font-size: 15px; }
+.rating.agreement { display: flex; flex-direction: column; gap: 10px; }
+.rating fieldset.ticks { border: none; padding: 0; margin: 0; }
+.rating fieldset.ticks legend { font-weight: 600; margin-bottom: 4px; }
+.rating fieldset.ticks label { display: flex; gap: 8px; align-items: center; min-height: 36px; }

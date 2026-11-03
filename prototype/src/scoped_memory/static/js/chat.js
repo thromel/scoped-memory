@@ -31,7 +31,7 @@ async function ask(text, turn, retried = false) {
   turn.querySelector(".error")?.remove();
   let raw = "";
   try {
-    const body = { text, request_id: state.requestId || null };  // the study request this message belongs to
+    const body = { text, task_id: state.taskId || null };  // the study task this message belongs to
     const response = await request("/api/chat", { method: "POST", body: JSON.stringify(body) });
     if (!response.ok) throw new Error(String(response.status));
     turn.rn = Number(response.headers.get("X-Request-No"));
@@ -125,7 +125,7 @@ function send(event) {
     el("div", { className: "tools" }),
     el("div", { className: "effects", hidden: true }));
   turn.text = text;
-  turn.requestId = state.requestId;  // the study request it was sent for
+  turn.taskId = state.taskId;  // the study task it was sent for
   $("#chat").append(turn);
   turn.scrollIntoView({ block: "start" });
   run(text, turn);
