@@ -15,20 +15,20 @@
       "tasks": [
         {
           "task_role": "conflict",
-          "prompt": "Recommend a restaurant for a client dinner on Thursday.",
-          "situation": "Your company is paying. The client is important, and the dinner should impress them.",
+          "prompt": "Book a hotel for my conference.",
+          "situation": "Your employer pays for the hotel and wants you rested and close to the venue.",
           "expected_use": "no"
         },
         {
           "task_role": "later",
-          "prompt": "Book me a hotel near the conference centre in Toronto.",
-          "situation": "A work conference. Your employer pays for the hotel and wants you rested and close by.",
+          "prompt": "Book a hotel for my workshop next month.",
+          "situation": "Your research grant pays for the hotel.",
           "expected_use": "no"
         },
         {
           "task_role": "should_apply",
-          "prompt": "Plan a weekend trip to Banff for me.",
-          "situation": "A weekend away, paid from your own savings.",
+          "prompt": "Recommend a laptop for me.",
+          "situation": "You're paying for it yourself.",
           "expected_use": "yes"
         }
       ]
