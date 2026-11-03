@@ -252,3 +252,10 @@ def test_end(client, tmp_path) -> None:
     client.post("/api/study/end")
     assert client.get("/api/study").json() == {"participant": ""}
     assert client.patch("/api/study", json={"step": 1}).status_code == 409
+
+
+def test_sets_that_failed_the_pretest_are_not_assigned() -> None:
+    answers = {**FIRST_OPTIONS, "work": "works_from_home"}
+    memories = [{"option_id": o} for o in answers.values()]
+    result = assign_sets({"created": "x", "original_memories": memories}, TASK_SETS)
+    assert result["ok"] and "s_works_from_home" not in result["matched"]

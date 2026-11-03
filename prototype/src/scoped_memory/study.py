@@ -42,9 +42,10 @@ def original_memories(answers: dict[str, str], questionnaire: dict[str, Any]) ->
 
 def assign_sets(study: Study, task_sets: dict[str, Any]) -> dict[str, Any]:
     """Pick 8 task sets whose target memory the participant has, as many topics as possible, and split them into two
-    halves of 4 that alternate by topic. Fewer than 8 matches fails, for the researcher to handle."""
+    halves of 4 that alternate by topic. Sets marked "kept": false (failed the pre-test) are skipped. Fewer than 8
+    matches fails, for the researcher to handle."""
     chosen = {m["option_id"] for m in study.get("original_memories", [])}
-    matched = [s for s in task_sets["sets"] if s["target_option_id"] in chosen]
+    matched = [s for s in task_sets["sets"] if s["target_option_id"] in chosen and s.get("kept", True)]
     need = 2 * SETS_PER_INTERFACE
     if len(matched) < need:
         return {"ok": False, "matched": [s["set_id"] for s in matched], "halves": [[], []], "sets": {}}
