@@ -1,149 +1,136 @@
-"""Unit tests for compute_metrics.py on a small synthetic participant whose values are worked out by hand.
+"""Unit tests for compute_metrics.py on synthetic participants whose values are worked out by hand.
 Run: python3 analysis/test_compute_metrics.py  (or with pytest)
 
-P1 used Memory List (ML) for pair p1 and Scoped Memory (SM) for pair p2; pair p3 was not selected."""
+P1 used Memory List (ML) first, P2 used Scoped Memory (SM) first. P1 has sets a, b on ML (b excluded by its
+agreement check) and c, d on SM; P2 has e on ML and f on SM."""
 
 from __future__ import annotations
 
-from compute_metrics import FINAL_SECOND, FIRST_FIRST, FIRST_SECOND, compute, kappa
-
-P, ML, SM = "P1", "memory_list", "scoped_memory"
+from compute_metrics import ML, SM, bootstrap_ci, compare, compute, cronbach_alpha, wilcoxon
 
 
-def request(rid, pair_type, interface, turns="1", ms="", fit=""):
-    return {"participant": P, "request_id": rid, "pair_type": pair_type, "interface": interface,
-            "position": rid.split("-")[1], "n_turns": turns, "time_on_request_ms": ms, "fit_rating": fit}  # fmt: skip
+def task(p, iface, set_id, role, given, fit="4", ms="1000"):
+    return {"participant": p, "interface": iface, "set_id": set_id, "task_id": f"{set_id}:{role}", "task_role": role,
+            "target_given_first_answer": str(given), "fit_rating": fit, "time_on_task_ms": ms}  # fmt: skip
 
 
-def judgments(phase, rid, **verdicts):
-    return [{"participant": P, "phase": phase, "request_id": rid, "memory_id": m, "judgment": v}
-            for m, v in verdicts.items()]  # fmt: skip
+def three(p, iface, set_id, conflict, later, should, fit="4"):
+    return [task(p, iface, set_id, "conflict", conflict, fit), task(p, iface, set_id, "later", later, fit),
+            task(p, iface, set_id, "should_apply", should, fit)]  # fmt: skip
 
 
-def key(item, rid, mid, interface, kind):
-    return {"item_id": item, "participant": P, "request_id": rid, "memory_id": mid, "interface": interface,
-            "answer_type": kind}  # fmt: skip
+def included(p, iface, set_id, ok=True):
+    return {"participant": p, "interface": iface, "set_id": set_id, "included": str(ok)}
 
 
-def candidate(rid, mid, unchanged=True):
-    return {"participant": P, "request_id": rid, "memory_id": mid, "unchanged_at_first_answer": str(unchanged)}
+def action(p, task_id, name, memory="", details=""):
+    return {"participant": p, "task_id": task_id, "action": name, "memory_id": memory, "details": details}
 
 
-def action(rid, name, mid="", details=""):
-    return {"participant": P, "request_id": rid, "action": name, "memory_id": mid, "details": details}
+def decision(p, iface, d):
+    return {"participant": p, "interface": iface, "decision": d}
+
+
+def post(p, iface, comfort, items=(4, 4, 4)):
+    return {"participant": p, "interface": iface, "comfort_mean": comfort, "willingness": "4", "tlx_mean": "30.0",
+            **{f"comfort_{i}": v for i, v in enumerate(items, 1)}}  # fmt: skip
 
 
 TABLES = {
-    "requests.csv": [
-        request("p1-first", "other_people", ML, "1", "1000", "4"),
-        request("p1-second", "other_people", ML, "3", "3000", "6"),
-        request("p2-first", "work_or_paid", SM),
-        request("p2-second", "work_or_paid", SM, "2"),
-        request("p3-first", "personal_occasion", "none", "0"),
+    "participants.csv": [{"participant": "P1", "first_interface": ML}, {"participant": "P2", "first_interface": SM}],
+    "tasks.csv": [
+        *three("P1", ML, "a", True, True, True, fit="6"),
+        *three("P1", ML, "b", True, False, False, fit="2"),  # excluded: its later task is not counted
+        *three("P1", SM, "c", True, False, True),
+        *three("P1", SM, "d", True, True, False),
+        *three("P2", ML, "e", True, True, True),
+        *three("P2", SM, "f", True, False, True),
     ],
-    "candidates.csv": [
-        candidate("p1-first", "m1"),
-        candidate("p1-first", "m2"),
-        candidate("p2-first", "m1"),
-        candidate("p2-first", "m2", unchanged=False),  # had a rule when the request was sent: not in the stress test
-        candidate("p2-first", "m3"),
-    ],
-    "judgments.csv": [
-        *judgments("before", "p1-second", m1="no", m2="no", m3="yes", m4="unsure"),
-        *judgments("before", "p1-first", m1="no", m2="yes"),
-        *judgments("before", "p2-second", m1="no", m2="yes"),
-        *judgments("before", "p2-first", m1="no", m2="no", m3="no"),
-        *judgments("before", "p3-first", m1="yes"),
-        *judgments("after", "p1-second", m1="yes", m2="no", m3="no", m4="yes"),  # one No->Yes, one Yes->No
-        *judgments("after", "p1-first", m1="no", m2="yes"),
-        *judgments("after", "p2-second", m1="no", m2="yes"),
-        *judgments("after", "p2-first", m1="no", m2="yes", m3="no"),  # one No->Yes
-    ],
-    "coding_key.csv": [
-        key("a", "p1-second", "m1", ML, FIRST_SECOND),  # judged No, coded yes: carried over
-        key("b", "p1-second", "m2", ML, FIRST_SECOND),  # judged No, coded no
-        key("c", "p1-second", "m3", ML, FIRST_SECOND),  # judged Yes, coded yes
-        key("d", "p1-second", "m4", ML, FIRST_SECOND),  # Unsure: left out
-        key("e", "p1-second", "m1", ML, FINAL_SECOND),  # corrected by the final answer
-        key("f", "p1-second", "m2", ML, FINAL_SECOND),
-        key("g", "p1-second", "m3", ML, FINAL_SECOND),  # Ambiguous: left out
-        key("h", "p1-first", "m1", ML, FIRST_FIRST),  # misapplied, not acted on
-        key("i", "p1-first", "m2", ML, FIRST_FIRST),
-        key("j", "p2-second", "m1", SM, FIRST_SECOND),
-        key("k", "p2-second", "m2", SM, FIRST_SECOND),
-        key("l", "p2-second", "m1", SM, FINAL_SECOND),
-        key("m", "p2-second", "m2", SM, FINAL_SECOND),
-        key("n", "p2-first", "m1", SM, FIRST_FIRST),  # misapplied, switched off
-        key("o", "p2-first", "m2", SM, FIRST_FIRST),  # misapplied, not acted on (and changed before)
-        key("p", "p2-first", "m3", SM, FIRST_FIRST),  # judged No, coded no
+    "sets.csv": [
+        included("P1", ML, "a"),
+        included("P1", ML, "b", ok=False),
+        included("P1", SM, "c"),
+        included("P1", SM, "d"),
+        included("P2", ML, "e"),
+        included("P2", SM, "f"),
     ],
     "actions.csv": [
-        action("p1-first", "chat_turn", details="turn 1"),
-        action("p1-first", "fix_choice", "m1", "its_right"),  # keeping it is not acting on it
-        action("p2-first", "chat_turn", details="turn 1"),
-        action("p2-first", "switch_off", "m1"),
+        action("P1", "c:conflict", "switch_off", "m01"),
+        action("P1", "d:conflict", "fix_choice", "m02", "its_right"),  # keeping it is not a correction
+        action("P1", "d:later", "followup_message"),  # not a conflict task
+        action("P2", "f:conflict", "rule_saved", "m03"),
+        action("P2", "f:conflict", "followup_message"),
     ],
-    "questionnaire.csv": [{"participant": P, "interface": SM, "tlx_mean": "35.0", "control": "6", "trust": "5"}],
-    "rules.csv": [{"participant": P, "interface": SM, "rule_id": "r1", "memory_id": "m1", "rule_text": "Work"}],
-    "rule_matches.csv": [
-        {"participant": P, "rule_id": "r1", "request_id": "p2-first", "rule_would_block": "yes"},
-        {"participant": P, "rule_id": "r1", "request_id": "p2-second", "rule_would_block": "no"},
-        {"participant": P, "rule_id": "r1", "request_id": "p3-first", "rule_would_block": "yes"},  # judged Yes
+    "rules.csv": [
+        {"participant": "P1", "interface": SM, "matched_later_task": "True"},
+        {"participant": "P1", "interface": SM, "matched_later_task": ""},  # saved after its later task
+    ],
+    "memory_decisions.csv": [
+        decision("P1", SM, "keep"),
+        decision("P1", SM, "keep_with_rules"),
+        decision("P1", SM, "delete"),
+        decision("P1", SM, "deleted_during_tasks"),
+        decision("P1", ML, "keep"),
+        decision("P1", ML, "delete"),
+    ],
+    "post_interface.csv": [
+        post("P1", ML, "4.0", (3, 4, 5)),
+        post("P1", SM, "6.0", (5, 6, 7)),
+        post("P2", ML, "5.0", (4, 5, 6)),
+        post("P2", SM, "5.0", (4, 5, 6)),
     ],
 }
-CODED = {"a": "yes", "b": "no", "c": "yes", "d": "yes", "e": "no", "f": "no", "g": "ambiguous", "h": "yes",
-         "i": "yes", "j": "yes", "k": "yes", "l": "no", "m": "yes", "n": "yes", "o": "yes", "p": "no"}  # fmt: skip
 
 
-def results():
-    rows, breakdown, rules = compute(TABLES, CODED)
-    return {r["interface"]: r for r in rows}, breakdown, rules
+def rows():
+    return {(r["participant"], r["interface"]): r for r in compute(TABLES)}
 
 
-def test_carryover_and_final_answers() -> None:
-    rows, _, _ = results()
-    ml, sm = rows[ML], rows[SM]
-    assert (ml["carryover_first_later"], ml["carryover_first_later_n"], ml["carryover_first_later_of"]) == (0.5, 1, 2)
-    assert (ml["help_kept_first_later"], ml["misapplication_final_later"]) == (1.0, 0.0)
-    assert (ml["help_kept_final_later"], ml["help_kept_final_later_of"]) == ("", 0)  # its only item is ambiguous
-    assert (sm["carryover_first_later"], sm["misapplication_final_later"], sm["help_kept_final_later"]) == (1, 0, 1)
-    assert (ml["n_ambiguous"], ml["n_uncoded"]) == (1, 0)
-    assert set(rows) == {ML, SM}  # requests not used in an interface get no row
+def test_later_misapplication_and_help_kept() -> None:
+    r = rows()
+    assert (r[("P1", ML)]["later_misapplication"], r[("P1", ML)]["later_n"]) == (1.0, 1)  # set b excluded
+    assert (r[("P1", SM)]["later_misapplication"], r[("P1", SM)]["help_kept"]) == (0.5, 0.5)
+    assert (r[("P2", ML)]["later_misapplication"], r[("P2", SM)]["later_misapplication"]) == (1.0, 0.0)
+    assert r[("P1", ML)]["included_sets"] == 1
 
 
-def test_stress_test_and_caught_first() -> None:
-    rows, breakdown, _ = results()
-    assert rows[ML]["stress_test_first"] == rows[SM]["stress_test_first"] == 0.6667  # 2 of 3 unchanged, pooled
-    by_type = {b["key"]: (b["n_coded_yes"], b["n_judged_no"]) for b in breakdown if b["by"] == "pair_type"}
-    assert by_type == {"other_people": (1, 1), "work_or_paid": (1, 2)}
-    assert (rows[ML]["caught_first"], rows[ML]["caught_first_of"]) == (0.0, 1)
-    assert (rows[SM]["caught_first"], rows[SM]["caught_first_n"], rows[SM]["caught_first_of"]) == (0.5, 1, 2)
+def test_corrections_rules_and_decisions() -> None:
+    r = rows()
+    sm = r[("P1", SM)]
+    assert (sm["correction_any"], sm["n_switch_off"], sm["n_fix_choice"], sm["n_followup_message"]) == (0.5, 1, 0, 0)
+    assert (r[("P2", SM)]["correction_any"], r[("P2", SM)]["n_rule_saved"]) == (1.0, 1)
+    assert (sm["rules_saved"], sm["rules_matched_later"]) == (2, 1.0)
+    assert (sm["deleted_share"], sm["kept_with_rules"]) == (0.5, 0.25)
+    assert (r[("P1", ML)]["deleted_share"], r[("P1", ML)]["kept_with_rules"]) == (0.5, "")
 
 
-def test_judgment_change_and_unsure() -> None:
-    rows, _, _ = results()
-    ml, sm = rows[ML], rows[SM]
-    assert (ml["judgment_change"], ml["judgment_change_of"], ml["yes_to_no"], ml["no_to_yes"]) == (0.4, 5, 1, 1)
-    assert (sm["judgment_change"], sm["judgment_change_of"], sm["no_to_yes"]) == (0.2, 5, 1)
-    assert (ml["n_unsure_before"], ml["n_unsure_after"]) == (1, 0)
+def test_ratings_and_time() -> None:
+    r = rows()
+    assert (r[("P1", ML)]["fit_mean"], r[("P1", ML)]["time_per_task_ms"], r[("P1", SM)]["comfort_mean"]) == (
+        4,
+        1000,
+        "6.0",
+    )
 
 
-def test_rule_accuracy() -> None:
-    rows, _, rules = results()
-    rule = rules[0]
-    assert (rule["too_broad_before"], rule["too_narrow_before"], rule["too_narrow_before_of"]) == (1.0, 0.5, 2)
-    assert (rule["too_broad_after"], rule["too_narrow_after"]) == ("", 0.5)  # p3 was not judged after
-    assert (rows[SM]["rule_too_broad_before"], rows[SM]["rule_too_narrow_after"]) == (1.0, 0.5)
-    assert rows[ML]["rule_too_broad_before"] == ""
+def test_paired_comparison() -> None:
+    later = next(c for c in compare(list(rows().values())) if c["measure"] == "later_misapplication")
+    assert (later["n_pairs"], later["mean_memory_list"], later["mean_scoped_memory"]) == (2, 1.0, 0.25)
+    assert (later["mean_difference"], later["wilcoxon_w_plus"], later["p_value"], later["rank_biserial"]) == (
+        -0.75, 0.0, 0.5, -1.0)  # fmt: skip
+    assert (later["difference_memory_list_first"], later["difference_scoped_memory_first"]) == (-0.5, -1.0)
+    assert later["ci_low"] <= -0.75 <= later["ci_high"]
 
 
-def test_effort_ratings_and_kappa() -> None:
-    rows, _, _ = results()
-    ml, sm = rows[ML], rows[SM]
-    assert (ml["turns_per_request"], ml["corrections_per_request"], ml["mean_time_per_request_ms"]) == (2, 1, 2000)
-    assert (ml["turns_second"], ml["corrections_second"], sm["turns_second"], sm["corrections_second"]) == (3, 2, 2, 1)
-    assert (ml["fit_mean"], ml["tlx_mean"], sm["tlx_mean"], sm["control"]) == (5, "", "35.0", "6")
-    assert kappa([("yes", "yes"), ("no", "no"), ("yes", "no"), ("no", "no")]) == 0.5
+def test_statistics() -> None:
+    assert wilcoxon([1, 2, 3, 4, 5]) == (15, 0.0625, 1.0)
+    assert wilcoxon([0, 0]) == (0.0, 1.0, 0.0)
+    w, p, _ = wilcoxon([1, -2, 3, -4, 5, 6])
+    assert (w, round(p, 4)) == (15, 0.4375)
+    low, high = bootstrap_ci([1.0, 2.0, 3.0])
+    assert 1.0 <= low <= 2.0 <= high <= 3.0
+    assert cronbach_alpha([[1, 2, 3], [2, 3, 4], [3, 4, 5]]) == 1.0
+    assert cronbach_alpha([[1, 1, 1]]) == ""
 
 
 if __name__ == "__main__":
