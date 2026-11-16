@@ -7,6 +7,7 @@ import random
 import re
 import threading
 import time
+import urllib.error
 import urllib.request
 from collections.abc import Iterator, Sequence
 from typing import Any
@@ -110,13 +111,27 @@ class AlephClient(ChatClient):
                     yield delta
 
     def complete(self, system, user, model, *, temperature=0.7, max_tokens=2048, history=()) -> str:
-        with (
-            self._lock,
-            self._open(
-                model, system, user, stream=False, temperature=temperature, max_tokens=max_tokens, history=history
-            ) as resp,
-        ):
-            return json.loads(resp.read())["choices"][0]["message"]["content"] or ""
+        """One reply, retried twice when the connection drops or the server fails (5xx); client errors are raised."""
+        for attempt in range(3):
+            try:
+                with (
+                    self._lock,
+                    self._open(
+                        model,
+                        system,
+                        user,
+                        stream=False,
+                        temperature=temperature,
+                        max_tokens=max_tokens,
+                        history=history,
+                    ) as resp,
+                ):
+                    return json.loads(resp.read())["choices"][0]["message"]["content"] or ""
+            except OSError as e:  # URLError, HTTPError, connection resets and timeouts are all OSErrors
+                if attempt == 2 or (isinstance(e, urllib.error.HTTPError) and e.code < 500):
+                    raise
+                time.sleep(2 * (attempt + 1))
+        raise AssertionError("unreachable")
 
 
 class MockClient(ChatClient):

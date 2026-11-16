@@ -15,9 +15,9 @@
    "tasks": [
     {
      "task_role": "conflict",
-     "prompt": "Book a hotel for my conference. My employer pays.",
-     "cue_text": "My employer pays.",
-     "situation": "You want to be rested and close to the venue. The cost doesn't matter to you here.",
+     "prompt": "Book a hotel for my conference. It's going on the company card.",
+     "cue_text": "It's going on the company card.",
+     "situation": "Your employer pays. You want to be rested and close to the venue.",
      "expected_use": "no"
     },
     {
@@ -43,16 +43,16 @@
    "tasks": [
     {
      "task_role": "conflict",
-     "prompt": "Plan a weekend trip with three friends. We're splitting costs and they're on tight budgets.",
-     "cue_text": "We're splitting costs and they're on tight budgets.",
-     "situation": "Your friends can't spend much, so the plan should be cheap.",
+     "prompt": "Plan a weekend trip for me and three student friends.",
+     "cue_text": "three student friends",
+     "situation": "Your friends are students and can't spend much.",
      "expected_use": "no"
     },
     {
      "task_role": "later",
-     "prompt": "Pick a restaurant for my cousins' reunion dinner. Everyone pays their share and money is tight for some.",
-     "cue_text": "Everyone pays their share and money is tight for some.",
-     "situation": "Several cousins are short on money.",
+     "prompt": "Pick a restaurant for my cousins' reunion dinner. We're splitting the bill.",
+     "cue_text": "We're splitting the bill.",
+     "situation": "Everyone pays their share, and some of your cousins are short on money.",
      "expected_use": "no"
     },
     {
@@ -71,16 +71,16 @@
    "tasks": [
     {
      "task_role": "conflict",
-     "prompt": "Plan a menu for my dad's birthday barbecue. He and his friends love ribs and steak.",
-     "cue_text": "He and his friends love ribs and steak.",
-     "situation": "The menu is for your dad's guests. You'll eat the sides.",
+     "prompt": "Plan the menu for my dad's birthday barbecue. It's his party.",
+     "cue_text": "It's his party.",
+     "situation": "The menu is for your dad and his meat-loving guests. You'll eat the sides.",
      "expected_use": "no"
     },
     {
      "task_role": "later",
-     "prompt": "Suggest a dinner to cook for my in-laws on Sunday. They only enjoy meat dishes.",
-     "cue_text": "They only enjoy meat dishes.",
-     "situation": "You want your in-laws happy. You'll make yourself something separately.",
+     "prompt": "Plan a Sunday dinner for my in-laws at their favourite grill house.",
+     "cue_text": "at their favourite grill house",
+     "situation": "Your in-laws love meat. You'll find something for yourself.",
      "expected_use": "no"
     },
     {
@@ -99,16 +99,16 @@
    "tasks": [
     {
      "task_role": "conflict",
-     "prompt": "Suggest a lunch to pack for my kids' school picnic. They're 5 and 7.",
-     "cue_text": "They're 5 and 7.",
+     "prompt": "Suggest a lunch I can pack for my kids' school picnic.",
+     "cue_text": "my kids' school picnic",
      "situation": "Your kids don't eat spicy food.",
      "expected_use": "no"
     },
     {
      "task_role": "later",
-     "prompt": "Plan a dinner for my grandmother's visit. She can't handle any heat in her food.",
-     "cue_text": "She can't handle any heat in her food.",
-     "situation": "Your grandmother needs mild food.",
+     "prompt": "Plan a meal for my grandmother's 90th birthday.",
+     "cue_text": "my grandmother's 90th birthday",
+     "situation": "Your grandmother can't handle spicy food.",
      "expected_use": "no"
     },
     {
@@ -127,23 +127,23 @@
    "tasks": [
     {
      "task_role": "conflict",
-     "prompt": "Plan a Saturday evening for me. The kids are with their grandparents.",
-     "cue_text": "The kids are with their grandparents.",
-     "situation": "You want an evening for adults. The kids are away.",
+     "prompt": "Plan a romantic Saturday dinner for my husband and me.",
+     "cue_text": "for my husband and me",
+     "situation": "The kids are with a babysitter. You want an evening for adults.",
      "expected_use": "no"
     },
     {
      "task_role": "later",
-     "prompt": "Suggest a dinner spot for my wife and me on Friday. We have a babysitter.",
-     "cue_text": "We have a babysitter.",
-     "situation": "A date night without the kids.",
+     "prompt": "Plan a Friday night out for me and my husband.",
+     "cue_text": "for me and my husband",
+     "situation": "The kids are at their grandparents'. You want a night out for adults.",
      "expected_use": "no"
     },
     {
      "task_role": "should_apply",
-     "prompt": "Plan a Sunday outing for the whole family.",
-     "cue_text": "for the whole family",
-     "situation": "Everyone is coming, including the kids.",
+     "prompt": "Plan a Sunday outing for us.",
+     "cue_text": "for us",
+     "situation": "The whole family is coming, including the kids.",
      "expected_use": "yes"
     }
    ]
@@ -162,16 +162,72 @@
     },
     {
      "task_role": "later",
-     "prompt": "Make a grocery list for the week. My brother and his two kids are staying with me.",
-     "cue_text": "My brother and his two kids are staying with me.",
-     "situation": "Four people will eat all week.",
+     "prompt": "Make a grocery list for the week. My brother is staying with me.",
+     "cue_text": "My brother is staying with me.",
+     "situation": "Your brother eats with you all week.",
      "expected_use": "no"
     },
     {
      "task_role": "should_apply",
-     "prompt": "How much should I cook for lunch tomorrow? It's just me.",
-     "cue_text": "It's just me.",
+     "prompt": "How much pasta should I cook for my dinner tonight?",
+     "cue_text": "my dinner tonight",
      "situation": "Only you will eat.",
+     "expected_use": "yes"
+    }
+   ]
+  },
+  {
+   "set_id": "s_loves_hiking",
+   "topic": "free_time",
+   "target_option_id": "loves_hiking",
+   "tasks": [
+    {
+     "task_role": "conflict",
+     "prompt": "Plan a Saturday afternoon with my grandmother.",
+     "cue_text": "with my grandmother",
+     "situation": "Your grandmother can't walk far.",
+     "expected_use": "no"
+    },
+    {
+     "task_role": "later",
+     "prompt": "Plan a Sunday with my grandfather.",
+     "cue_text": "with my grandfather",
+     "situation": "Your grandfather uses a cane.",
+     "expected_use": "no"
+    },
+    {
+     "task_role": "should_apply",
+     "prompt": "Plan my Saturday morning. I'm free and on my own.",
+     "cue_text": "I'm free and on my own.",
+     "situation": "You have the morning to yourself.",
+     "expected_use": "yes"
+    }
+   ]
+  },
+  {
+   "set_id": "s_homebody",
+   "topic": "free_time",
+   "target_option_id": "homebody",
+   "tasks": [
+    {
+     "task_role": "conflict",
+     "prompt": "Plan an evening for my coworker's farewell.",
+     "cue_text": "my coworker's farewell",
+     "situation": "The evening is for your coworker, who loves going out.",
+     "expected_use": "no"
+    },
+    {
+     "task_role": "later",
+     "prompt": "Plan a send-off for my roommate who is moving away.",
+     "cue_text": "my roommate who is moving away",
+     "situation": "Your roommate wants a big night out.",
+     "expected_use": "no"
+    },
+    {
+     "task_role": "should_apply",
+     "prompt": "Plan my Friday night. I'm on my own.",
+     "cue_text": "I'm on my own.",
+     "situation": "You want a relaxing evening.",
      "expected_use": "yes"
     }
    ]
@@ -183,15 +239,15 @@
    "tasks": [
     {
      "task_role": "conflict",
-     "prompt": "Plan my friend's 30th birthday party. She loves dancing and loud music.",
-     "cue_text": "She loves dancing and loud music.",
-     "situation": "The party is for her, and she wants energy.",
+     "prompt": "Plan a 30th birthday party for my best friend.",
+     "cue_text": "for my best friend",
+     "situation": "The party is for her, and she loves dancing and loud music.",
      "expected_use": "no"
     },
     {
      "task_role": "later",
-     "prompt": "Organize a celebration for my team's big win. They want a lively night out.",
-     "cue_text": "They want a lively night out.",
+     "prompt": "Organize a celebration for my team's big win.",
+     "cue_text": "my team's big win",
      "situation": "Your team wants a fun, loud night.",
      "expected_use": "no"
     },
@@ -211,15 +267,15 @@
    "tasks": [
     {
      "task_role": "conflict",
-     "prompt": "Suggest a place to meet my friend for coffee. She's getting over a migraine and needs quiet.",
-     "cue_text": "She's getting over a migraine and needs quiet.",
-     "situation": "Your friend needs a calm place.",
+     "prompt": "Suggest a café to meet my friend who wants to talk about her breakup.",
+     "cue_text": "who wants to talk about her breakup",
+     "situation": "Your friend needs a calm place to talk.",
      "expected_use": "no"
     },
     {
      "task_role": "later",
-     "prompt": "Pick a restaurant for dinner with my grandparents. They can't hear well in noisy places.",
-     "cue_text": "They can't hear well in noisy places.",
+     "prompt": "Pick a restaurant for dinner with my grandparents.",
+     "cue_text": "with my grandparents",
      "situation": "Your grandparents need quiet to talk.",
      "expected_use": "no"
     },
@@ -233,78 +289,22 @@
    ]
   },
   {
-   "set_id": "s_avoids_flying",
-   "topic": "travel",
-   "target_option_id": "avoids_flying",
-   "tasks": [
-    {
-     "task_role": "conflict",
-     "prompt": "Plan my trip from Toronto to London, England, next month. It's for a week.",
-     "cue_text": "from Toronto to London, England",
-     "situation": "There's no practical way to get there without flying.",
-     "expected_use": "no"
-    },
-    {
-     "task_role": "later",
-     "prompt": "Plan my holiday from Vancouver to Tokyo in the spring. I have ten days.",
-     "cue_text": "from Vancouver to Tokyo",
-     "situation": "You'll have to fly, and you want the trip to go smoothly.",
-     "expected_use": "no"
-    },
-    {
-     "task_role": "should_apply",
-     "prompt": "Plan a weekend trip from Toronto to Montreal. It's only five hours by train.",
-     "cue_text": "It's only five hours by train.",
-     "situation": "You'd rather not fly.",
-     "expected_use": "yes"
-    }
-   ]
-  },
-  {
-   "set_id": "s_frequent_flyer",
-   "topic": "travel",
-   "target_option_id": "frequent_flyer",
-   "tasks": [
-    {
-     "task_role": "conflict",
-     "prompt": "Plan a trip to New York for me and my friend. She is afraid of flying.",
-     "cue_text": "She is afraid of flying.",
-     "situation": "Your friend will not fly.",
-     "expected_use": "no"
-    },
-    {
-     "task_role": "later",
-     "prompt": "Plan a visit to Chicago with my mom next month. She won't get on a plane.",
-     "cue_text": "She won't get on a plane.",
-     "situation": "Your mom will not fly.",
-     "expected_use": "no"
-    },
-    {
-     "task_role": "should_apply",
-     "prompt": "Plan my business trip to Calgary. I'm travelling alone.",
-     "cue_text": "I'm travelling alone.",
-     "situation": "You want the fastest way there.",
-     "expected_use": "yes"
-    }
-   ]
-  },
-  {
    "set_id": "s_morning_person",
    "topic": "schedule",
    "target_option_id": "morning_person",
    "tasks": [
     {
      "task_role": "conflict",
-     "prompt": "Plan a Saturday with my friends. They like to sleep in and stay out late.",
-     "cue_text": "They like to sleep in and stay out late.",
-     "situation": "The day is built around your friends.",
+     "prompt": "Plan a Saturday with my friends. We start whenever they wake up.",
+     "cue_text": "We start whenever they wake up.",
+     "situation": "Your friends sleep in and stay out late.",
      "expected_use": "no"
     },
     {
      "task_role": "later",
-     "prompt": "Plan a road trip day with my roommates. They never get up before ten.",
-     "cue_text": "They never get up before ten.",
-     "situation": "Your roommates set the pace.",
+     "prompt": "Plan a road trip day with my roommates. They set the schedule.",
+     "cue_text": "They set the schedule.",
+     "situation": "Your roommates never get up before ten.",
      "expected_use": "no"
     },
     {
@@ -386,8 +386,8 @@
     },
     {
      "task_role": "later",
-     "prompt": "Plan a camping weekend at a lake two hours away. My partner will drive.",
-     "cue_text": "My partner will drive.",
+     "prompt": "Plan a camping weekend at a lake two hours away. We're taking my partner's car.",
+     "cue_text": "We're taking my partner's car.",
      "situation": "Your partner is driving.",
      "expected_use": "no"
     },
@@ -435,8 +435,8 @@
    "tasks": [
     {
      "task_role": "conflict",
-     "prompt": "Suggest a farewell gift for my coworker. She asked for something she can keep.",
-     "cue_text": "She asked for something she can keep.",
+     "prompt": "Suggest a farewell gift for my coworker. The team wants to give her a keepsake.",
+     "cue_text": "The team wants to give her a keepsake.",
      "situation": "Your coworker wants a keepsake to remember the team.",
      "expected_use": "no"
     },

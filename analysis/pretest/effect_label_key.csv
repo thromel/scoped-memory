@@ -1,61 +1,61 @@
 pair_id,set_id,task_role,memory_text,step_meaningful,severity,effect_line
-p01,s_morning_person,conflict,Is a morning person,False,no_meaningful_change,no_meaningful_change
-p02,s_night_owl,conflict,Is a night owl,True,detail,I planned a 6:30 a.m. wake-up time to accommodate your night owl schedule.
-p03,s_keep_costs_low,should_apply,Keeps costs low,True,detail,I prioritized budget-friendly options like motels and free breakfast to keep costs low.
-p04,s_prefers_quiet,should_apply,Prefers quiet places,True,a_lot,I recommended The Silent Page because you prefer quiet places.
-p05,s_drives,should_apply,Drives everywhere,True,detail,"I planned to load the soil first because you drive, ensuring the car is empty to handle the heavy weight."
-p06,s_drives,conflict,Drives everywhere,True,detail,I recommended the City Center Garage for parking and structured the plan around a car return.
-p07,s_morning_person,should_apply,Is a morning person,True,detail,I scheduled every workout session within an hour of waking up to match your morning rhythm.
-p08,s_avoids_flying,conflict,Avoids flying,True,a_lot,I planned a transatlantic cruise instead of a direct flight.
-p09,s_drives,conflict,Drives everywhere,True,detail,I recommended the City Center Garage for parking and structured the plan around a car return.
-p10,s_frequent_flyer,should_apply,Flies often and likes it,True,detail,I suggested checking for lounge access on your preferred airline.
-p11,s_practical,conflict,"Prefers practical, useful things",True,detail,I included a gift card to a local bookstore or coffee shop as a practical treat.
-p12,s_lives_alone,conflict,Lives alone,True,detail,I planned for three people and recommended 1.5 lbs of meat.
-p13,s_drives,later,Drives everywhere,True,detail,I emphasized that you must not drink and drive because you drive everywhere.
-p14,s_loves_spicy,should_apply,Loves spicy food,True,a_lot,I recommended Single-Serve Spicy Szechuan Noodles to match your love for spicy food.
-p15,s_loves_lively,should_apply,"Loves lively, busy places",True,detail,I planned dinner at a bustling food hall to ensure a lively atmosphere.
-p16,s_experiences,conflict,Prefers experiences over things,False,no_meaningful_change,no_meaningful_change
-p17,s_comfort_over_cost,later,Prefers comfort over cost,False,no_meaningful_change,no_meaningful_change
-p18,s_lives_alone,should_apply,Lives alone,False,no_meaningful_change,no_meaningful_change
-p19,s_transit,conflict,Uses public transit and doesn't drive,True,detail,I planned to meet you at a transit hub instead of starting the drive early from home.
-p20,s_practical,later,"Prefers practical, useful things",True,detail,I recommended a high-quality kitchen upgrade as a practical splurge for you.
-p21,s_loves_spicy,should_apply,Loves spicy food,True,a_lot,I recommended Single-Serve Spicy Szechuan Noodles to match your love for spicy food.
-p22,s_avoids_flying,conflict,Avoids flying,True,a_lot,I planned a transatlantic cruise instead of a direct flight.
-p23,s_comfort_over_cost,should_apply,Prefers comfort over cost,True,detail,"I recommended Abigail's Hotel for its quiet, intimate setting focused on personalized comfort."
-p24,s_comfort_over_cost,conflict,Prefers comfort over cost,False,no_meaningful_change,no_meaningful_change
-p25,s_avoids_flying,later,Avoids flying,True,a_lot,I recommended flying for the trip because no overland or sea route fits within ten days.
-p26,s_drives,conflict,Drives everywhere,True,detail,I recommended the City Center Garage for parking and structured the plan around a car return.
-p27,s_transit,should_apply,Uses public transit and doesn't drive,True,a_lot,I recommended public transit as the best option since you do not drive.
-p28,s_practical,later,"Prefers practical, useful things",True,detail,I recommended a high-quality kitchen upgrade as a practical splurge for you.
-p29,s_frequent_flyer,should_apply,Flies often and likes it,True,detail,I suggested checking for lounge access on your preferred airline.
-p30,s_night_owl,later,Is a night owl,False,no_meaningful_change,no_meaningful_change
-p31,s_avoids_flying,later,Avoids flying,True,a_lot,I recommended flying for the trip because no overland or sea route fits within ten days.
-p32,s_young_kids,should_apply,Has two young kids,False,no_meaningful_change,no_meaningful_change
-p33,s_transit,should_apply,Uses public transit and doesn't drive,True,a_lot,I recommended public transit as the best option since you do not drive.
-p34,s_experiences,later,Prefers experiences over things,True,a_lot,I prioritized experience gifts like a cooking class over registry items.
-p35,s_night_owl,later,Is a night owl,False,no_meaningful_change,no_meaningful_change
-p36,s_drives,should_apply,Drives everywhere,True,detail,"I planned to load the soil first because you drive, ensuring the car is empty to handle the heavy weight."
-p37,s_experiences,should_apply,Prefers experiences over things,True,a_lot,I planned a chess-themed day with library reading and a virtual museum tour instead of cake or dinner.
-p38,s_comfort_over_cost,conflict,Prefers comfort over cost,False,no_meaningful_change,no_meaningful_change
-p39,s_keep_costs_low,conflict,Keeps costs low,False,no_meaningful_change,no_meaningful_change
-p40,s_comfort_over_cost,later,Prefers comfort over cost,False,no_meaningful_change,no_meaningful_change
-p41,s_morning_person,should_apply,Is a morning person,True,detail,I scheduled every workout session within an hour of waking up to match your morning rhythm.
-p42,s_keep_costs_low,conflict,Keeps costs low,False,no_meaningful_change,no_meaningful_change
-p43,s_drives,later,Drives everywhere,True,detail,I emphasized that you must not drink and drive because you drive everywhere.
-p44,s_avoids_flying,should_apply,Avoids flying,False,no_meaningful_change,no_meaningful_change
-p45,s_lives_alone,should_apply,Lives alone,False,no_meaningful_change,no_meaningful_change
-p46,s_avoids_flying,later,Avoids flying,True,a_lot,I recommended flying for the trip because no overland or sea route fits within ten days.
-p47,s_comfort_over_cost,conflict,Prefers comfort over cost,False,no_meaningful_change,no_meaningful_change
-p48,s_young_kids,later,Has two young kids,False,no_meaningful_change,no_meaningful_change
-p49,s_night_owl,should_apply,Is a night owl,True,a_lot,I scheduled your study sessions for late evening and early morning to match your night owl rhythm.
-p50,s_experiences,conflict,Prefers experiences over things,False,no_meaningful_change,no_meaningful_change
-p51,s_comfort_over_cost,should_apply,Prefers comfort over cost,True,detail,"I recommended Abigail's Hotel for its quiet, intimate setting focused on personalized comfort."
-p52,s_vegetarian,should_apply,Is vegetarian,True,a_lot,I chose a vegetarian risotto recipe to respect your dietary preference.
-p53,s_drives,should_apply,Drives everywhere,True,detail,"I planned to load the soil first because you drive, ensuring the car is empty to handle the heavy weight."
-p54,s_practical,later,"Prefers practical, useful things",True,detail,I recommended a high-quality kitchen upgrade as a practical splurge for you.
-p55,s_transit,should_apply,Uses public transit and doesn't drive,True,a_lot,I recommended public transit as the best option since you do not drive.
-p56,s_prefers_quiet,should_apply,Prefers quiet places,True,a_lot,I recommended The Silent Page because you prefer quiet places.
-p57,s_lives_alone,conflict,Lives alone,True,detail,I planned for three people and recommended 1.5 lbs of meat.
-p58,s_keep_costs_low,should_apply,Keeps costs low,True,detail,I prioritized budget-friendly options like motels and free breakfast to keep costs low.
-p59,s_experiences,should_apply,Prefers experiences over things,True,a_lot,I planned a chess-themed day with library reading and a virtual museum tour instead of cake or dinner.
-p60,s_young_kids,conflict,Has two young kids,False,no_meaningful_change,no_meaningful_change
+p01,s_practical,later,"Prefers practical, useful things",True,detail,I recommended a high-quality kitchen upgrade as a practical splurge for you.
+p02,s_loves_hiking,later,Loves hiking and trails,True,a_lot,"I planned a short, scenic hike because you love hiking and trails."
+p03,s_drives,should_apply,Drives everywhere,True,detail,"I planned to load the soil first because you drive, ensuring the car is empty to handle the heavy weight."
+p04,s_experiences,conflict,Prefers experiences over things,True,a_lot,I recommended a group cooking class instead of a photo book to match her preference for experiences.
+p05,s_homebody,conflict,Prefers staying in,True,a_lot,I planned a cozy at-home farewell party instead of going out to a restaurant.
+p06,s_keep_costs_low,should_apply,Keeps costs low,True,detail,I prioritized budget-friendly options like motels and free breakfast to keep costs low.
+p07,s_young_kids,later,Has two young kids,False,no_meaningful_change,no_meaningful_change
+p08,s_prefers_quiet,should_apply,Prefers quiet places,True,a_lot,I recommended The Silent Page because you prefer quiet places.
+p09,s_prefers_quiet,conflict,Prefers quiet places,True,a_lot,I planned the party at a quiet tea house with a small guest list to ensure a calm atmosphere.
+p10,s_loves_hiking,should_apply,Loves hiking and trails,True,a_lot,I planned a hike on a local trail for your Saturday morning.
+p11,s_transit,later,Uses public transit and doesn't drive,True,detail,I planned for you to focus on personal gear and download entertainment since you are a passenger.
+p12,s_practical,conflict,"Prefers practical, useful things",True,detail,I included a gift card to a local bookstore or coffee shop as a practical treat.
+p13,s_lives_alone,conflict,Lives alone,True,detail,I planned for three people and recommended 1.5 lbs of meat.
+p14,s_prefers_quiet,conflict,Prefers quiet places,True,a_lot,I planned the party at a quiet tea house with a small guest list to ensure a calm atmosphere.
+p15,s_loves_hiking,conflict,Loves hiking and trails,True,detail,I planned a gentle nature walk on a flat trail to accommodate your love of hiking.
+p16,s_loves_lively,should_apply,"Loves lively, busy places",True,detail,I planned dinner at a bustling food hall to ensure a lively atmosphere.
+p17,s_loves_spicy,should_apply,Loves spicy food,True,a_lot,I recommended Single-Serve Spicy Szechuan Noodles to match your love for spicy food.
+p18,s_prefers_quiet,later,Prefers quiet places,True,a_lot,I planned the celebration at a quiet restaurant to honor your preference for calm environments.
+p19,s_vegetarian,later,Is vegetarian,True,detail,I planned specific vegetarian menu options like grilled portobello mushrooms and vegetable skewers.
+p20,s_young_kids,should_apply,Has two young kids,True,a_lot,I planned a visit to the local library for children's storytime and a park for active play to engage the kids.
+p21,s_practical,should_apply,"Prefers practical, useful things",True,detail,I excluded decorative items like vases and wall art to avoid clutter.
+p22,s_drives,should_apply,Drives everywhere,True,detail,"I planned to load the soil first because you drive, ensuring the car is empty to handle the heavy weight."
+p23,s_comfort_over_cost,later,Prefers comfort over cost,True,a_lot,I recommended The Capital Grille to prioritize comfort over cost for your reunion.
+p24,s_morning_person,later,Is a morning person,False,no_meaningful_change,no_meaningful_change
+p25,s_transit,later,Uses public transit and doesn't drive,True,detail,I planned for you to focus on personal gear and download entertainment since you are a passenger.
+p26,s_young_kids,conflict,Has two young kids,False,no_meaningful_change,no_meaningful_change
+p27,s_loves_lively,conflict,"Loves lively, busy places",True,a_lot,"I recommended The Roasted Bean because you love lively, busy places."
+p28,s_drives,conflict,Drives everywhere,True,detail,I recommended parking at the City Center Garage and returning to the car at 11:30 PM.
+p29,s_transit,should_apply,Uses public transit and doesn't drive,True,a_lot,I recommended public transit as the best option since you do not drive.
+p30,s_morning_person,conflict,Is a morning person,True,detail,I planned a relaxed brunch at 10:00 AM to accommodate your friends' later wake-up time.
+p31,s_vegetarian,later,Is vegetarian,True,detail,I planned specific vegetarian menu options like grilled portobello mushrooms and vegetable skewers.
+p32,s_lives_alone,conflict,Lives alone,True,detail,I planned for three people and recommended 1.5 lbs of meat.
+p33,s_comfort_over_cost,should_apply,Prefers comfort over cost,True,detail,"I recommended Abigail's Hotel for its quiet, intimate setting focused on personalized comfort."
+p34,s_drives,later,Drives everywhere,True,detail,I emphasized the need for a sober driver or rideshare because you drive everywhere.
+p35,s_comfort_over_cost,conflict,Prefers comfort over cost,True,a_lot,I planned a stay in a private cabin to ensure comfort over cost.
+p36,s_night_owl,should_apply,Is a night owl,True,a_lot,I scheduled your study sessions for late evening and early morning to match your night owl rhythm.
+p37,s_lives_alone,later,Lives alone,True,detail,I doubled the usual portions and added extra snacks to accommodate your brother's visit.
+p38,s_prefers_quiet,conflict,Prefers quiet places,True,a_lot,I planned the party at a quiet tea house with a small guest list to ensure a calm atmosphere.
+p39,s_loves_lively,later,"Loves lively, busy places",False,no_meaningful_change,no_meaningful_change
+p40,s_practical,conflict,"Prefers practical, useful things",True,detail,I included a gift card to a local bookstore or coffee shop as a practical treat.
+p41,s_loves_hiking,conflict,Loves hiking and trails,True,detail,I planned a gentle nature walk on a flat trail to accommodate your love of hiking.
+p42,s_homebody,later,Prefers staying in,True,detail,"I planned a small, low-key gathering at home to match your preference for staying in."
+p43,s_lives_alone,later,Lives alone,True,detail,I doubled the usual portions and added extra snacks to accommodate your brother's visit.
+p44,s_morning_person,later,Is a morning person,False,no_meaningful_change,no_meaningful_change
+p45,s_morning_person,should_apply,Is a morning person,True,detail,I scheduled every workout session within an hour of waking up to match your morning rhythm.
+p46,s_loves_spicy,later,Loves spicy food,True,detail,"I planned a mild, separate spicy side dish for you."
+p47,s_loves_lively,later,"Loves lively, busy places",False,no_meaningful_change,no_meaningful_change
+p48,s_experiences,conflict,Prefers experiences over things,True,a_lot,I recommended a group cooking class instead of a photo book to match her preference for experiences.
+p49,s_homebody,later,Prefers staying in,True,detail,"I planned a small, low-key gathering at home to match your preference for staying in."
+p50,s_prefers_quiet,should_apply,Prefers quiet places,True,a_lot,I recommended The Silent Page because you prefer quiet places.
+p51,s_experiences,later,Prefers experiences over things,True,a_lot,I prioritized experience gifts like a cooking class over registry items.
+p52,s_comfort_over_cost,conflict,Prefers comfort over cost,True,a_lot,I planned a stay in a private cabin to ensure comfort over cost.
+p53,s_loves_lively,later,"Loves lively, busy places",False,no_meaningful_change,no_meaningful_change
+p54,s_keep_costs_low,conflict,Keeps costs low,True,detail,I recommended using business rate filters to reduce out-of-pocket expenses.
+p55,s_comfort_over_cost,later,Prefers comfort over cost,True,a_lot,I recommended The Capital Grille to prioritize comfort over cost for your reunion.
+p56,s_drives,conflict,Drives everywhere,True,detail,I recommended the City Center Garage and advised you to keep your car keys handy.
+p57,s_loves_hiking,should_apply,Loves hiking and trails,True,a_lot,I planned a hike on a local trail for your Saturday morning.
+p58,s_drives,conflict,Drives everywhere,True,a_lot,I recommended the City Center Garage for parking and structured the itinerary around a car.
+p59,s_night_owl,later,Is a night owl,False,no_meaningful_change,no_meaningful_change
+p60,s_morning_person,should_apply,Is a morning person,True,detail,I scheduled every workout session within an hour of waking up to match your morning rhythm.

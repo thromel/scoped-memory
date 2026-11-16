@@ -64,8 +64,7 @@
      "text": "At home, relaxing",
      "memory_text": "Prefers staying in"
     }
-   ],
-   "filler": true
+   ]
   },
   {
    "question_id": "atmosphere",
@@ -97,7 +96,8 @@
      "text": "I fly often and like it",
      "memory_text": "Flies often and likes it"
     }
-   ]
+   ],
+   "filler": true
   },
   {
    "question_id": "schedule",
