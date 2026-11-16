@@ -46,20 +46,24 @@ function assignmentAlert(goTo) {
 function pretestBox() {
   const status = el("p", { className: "label" });
   status.setAttribute("aria-live", "polite");
-  const download = el("button", { textContent: "Download pretest_results.csv", hidden: true,
-    onclick: () => { location.href = "/api/pretest/results.csv"; } });
+  const file = (label, name) => el("button", { textContent: label, hidden: true,
+    onclick: () => { location.href = `/api/pretest/${name}`; } });
+  // The results, and the label sheet and its key for checking the comparison step (section 16.2).
+  const downloads = [file("Results", "results.csv"), file("Label sheet", "effect_label_sheet.csv"),
+    file("Label key", "effect_label_key.csv")];
   const runButton = el("button", { textContent: "Run template pre-test" });
   const show = async () => {
     const p = await getJSON("/api/pretest");
+    const noise = p.noise_rate === "" || p.noise_rate === undefined ? "" : ` Noise rate ${p.noise_rate}.`;
     status.textContent = p.running ? `Running: ${p.done} of ${p.total || "?"} runs.`
-      : p.error ? `Failed: ${p.error}` : p.results ? "Results ready." : "Every task set, 5 runs per task, no participants.";
-    download.hidden = !p.results || p.running;
+      : p.error ? `Failed: ${p.error}` : p.results ? `Results ready.${noise}` : "Every task set, 5 runs per task, no participants.";
+    for (const d of downloads) d.hidden = !p.results || p.running;
     runButton.disabled = p.running;
     if (p.running && panel.open) setTimeout(show, 2000);
   };
   runButton.onclick = async () => { await post("/api/pretest"); show(); };
   show();
-  return el("div", {}, row(runButton, download), status);
+  return el("div", {}, row(runButton, ...downloads), status);
 }
 
 async function openPanel() {

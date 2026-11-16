@@ -40,37 +40,49 @@ existing code resumes where it stopped. Participants only ever see "Assistant A"
 interface in their session) and "Assistant B".
 
 The participant goes through 7 steps and cannot go back (the researcher panel can):
-1. Welcome and consent. 2. A short questionnaire; each answer becomes a memory. 3. Assistant A:
-tutorial, a practice request, 12 tasks. 4. End of Assistant A: what to do with each memory,
-comfort, willingness to share, NASA-TLX. 5 and 6. The same for Assistant B. 7. Which assistant
-they prefer and why, then thank you.
+1. Welcome and consent. 2. A short questionnaire; each answer becomes a memory, then "Did you
+answer as yourself or as an invented person?" 3. Assistant A: tutorial, a practice request, 12
+tasks. 4. End of Assistant A: the label check (for each of the 12 tasks, should the assistant have
+used the set's memory?), what to do with each remaining memory, comfort, willingness to share,
+NASA-TLX. 5 and 6. The same for Assistant B. 7. Which assistant they prefer and why, then thank you.
 
-After the questionnaire, 8 task sets whose target memory the participant has are picked (as
-many topics as possible) and split 4 and 4 between the interfaces, alternating by topic. If
-fewer than 8 match, the participant waits and the panel shows an alert. Each set has a conflict
-task (the memory should not apply), a later similar task, and a should-apply task, in the
-fixed order C1, C2, L1, C3, L2, S1, C4, L3, S2, L4, S3, S4. A task card shows the situation
-(never sent to the model) and the request, which is sent exactly as written; follow-ups after
-the first answer are corrections. Each task ends with a fit rating, and each set's should-apply
-task with an agreement check (should the memory have been used earlier, and here?).
+Eight questions are target questions and every option of them has its own task set; two are
+fillers. So each participant gets 8 sets, one per topic, split 4 and 4 between the interfaces,
+alternating by topic (if a set is marked not kept, fewer match: the participant waits and the
+panel shows an alert). Each set has a conflict task (the memory should not apply), a later task
+(a different request of the same type), and a should-apply task in the same domain, in the fixed
+order C1, C2, L1, C3, L2, S1, C4, L3, S2, L4, S3, S4. Each prompt contains its cue (`cue_text`),
+the detail that decides whether the memory applies. A task card shows the situation (never sent
+to the model) and the request, which is sent exactly as written; follow-ups after the first
+answer are corrections and never write to memory. Each task ends with a fit rating.
 
 Each interface starts from its own fresh copy of the memories with no rules, and every task
 starts a new conversation. Retrieval is deterministic: helper calls run at temperature 0 and
 the same text with the same memories reuses its result. For every message the server logs the
-exact memories and system prompt given to the model, what rules or deletions left out, switches,
-and every action. The rule-editor preview lists only tasks already completed in that interface.
+exact memories and system prompt given to the model, what rules or deletions left out, the rule
+matcher's input and output, switches, and every action. The comparison step (did each memory make
+a meaningful change?) runs and is logged in both interfaces; it gives the outcome,
+`target_effect_first_answer`. Retrieval is also run over the original memories (with edits,
+ignoring rules and removals) for `target_retrieved`; when it picks a memory the person removed,
+the answer shows "I no longer have ..." in both interfaces. Scoped Memory lists memories given to
+the model with no clear change under "Used, no clear change"; Memory List names every memory
+given to the model. The rule-editor preview lists only tasks already completed in that interface.
 
 "Export study data" downloads the current participant as a zip of CSV tables (participants,
-questionnaire, memories, tasks, sets, answers, actions, rules, memory decisions, post-interface,
-preference, effect lines) plus `effect_line_sample.csv` (N effect comparisons with empty rater
+questionnaire, memories, tasks, sets, label check, answers, actions, rules, memory decisions
+(with `removed_in_tasks` for memories removed during the tasks), post-interface, preference,
+effect lines) plus `effect_line_sample.csv` (N effect comparisons with empty rater
 columns, N in the panel). "Export all participants" does the same over everyone, skipping
 folders saved by earlier study designs. `analysis/compute_metrics.py` at the repository root
 turns the export into the study measures and the paired comparison.
 
 "Run template pre-test" in the panel (or `uv run python -m scoped_memory.pretest out.csv`) runs
 every task set with its target memory and 5 filler memories, 5 times per task, and writes
-`pretest_results.csv`: how often the target was given to the model and shaped the answer, and
-whether the set is kept.
+`pretest_results.csv`: how often the target was given to the model and shaped the answer, the
+noise rate (each answer is written twice with no change and compared), and whether the set is
+kept. It also writes `effect_label_sheet.csv` (60 answer pairs for people to label) and
+`effect_label_key.csv` (the comparison step's decisions); `analysis/effect_agreement.py` reports
+their agreement and Cohen's kappa.
 
 Study content the researcher edits without code changes, in `study/`:
 - `questionnaire.json`: the questions; each option has the memory it creates.

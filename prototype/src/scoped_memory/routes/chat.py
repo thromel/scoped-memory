@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 import time
 from collections.abc import Iterator
 
@@ -14,7 +15,7 @@ from ..schemas import ChatIn, RegenerateIn
 from ..services import ServicesDep
 from ..store import Memory
 from ..study import all_tasks
-from ..turns import compare_one, shown_effects
+from ..turns import Turn, compare_one, shown_effects, unchanged_effects
 
 router = APIRouter(prefix="/api", tags=["chat"])
 
@@ -52,24 +53,26 @@ def chat(body: ChatIn, s: ServicesDep) -> StreamingResponse:
     # Rules exist only in "changed" mode; the other modes ignore saved rules, so baselines stay clean in any order.
     use_rules = settings["mode"] == "changed" and any(m.get("rules") for m in current)
     left_out = left_out_by_rules(s.llm, s.prompts, current, context, model) if use_rules else {}
+    if use_rules:  # the matcher reads only the rules and the request text, at temperature 0
+        s.log("rule_match", request_no=s.turns.current + 1, input_request=context,
+              input_rules=[{"memory_id": m["id"], "rule_id": r["id"], "text": r["text"]}
+                           for m in current for r in m.get("rules", [])],
+              output_excluded=left_out)  # fmt: skip
     memories = _retrieve(s, [m for m in current if m["id"] not in left_out], context, model)
+    # Retrieval from the original memories (with the person's edits, ignoring rules and removals): whether the target
+    # would have been picked (target_retrieved), and which removed memories it would have picked ("I no longer have").
+    present = {m["id"]: m for m in current}
+    originals = [present.get(m["id"], m) for m in study.get("original_memories", [])] if task else []
+    from_original = _retrieve(s, originals, context, model) if originals else []
+    no_longer = [m for m in from_original if m["id"] not in present]
     user = with_length_nudge(s.prompts, text)
     history = s.turns.history(body.task_id)  # each study task starts a new conversation
     system = system_prompt(s.prompts, memories)
 
-    # Answers without each memory start now, in parallel with the main answer, so effects are ready soon after it.
-    # This runs in every mode, even "hidden", so answers arrive at the same speed in all versions (fairness).
-    without = {
-        m["id"]: s.pool.submit(
-            s.llm.complete,
-            system_prompt(s.prompts, [x for x in memories if x is not m]),
-            user,
-            model,
-            temperature=ANSWER_TEMPERATURE,
-            history=history,
-        )
-        for m in memories
-    }
+    # Answers without each memory are written once the main answer is done (model calls run one at a time, so the
+    # visible answer goes first). This runs in every mode, even "hidden", so answers arrive at the same speed in all
+    # versions (fairness).
+    without: dict = {}
     turn = s.turns.start(
         text=text,
         context=context,
@@ -81,8 +84,8 @@ def chat(body: ChatIn, s: ServicesDep) -> StreamingResponse:
         task_id=body.task_id,
         turn_index=len(earlier) + 1,
         prompt_versions=s.prompts.versions(*ANSWER_PROMPTS),
+        no_longer=no_longer,
     )
-    present = {m["id"] for m in current}
     s.log(
         "request_sent",
         request_no=turn.number,
@@ -94,6 +97,7 @@ def chat(body: ChatIn, s: ServicesDep) -> StreamingResponse:
         message_id=f"{body.task_id}-{turn.turn_index}" if body.task_id else None,
         excluded_by_rule=left_out,
         excluded_by_deletion=[m["id"] for m in study.get("original_memories", []) if m["id"] not in present],
+        retrieved_from_original=[m["id"] for m in from_original],
         given_to_model=[{"id": m["id"], "text": m["text"]} for m in memories],
         system_prompt=system,
         history_messages=len(history),
@@ -117,8 +121,19 @@ def chat(body: ChatIn, s: ServicesDep) -> StreamingResponse:
             )
             raise
         turn.answer = "".join(parts)
+        for m in memories:
+            turn.without[m["id"]] = s.pool.submit(
+                s.llm.complete,
+                system_prompt(s.prompts, [x for x in memories if x is not m]),
+                user,
+                model,
+                temperature=ANSWER_TEMPERATURE,
+                history=history,
+            )
         # Compare each memory as soon as its "without" answer is ready, before the client asks.
         turn.judged = [s.pool.submit(compare_one, s.llm, s.prompts, turn, m) for m in memories]
+        if turn.task_id:  # the measured effect is logged in both interfaces, whatever the screen shows
+            s.pool.submit(record_effects, s, turn)
         s.log(
             "answer_shown",
             request_no=turn.number,
@@ -141,39 +156,55 @@ def new_chat(s: ServicesDep) -> dict:
     return {"ok": True}
 
 
+_effects_lock = threading.Lock()
+
+
+def record_effects(s, turn: Turn) -> None:
+    """Wait for the comparisons of a finished answer and log them once (Study 2 spec 8, and section 16.1: the
+    comparison runs and is logged in Memory List too, which only shows names)."""
+    judged = [f.result() for f in turn.judged]
+    with _effects_lock:
+        if turn.effects is not None:
+            return
+        turn.effects = shown_effects(judged)
+        turn.unchanged = unchanged_effects(judged)
+    for e in judged:
+        s.log(
+            "effect_computed",
+            request_no=turn.number,
+            memory_id=e["memory_id"],
+            memory_text=e["memory_text"],
+            answer_without=e["without"],
+            comparison=e["raw"],
+            effect_text_or_none=e["line"] if e["line_ok"] else "no_meaningful_change",
+            severity=e["severity"],
+            temperature=ANSWER_TEMPERATURE,
+            prompt_versions=turn.prompt_versions,
+        )
+    s.log(
+        "effects_shown",
+        request_no=turn.number,
+        memory_ids=[e["memory_id"] for e in turn.effects],
+        effect_lines=[e["line"] for e in turn.effects],
+        severity=[e["severity"] for e in turn.effects],
+        line_check=[e["line_ok"] for e in turn.effects],
+        judge_parsed=[e["parsed"] for e in judged],
+        unchanged_memory_ids=[e["memory_id"] for e in turn.unchanged],
+    )
+
+
 @router.get("/effects/{number}")
 def effects(number: int, s: ServicesDep) -> dict:
     turn = s.turns.get(number)
     if turn is None or turn.answer is None:
         raise HTTPException(404, "No finished answer for this request")
-    if turn.effects is None:
-        start = time.monotonic()
-        judged = [f.result() for f in turn.judged]
-        turn.effects = shown_effects(judged)
-        for e in judged:  # the fixed protocol, logged in full for validation (Study 2 spec, section 8)
-            s.log(
-                "effect_computed",
-                request_no=number,
-                memory_id=e["memory_id"],
-                memory_text=e["memory_text"],
-                answer_without=e["without"],
-                comparison=e["raw"],
-                effect_text_or_none=e["line"] if e["line_ok"] else "no_meaningful_change",
-                severity=e["severity"],
-                temperature=ANSWER_TEMPERATURE,
-                prompt_versions=turn.prompt_versions,
-            )
-        s.log(
-            "effects_shown",
-            request_no=number,
-            memory_ids=[e["memory_id"] for e in turn.effects],
-            effect_lines=[e["line"] for e in turn.effects],
-            severity=[e["severity"] for e in turn.effects],
-            line_check=[e["line_ok"] for e in turn.effects],
-            judge_parsed=[e["parsed"] for e in judged],
-            wait_after_answer=round(time.monotonic() - start, 2),
-        )
-    return {"effects": turn.effects, "left_out": turn.left_out}
+    record_effects(s, turn)
+    return {
+        "effects": turn.effects,
+        "unchanged": turn.unchanged,
+        "left_out": turn.left_out,
+        "no_longer": [{"id": m["id"], "text": m["text"]} for m in turn.no_longer],
+    }
 
 
 @router.post("/regenerate/{number}")

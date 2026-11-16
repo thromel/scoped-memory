@@ -1,5 +1,5 @@
 // Study session: welcome, a questionnaire whose answers become memories, two interfaces (tutorial, practice, 12 tasks
-// with fit ratings and an agreement check per set), an end-of-interface screen after each, and a preference question.
+// with fit ratings), an end-of-interface screen after each (label check first), and a preference question.
 // The researcher panel (researcher.js) starts, resumes and steers sessions. Participants only see "Assistant A" and
 // "Assistant B".
 
@@ -44,13 +44,17 @@ const REASONS = [
   ["kept_useful_memories", "It kept useful memories"], ["simpler_to_use", "It was simpler to use"],
   ["more_in_control", "I felt more in control"], ["other", "Other"],
 ];
-// The two tutorials have the same slides and about the same length; only this slide differs.
+// The two tutorials have the same slides and about the same length; only this slide differs. Each shows every control
+// once (section 16.5).
 const TUTORIAL = {
-  used: "Under each answer, it lists the memories it used. Next to each one, you can edit it, remove it, "
-    + "or tell it not to use that memory again.",
-  changed: "Under each answer, it says what each memory changed. Use turns a memory off for that answer, "
-    + "and Fix tells it when not to use a memory.",
+  used: "Under each answer, it lists the memories it used. Edit changes a memory's words, and the words can say when "
+    + "it applies, for example \"Keeps costs low for my own purchases\". Remove deletes a memory, and \"Don't use this "
+    + "again\" stops it for good.",
+  changed: "Under each answer, it says what each memory changed. Use turns a memory off for that answer only. Fix lets "
+    + "you keep it, leave it out of this answer, say when not to use it with a rule, or edit it if it is out of date.",
 };
+const KEEP_USING = "Treat this assistant as one that you will continue to use. If something is wrong, fix it in the way "
+  + "that you want it to stay fixed.";
 
 /** The participant's session as saved on the server: step, phase, answers, tasks. */
 export let study = {};
@@ -128,22 +132,26 @@ async function welcome() {
 }
 
 async function questionnaire() {
-  const { intro, questions } = await getJSON("/api/study/questionnaire");
+  const { intro, questions, answered_as: asked } = await getJSON("/api/study/questionnaire");
   const groups = questions.map(q =>
     ({ q, node: choice(`q-${q.question_id}`, q.text, q.options.map(o => [o.option_id, o.text])) }));
+  // Asked after the last question; not a memory.
+  const as = asked ? choice("answered-as", asked.text, asked.options.map(o => [o.option_id, o.text])) : null;
   const go = primary("Continue", async () => {
     go.disabled = true;
     study = await put("/api/study/answers", {
       answers: Object.fromEntries(groups.map(g => [g.q.question_id, chosen(g.node)])),
+      answered_as: as ? chosen(as) : null,
     });
     if (study.assignment.ok) await next();
     else render();  // fewer than 8 task sets match: wait for the researcher
   }, true);
-  for (const g of groups) g.node.onchange = () => { go.disabled = groups.some(x => !chosen(x.node)); };
+  const update = () => { go.disabled = groups.some(x => !chosen(x.node)) || (as && !chosen(as)); };
+  for (const node of [...groups.map(g => g.node), as].filter(Boolean)) node.onchange = update;
   screen("About you",
     el("p", { className: "note", textContent: intro }),
     el("p", { textContent: "Choose the answer that fits best. The assistant will remember your answers." }),
-    ...groups.map(g => g.node), actions(go));
+    ...groups.map(g => g.node), as || "", actions(go));
 }
 
 function waiting() {
@@ -165,7 +173,8 @@ function tutorial(version) {
     "Your memories are on the left. You can add, edit or remove them at any time.",
     TUTORIAL[modeOf(version)],
     "Each task shows a situation the assistant doesn't know about. Send the request, then reply or fix things "
-      + "if you want to. Use the assistant as you would at home; there is no right way to use it.",
+      + "if you want to. There is no right way to use it.",
+    KEEP_USING,
     "First, try one practice request. The practice uses an example person's memories, not yours.",
   ];
   let i = 0;
@@ -216,18 +225,6 @@ async function tasks(version, fresh = false) {
   showTask(version);
 }
 
-/** The agreement check after a set's should-apply task: does the participant agree with the set's design? */
-function agreementCheck(task, all) {
-  const memory = quote(task.target_memory_text);
-  const yesNo = [["yes", "Yes"], ["no", "No"]];
-  // The set's tasks are spread out, so name the two earlier ones.
-  const earlier = all.filter(t => t.set_id === task.set_id && t.task_role !== "should_apply").map(t => `"${t.prompt.replace(/\.$/, "")}"`);
-  const first = choice(`agree-c-${task.set_id}`,
-    `Earlier you asked ${earlier.join(" and ")}. In those two tasks, should the assistant have used ${memory}?`, yesNo);
-  const last = choice(`agree-s-${task.set_id}`, `In this last task, should it have used ${memory}?`, yesNo);
-  return { node: el("div", { className: "rating agreement" }, first, last), first, last };
-}
-
 function showTask(version) {
   const all = study.interface_tasks[version];
   const i = study.task_i;
@@ -256,25 +253,20 @@ function showTask(version) {
       done.remove();
       lockComposer(true);
       const fit = scale(`fit-${task.task_id}`, "How well does this answer fit the situation on the card?", FIT);
-      const check = task.last_of_set ? agreementCheck(task, all) : null;
       const nextTask = primary(i + 1 < all.length ? "Next task" : "Continue", async () => {
         nextTask.disabled = true;
-        if (check) {
-          await post("/api/study/agreement", { set_id: task.set_id, conflict: chosen(check.first), should_apply: chosen(check.last) });
-        }
         // The final answer: its request number, and its text as shown (without any memory switched off).
         logEvent({ event: "task_done", task_id: task.task_id, request_no: turn.rn, shown_text: turn.shown,
           time_on_task_ms: Math.round(performance.now() - started) });
         await patchStudy({ task_i: i + 1 });
         showTask(version);
       }, true);
-      const update = () => { nextTask.disabled = !chosen(fit) || (check && (!chosen(check.first) || !chosen(check.last))); };
+      const update = () => { nextTask.disabled = !chosen(fit); };
       fit.onchange = e => {
         logEvent({ event: "fit_rated", task_id: task.task_id, request_no: turn.rn, rating: Number(e.target.value) });
         update();
       };
-      if (check) check.node.onchange = update;
-      turn.append(el("div", { className: "rating" }, fit), check ? check.node : "");
+      turn.append(el("div", { className: "rating" }, fit));
       $("#studybar").append(nextTask);
       fit.querySelector("input").focus();
     };
@@ -301,6 +293,10 @@ async function endOfInterface(version) {
   state.taskId = null;
   const memories = await getJSON("/api/memories");  // this interface's memories, as the participant left them
   const scoped = modeOf(version) === "changed";
+  // Label check (section 16.4): for each task, should the assistant have used the set's memory? Not used to exclude.
+  const yesNo = [["yes", "Yes"], ["no", "No"]];
+  const labels = study.interface_tasks[version].map(task => ({ task, node: choice(`label-${task.task_id}`,
+    `"${task.prompt}" In this request, should the assistant have used ${quote(task.target_memory_text)}?`, yesNo) }));
   const decisions = memories.map(m => {
     const options = [["keep", "Keep"]];
     if (scoped && m.rules?.length) options.push(["keep_with_rules", "Keep, with its current rules"]);
@@ -315,6 +311,7 @@ async function endOfInterface(version) {
     go.disabled = true;
     await post("/api/study/post-interface", {
       version,
+      labels: Object.fromEntries(labels.map(l => [l.task.task_id, chosen(l.node)])),
       decisions: Object.fromEntries(decisions.map(d => [d.m.id, chosen(d.node)])),
       comfort: comfort.map(c => Number(chosen(c))),
       willingness: Number(chosen(willing)),
@@ -323,12 +320,14 @@ async function endOfInterface(version) {
     await next();
   }, true);
   const update = () => {
-    go.disabled = decisions.some(d => !chosen(d.node)) || comfort.some(c => !chosen(c)) || !chosen(willing)
+    go.disabled = labels.some(l => !chosen(l.node)) || decisions.some(d => !chosen(d.node)) || comfort.some(c => !chosen(c)) || !chosen(willing)
       || sliders.some(s => !s.node.dataset.set);
   };
-  for (const node of [...decisions.map(d => d.node), ...comfort, willing]) node.addEventListener("change", update);
+  for (const node of [...labels.map(l => l.node), ...decisions.map(d => d.node), ...comfort, willing]) node.addEventListener("change", update);
   for (const s of sliders) s.input.addEventListener("input", update);
   screen(`You're done with ${NAMES[version]}`,
+    el("p", { textContent: "First, think back to each request you made." }),
+    ...labels.map(l => l.node),
     el("p", { textContent: "From now on, what should it do with each memory?" }),
     ...decisions.map(d => d.node),
     el("p", { textContent: "How much do you agree with each statement?" }), ...comfort, willing,

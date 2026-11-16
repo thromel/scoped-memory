@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import random
 import re
+import threading
 import time
 import urllib.request
 from collections.abc import Iterator, Sequence
@@ -57,6 +58,16 @@ class ChatClient:
 
 
 class AlephClient(ChatClient):
+    """Calls run one at a time. The server batches concurrent requests, and batching changes the numbers: two
+    temperature-0 copies of an answer written at the same time differ (0 of 12 identical), while copies written one
+    after the other match (12 of 12). One at a time, an answer and the same answer without a memory differ only
+    because of the memory, so the comparison step measures the memory and not batching noise (spec section 16.2)."""
+
+    # ponytail: one lock for every call; a 122B answer takes about 2 s, so an answer, 4 answers without a memory and 4
+    # comparisons take about 10 s. Other users of the server can still batch with these calls; the pre-test's noise
+    # rate measures what is left.
+    _lock = threading.Lock()
+
     def __init__(self, base_url: str, api_key: str, timeout: float = 120) -> None:
         self.url = base_url.rstrip("/") + "/chat/completions"
         self.api_key = api_key
@@ -79,9 +90,12 @@ class AlephClient(ChatClient):
         return urllib.request.urlopen(req, timeout=self.timeout)
 
     def stream(self, system, user, model, *, temperature=0.7, history=()) -> Iterator[str]:
-        with self._open(
-            model, system, user, stream=True, temperature=temperature, max_tokens=2048, history=history
-        ) as resp:
+        with (
+            self._lock,
+            self._open(
+                model, system, user, stream=True, temperature=temperature, max_tokens=2048, history=history
+            ) as resp,
+        ):
             for raw in resp:  # server-sent events: "data: {...}"
                 line = raw.decode().strip()
                 if not line.startswith("data: ") or line == "data: [DONE]":
@@ -96,9 +110,12 @@ class AlephClient(ChatClient):
                     yield delta
 
     def complete(self, system, user, model, *, temperature=0.7, max_tokens=2048, history=()) -> str:
-        with self._open(
-            model, system, user, stream=False, temperature=temperature, max_tokens=max_tokens, history=history
-        ) as resp:
+        with (
+            self._lock,
+            self._open(
+                model, system, user, stream=False, temperature=temperature, max_tokens=max_tokens, history=history
+            ) as resp,
+        ):
             return json.loads(resp.read())["choices"][0]["message"]["content"] or ""
 
 

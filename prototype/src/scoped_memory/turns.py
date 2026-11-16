@@ -30,9 +30,11 @@ class Turn:
     task_id: str | None = None  # the study task this message belongs to
     turn_index: int = 1  # 1 for the request itself, 2+ for messages typed after its first answer
     prompt_versions: dict[str, str] = field(default_factory=dict)
+    no_longer: list[Memory] = field(default_factory=list)  # removed memories that retrieval would have picked
     answer: str | None = None
     judged: list[Future[Effect]] = field(default_factory=list)
     effects: list[Effect] | None = None
+    unchanged: list[Effect] = field(default_factory=list)  # given to the model, no meaningful change
 
 
 class Turns:
@@ -111,6 +113,11 @@ def compare_one(llm: ChatClient, prompts: Prompts, turn: Turn, memory: Memory) -
         "raw": out,  # the comparison output as returned, for the log
         "without": without,
     }
+
+
+def unchanged_effects(judged: list[Effect]) -> list[Effect]:
+    """Memories given to the model that made no meaningful change ("Used, no clear change")."""
+    return [e for e in judged if e["severity"] == "no_meaningful_change"]
 
 
 def shown_effects(judged: list[Effect]) -> list[Effect]:

@@ -5,6 +5,7 @@ import io
 import itertools
 import json
 import time
+import typing
 import zipfile
 
 from scoped_memory.llm import MockClient
@@ -24,7 +25,7 @@ def start(client, code: str = "T01", cell: int = 1):
 def ready(client, **start_args) -> dict:
     """A session with the questionnaire answered (first option everywhere) and 8 sets assigned."""
     start(client, **start_args)
-    return client.put("/api/study/answers", json={"answers": FIRST_OPTIONS}).json()
+    return client.put("/api/study/answers", json={"answers": FIRST_OPTIONS, "answered_as": "myself"}).json()
 
 
 def events(client) -> list[dict]:
@@ -56,7 +57,9 @@ def test_questionnaire_creates_the_memories(client) -> None:
     partial = dict(list(FIRST_OPTIONS.items())[:9])
     assert client.put("/api/study/answers", json={"answers": partial}).status_code == 422
     assert client.put("/api/study/answers", json={"answers": {**FIRST_OPTIONS, "food": "pizza"}}).status_code == 422
-    study = client.put("/api/study/answers", json={"answers": FIRST_OPTIONS}).json()
+    assert client.put("/api/study/answers", json={"answers": FIRST_OPTIONS}).status_code == 422  # answered_as
+    study = client.put("/api/study/answers", json={"answers": FIRST_OPTIONS, "answered_as": "invented"}).json()
+    assert study["answered_as"] == "invented"
     memories = study["original_memories"]
     assert [m["id"] for m in memories][:2] == ["m01", "m02"] and len(memories) == 10
     assert memories[0] == {**memories[0], "option_id": "keep_costs_low", "text": "Keeps costs low", "rules": []}
@@ -94,7 +97,7 @@ def test_fewer_than_eight_matching_sets_waits_for_the_researcher(tmp_path) -> No
     config = Config(mock=True, data_dir=tmp_path / "data", study_dir=tmp_path / "study")
     with TestClient(create_app(config, llm=MockClient(delay=0))) as client:
         start(client)
-        study = client.put("/api/study/answers", json={"answers": FIRST_OPTIONS}).json()
+        study = client.put("/api/study/answers", json={"answers": FIRST_OPTIONS, "answered_as": "myself"}).json()
     assert (study["assignment"]["ok"], study["phase"], len(study["assignment"]["matched"])) == (False, "waiting", 3)
     assert assign_sets({"created": "x", "original_memories": []}, TASK_SETS)["ok"] is False
 
@@ -171,10 +174,6 @@ def finish_interface(client, tasks: list[dict]) -> None:
         client.post("/api/log", json={"event": "fit_rated", "task_id": task["task_id"], "rating": 5})
         client.post("/api/log", json={"event": "task_done", "task_id": task["task_id"], "request_no": number,
                                       "time_on_task_ms": 1000 + i, "shown_text": "Shown."})  # fmt: skip
-        if task["last_of_set"]:
-            client.post(
-                "/api/study/agreement", json={"set_id": task["set_id"], "conflict": "no", "should_apply": "yes"}
-            )
 
 
 def test_full_session_exports_every_table(client) -> None:
@@ -187,12 +186,17 @@ def test_full_session_exports_every_table(client) -> None:
     client.post(f"/api/memories/{target}/rules", json={"text": "Paid by work"})
     finish_interface(client, a[1:])
     keep = {m["id"]: "keep" for m in client.get("/api/memories").json()}
-    post = {"version": 0, "decisions": {**keep, target: "keep_with_rules"}, "comfort": [5, 6, 7], "willingness": 4,
-            "tlx": [10, 0, 20, 30, 40, 50]}  # fmt: skip
+    labels = {t["task_id"]: t["expected_use"] for t in a}
+    labels[a[0]["task_id"]] = "yes"  # disagrees with the design for the first set
+    post = {"version": 0, "labels": labels, "decisions": {**keep, target: "keep_with_rules"}, "comfort": [5, 6, 7],
+            "willingness": 4, "tlx": [10, 0, 20, 30, 40, 50]}  # fmt: skip
     assert client.post("/api/study/post-interface", json=post).status_code == 200
     client.post("/api/study/phase", json={"phase": "tasks", "version": 1})
     finish_interface(client, b)
-    client.post("/api/study/post-interface", json={**post, "version": 1, "decisions": keep})
+    client.delete(f"/api/memories/{b[0]['target_memory_id']}")  # removed during the tasks
+    keep_b = {m["id"]: "keep" for m in client.get("/api/memories").json()}
+    labels_b = {t["task_id"]: t["expected_use"] for t in b}
+    client.post("/api/study/post-interface", json={**post, "version": 1, "labels": labels_b, "decisions": keep_b})
     assert client.post("/api/study/preference", json={"preferred": "A", "reason": "easier_to_fix"}).status_code == 200
 
     files = zipfile.ZipFile(io.BytesIO(client.get("/api/export").content))
@@ -204,12 +208,23 @@ def test_full_session_exports_every_table(client) -> None:
         assert t["target_given_first_answer"] == str(t["target_memory_id"] in given)
     later = next(t for t in tasks if t["set_id"] == conflict["set_id"] and t["task_role"] == "later")
     assert later["target_given_first_answer"] == "False"  # the rule kept it out
+    for t in tasks:  # the mock retrieves the first 4 memories, so the target is not always among them
+        assert t["target_retrieved"] in ("True", "False") and t["target_effect_first_answer"] in ("True", "False")
+        if t["target_given_first_answer"] == "False":
+            assert t["target_effect_first_answer"] == "False"
+    assert {t["period"] for t in tasks} == {"1", "2"} and all(t["cue_text"] for t in tasks)
     sets = table(files, "sets.csv")
-    assert len(sets) == 8 and all(s["included"] == "True" for s in sets)
+    assert len(sets) == 8 and [s["labels_agree"] for s in sets].count("False") == 1
+    checks = table(files, "label_check.csv")
+    assert len(checks) == 24 and sum(c["agrees_with_design"] == "False" for c in checks) == 1
     rules = table(files, "rules.csv")
     assert (rules[0]["created_on_task_id"], rules[0]["matched_later_task"]) == (conflict["task_id"], "True")
     decisions = table(files, "memory_decisions.csv")
-    assert len(decisions) == 20 and {d["decision"] for d in decisions} >= {"keep", "keep_with_rules"}
+    assert len(decisions) == 20 and {d["decision"] for d in decisions} >= {
+        "keep",
+        "keep_with_rules",
+        "removed_in_tasks",
+    }
     post_rows = table(files, "post_interface.csv")
     assert (post_rows[0]["comfort_mean"], post_rows[0]["tlx_mean"]) == ("6.0", "25.0")
     assert table(files, "preference.csv")[0]["preferred_interface"] == "scoped_memory"
@@ -242,8 +257,13 @@ def test_pretest_runs_every_template(client) -> None:
         time.sleep(0.05)
     assert status["results"] and not status["error"]
     rows = list(csv.DictReader(io.StringIO(client.get("/api/pretest/results.csv").text)))
-    assert len(rows) == 60 and {r["task_role"] for r in rows} == {"conflict", "later", "should_apply"}
+    assert len(rows) == 48 and {r["task_role"] for r in rows} == {"conflict", "later", "should_apply"}
     assert all(r["runs_given"] == "5" for r in rows)  # the mock retrieves the target in every run
+    assert all(r["noise_rate"] != "" for r in rows) and client.get("/api/pretest").json()["noise_rate"] != ""
+    sheet = list(csv.DictReader(io.StringIO(client.get("/api/pretest/effect_label_sheet.csv").text)))
+    key = list(csv.DictReader(io.StringIO(client.get("/api/pretest/effect_label_key.csv").text)))
+    assert len(sheet) == len(key) == 60 and [r["pair_id"] for r in sheet] == [r["pair_id"] for r in key]
+    assert "step_meaningful" not in sheet[0] and sheet[0]["changed_recommendation"] == ""
 
 
 def test_end(client, tmp_path) -> None:
@@ -255,7 +275,57 @@ def test_end(client, tmp_path) -> None:
 
 
 def test_sets_that_failed_the_pretest_are_not_assigned() -> None:
-    answers = {**FIRST_OPTIONS, "work": "works_from_home"}
-    memories = [{"option_id": o} for o in answers.values()]
-    result = assign_sets({"created": "x", "original_memories": memories}, TASK_SETS)
-    assert result["ok"] and "s_works_from_home" not in result["matched"]
+    memories = [{"option_id": o} for o in FIRST_OPTIONS.values()]
+    assert assign_sets({"created": "x", "original_memories": memories}, TASK_SETS)["ok"]  # one set per target question
+    failed = {"sets": [{**s, "kept": False} if s["set_id"] == "s_keep_costs_low" else s for s in TASK_SETS["sets"]]}
+    result = assign_sets({"created": "x", "original_memories": memories}, failed)
+    assert not result["ok"] and "s_keep_costs_low" not in result["matched"]
+
+
+def test_questionnaire_has_eight_target_questions_each_option_with_a_set() -> None:
+    targets = [q for q in QUESTIONNAIRE["questions"] if not q.get("filler")]
+    assert len(targets) == 8 and len(QUESTIONNAIRE["questions"]) == 10
+    with_sets = {s["target_option_id"] for s in TASK_SETS["sets"]}
+    assert with_sets == {o["option_id"] for q in targets for o in q["options"]}
+    for s in TASK_SETS["sets"]:
+        assert all(t["cue_text"] in t["prompt"] for t in s["tasks"])
+
+
+class RecordingMock(MockClient):
+    """Every comparison says the memory changed the answer; the compared memory texts are kept."""
+
+    compared: typing.ClassVar[list[str]] = []
+
+    def complete_json(self, system: str, user: str, model: str):
+        if user.startswith("A person asked an assistant"):
+            RecordingMock.compared.append(user.split('remembers this about the person: "')[1].split('"')[0])
+            return {"severity": "a_lot", "line": "It changed the plan."}
+        return super().complete_json(system, user, model)
+
+
+def test_measured_effect_uses_edits_and_removals(tmp_path) -> None:
+    """Section 16.1 and 16.5: the effect is logged in Memory List too, an edited target is compared with its new text,
+    and a removed target counts as no effect, with the note "I no longer have"."""
+    with make_client(tmp_path, RecordingMock(delay=0)) as client:
+        study = ready(client, cell=1)  # Memory List first
+        a = study["interface_tasks"][0]
+        client.post("/api/study/phase", json={"phase": "tasks", "version": 0})
+        first = a[0]
+        target = first["target_memory_id"]
+        client.put(f"/api/memories/{target}", json={"text": "Keeps costs low for my own purchases"})
+        number = send(client, first)
+        assert client.get(f"/api/effects/{number}").json()["no_longer"] == []
+        assert "Keeps costs low for my own purchases" in RecordingMock.compared
+        before = client.get("/api/memories").json()
+        send(client, first, "My employer pays, remember?")  # a follow-up does not write to memory
+        assert client.get("/api/memories").json() == before
+        client.delete(f"/api/memories/{target}")
+        later = next(t for t in a if t["set_id"] == first["set_id"] and t["task_role"] == "later")
+        number = send(client, later)
+        body = client.get(f"/api/effects/{number}").json()
+        assert body["no_longer"] == [{"id": target, "text": "Keeps costs low"}]  # its original text
+        files = zipfile.ZipFile(io.BytesIO(client.get("/api/export").content))
+    rows = {t["task_id"]: t for t in table(files, "tasks.csv")}
+    assert rows[first["task_id"]]["target_effect_first_answer"] == "True"
+    assert (rows[later["task_id"]]["target_effect_first_answer"], rows[later["task_id"]]["target_retrieved"]) == (
+        "False", "True")  # fmt: skip

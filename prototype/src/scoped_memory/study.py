@@ -87,7 +87,8 @@ def interface_tasks(study: Study, version: int) -> list[dict[str, Any]]:
         target = by_option[s["target_option_id"]]
         tasks.append({
             "task_id": f"{s['set_id']}:{role}", "set_id": s["set_id"], "topic": s["topic"], "order_index": order,
-            "task_role": role, "prompt": task["prompt"], "situation": task["situation"],
+            "task_role": role, "prompt": task["prompt"], "cue_text": task.get("cue_text", ""),
+            "situation": task["situation"],
             "expected_use": task["expected_use"], "target_memory_id": target["id"],
             "target_memory_text": target["text"],
             "last_of_set": role == "should_apply",

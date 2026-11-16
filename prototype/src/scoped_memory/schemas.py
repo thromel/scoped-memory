@@ -67,6 +67,7 @@ class PhaseIn(BaseModel):
 
 class AnswersIn(BaseModel):
     answers: dict[str, Text]  # question id -> option id
+    answered_as: Literal["myself", "invented"] | None = None  # "Did you answer as yourself or as an invented person?"
 
 
 YesNo = Literal["yes", "no"]
@@ -74,16 +75,9 @@ Agree = Annotated[int, Field(ge=1, le=7)]
 Slider = Annotated[int, Field(ge=0, le=100)]
 
 
-class AgreementIn(BaseModel):
-    """The agreement check after a set's should-apply task."""
-
-    set_id: Text
-    conflict: YesNo  # in the first two tasks, should the assistant have used the memory?
-    should_apply: YesNo  # in the last task?
-
-
 class PostInterfaceIn(BaseModel):
     version: Literal[0, 1]
+    labels: dict[str, YesNo] = {}  # task id -> should the assistant have used the set's memory? (label check)
     decisions: dict[str, Literal["keep", "keep_with_rules", "delete"]]  # memory id -> decision
     comfort: Annotated[list[Agree], Field(min_length=3, max_length=3)]
     willingness: Agree

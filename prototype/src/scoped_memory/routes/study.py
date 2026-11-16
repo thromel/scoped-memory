@@ -15,15 +15,15 @@ from fastapi.responses import Response
 from .. import export, pretest
 from ..config import INTERFACES, MODELS
 from ..memory import as_memories
-from ..schemas import AgreementIn, AnswersIn, PhaseIn, PostInterfaceIn, PreferenceIn, StudyStartIn
+from ..schemas import AnswersIn, PhaseIn, PostInterfaceIn, PreferenceIn, StudyStartIn
 from ..services import Services, ServicesDep
 from ..study import CELLS, assign_sets, interface_of, interface_tasks, original_memories
 
 router = APIRouter(prefix="/api", tags=["study"])
 
 # Fields only the server writes; a progress update cannot overwrite them.
-DERIVED = {"cell", "first_interface", "order", "swap", "created", "answers", "original_memories", "assignment",
-           "agreements", "post_interface", "preference"}  # fmt: skip
+DERIVED = {"cell", "first_interface", "order", "swap", "created", "answers", "answered_as", "original_memories",
+           "assignment", "label_check", "post_interface", "preference"}  # fmt: skip
 
 
 def _now() -> str:
@@ -110,7 +110,7 @@ def get_questionnaire(s: ServicesDep) -> dict:
     q = study_file(s, "questionnaire.json")
     questions = [{**x, "options": [{k: o[k] for k in ("option_id", "text")} for o in x["options"]]}
                  for x in q["questions"]]  # fmt: skip
-    return {"intro": q.get("intro", ""), "questions": questions}
+    return {"intro": q.get("intro", ""), "questions": questions, "answered_as": q.get("answered_as")}
 
 
 @router.put("/study/answers")
@@ -122,12 +122,18 @@ def save_answers(body: AnswersIn, s: ServicesDep) -> dict:
     if set(body.answers) != set(valid) or any(body.answers[q] not in valid[q] for q in valid):
         raise HTTPException(422, "Answer every question with one of its options")
     study = _study(s)
-    study.update(answers=body.answers, original_memories=original_memories(body.answers, questionnaire))
+    if questionnaire.get("answered_as") and body.answered_as is None:
+        raise HTTPException(422, "Say whether you answered as yourself or as an invented person")
+    study.update(
+        answers=body.answers,
+        answered_as=body.answered_as,
+        original_memories=original_memories(body.answers, questionnaire),
+    )
     study["assignment"] = assign_sets(study, study_file(s, "task_sets.json"))
     if not study["assignment"]["ok"]:
         study["phase"] = "waiting"
     s.store.save_study(study)
-    s.log("answers_saved", answers=body.answers, assignment=study["assignment"]["halves"],
+    s.log("answers_saved", answers=body.answers, answered_as=body.answered_as, assignment=study["assignment"]["halves"],
           matched=study["assignment"]["matched"])  # fmt: skip
     return _study_view(s)
 
@@ -153,24 +159,16 @@ def start_phase(body: PhaseIn, s: ServicesDep) -> dict:
 
 
 # ---------- Checks and end-of-interface answers ----------
-@router.post("/study/agreement")
-def add_agreement(body: AgreementIn, s: ServicesDep) -> dict:
-    study = _study(s)
-    study.setdefault("agreements", {})[body.set_id] = {"conflict": body.conflict, "should_apply": body.should_apply}
-    s.store.save_study(study)
-    s.log("agreement_answered", **body.model_dump())
-    return {"ok": True}
-
-
 @router.post("/study/post-interface")
 def add_post_interface(body: PostInterfaceIn, s: ServicesDep) -> dict:
     """Memory decisions, comfort, willingness and NASA-TLX for one interface."""
     study = _study(s)
     iface = interface_of(study, body.version)
-    answer = body.model_dump(exclude={"version"})
+    answer = body.model_dump(exclude={"version", "labels"})
     study.setdefault("post_interface", {})[iface] = answer
+    study.setdefault("label_check", {})[iface] = body.labels
     s.store.save_study(study)
-    s.log("post_interface_answered", post_interface=iface, **answer)
+    s.log("post_interface_answered", post_interface=iface, labels=body.labels, **answer)
     return {"ok": True}
 
 
@@ -205,7 +203,7 @@ def assignment(s: ServicesDep) -> dict:
 
 
 # ---------- Template pre-test ----------
-_pretest: dict[str, Any] = {"running": False, "done": 0, "total": 0, "error": ""}
+_pretest: dict[str, Any] = {"running": False, "done": 0, "total": 0, "error": "", "noise_rate": ""}
 
 
 @router.post("/pretest")
@@ -214,7 +212,6 @@ def start_pretest(s: ServicesDep) -> dict:
     if _pretest["running"]:
         return _pretest
     task_sets = study_file(s, "task_sets.json")
-    out = s.store.data_dir / "pretest_results.csv"
 
     def progress(done: int, total: int) -> None:
         _pretest.update(done=done, total=total)
@@ -222,7 +219,8 @@ def start_pretest(s: ServicesDep) -> dict:
     def run() -> None:
         try:
             rows = pretest.run(s, task_sets, study_file(s, "questionnaire.json"), progress=progress)
-            out.write_text(pretest.to_csv(rows))
+            pretest.write_all(s.store.data_dir, rows, pretest.run.pairs)
+            _pretest["noise_rate"] = pretest.noise_rate(rows)
         except Exception as e:  # shown in the panel
             _pretest["error"] = str(e)[:300]
         finally:
@@ -238,13 +236,20 @@ def pretest_status(s: ServicesDep) -> dict:
     return {**_pretest, "results": (s.store.data_dir / "pretest_results.csv").exists()}
 
 
-@router.get("/pretest/results.csv")
-def pretest_results(s: ServicesDep) -> Response:
-    path = s.store.data_dir / "pretest_results.csv"
+PRETEST_FILES = {"results.csv": "pretest_results.csv", "effect_label_sheet.csv": "effect_label_sheet.csv",
+                 "effect_label_key.csv": "effect_label_key.csv"}  # fmt: skip
+
+
+@router.get("/pretest/{name}")
+def pretest_file(name: str, s: ServicesDep) -> Response:
+    """The pre-test results, and the label sheet and key for checking the comparison step (section 16.2)."""
+    if name not in PRETEST_FILES:
+        raise HTTPException(404, "No such file")
+    path = s.store.data_dir / PRETEST_FILES[name]
     if not path.exists():
         raise HTTPException(404, "No pre-test results yet")
     return Response(path.read_text(), media_type="text/csv",
-                    headers={"Content-Disposition": 'attachment; filename="pretest_results.csv"'})  # fmt: skip
+                    headers={"Content-Disposition": f'attachment; filename="{PRETEST_FILES[name]}"'})  # fmt: skip
 
 
 # ---------- Export ----------

@@ -37,22 +37,27 @@ export async function showEffects(turn, original, mode) {
   }
   turn.original = original;
   turn.effects = data.effects;
+  turn.unchanged = data.unchanged || [];
   turn.off = new Set();  // memory ids switched off for this answer
   const byId = Object.fromEntries(state.memories.map(m => [m.id, m]));
   const leftOut = data.left_out.filter(id => byId[id]).map(id => quote(byId[id].text));
-  const note = leftOut.length
-    ? el("p", { className: "label", textContent: `I left out ${leftOut.join(" and ")} because of your rules.` })
-    : "";
+  // Section 16.5: a removed memory that retrieval would have picked gets a note, parallel to the rules note.
+  const noLonger = (data.no_longer || []).map(m => quote(m.text));
+  const note = el("div", {},
+    leftOut.length ? el("p", { className: "label", textContent: `I left out ${leftOut.join(" and ")} because of your rules.` }) : "",
+    noLonger.length ? el("p", { className: "label", textContent: `I no longer have ${noLonger.join(" and ")}.` }) : "");
   const box = turn.querySelector(".effects");
-  const count = data.effects.length;
-  if (!count && !leftOut.length) {
+  // Memory List names every memory given to the model; Scoped Memory adds those with no clear change below the lines.
+  const count = mode === "used" ? data.effects.length + turn.unchanged.length : data.effects.length;
+  if (!count && !turn.unchanged.length && !leftOut.length && !noLonger.length) {
     const nothing = mode === "changed" ? "Your memories didn't change this answer" : "No memories used";
     pill.replaceChildren(svg("memory"), el("span", { textContent: nothing }));
     return;  // nothing to open
   }
   if (mode === "used") renderUsed(turn, box, note);
   else renderChanged(turn, box, note);
-  const label = mode === "used" ? `${plural(count, "memory")} used` : `${plural(count, "memory")} changed this answer`;
+  const label = mode === "used" ? `${plural(count, "memory")} used`
+    : count ? `${plural(count, "memory")} changed this answer` : "Your memories didn't change this answer";
   pill.replaceChildren(svg("memory"), el("span", { textContent: label }), chevron());
   pill.disabled = false;
   pill.onclick = () => setDetails(turn, pill, pill.getAttribute("aria-expanded") !== "true");
@@ -64,7 +69,7 @@ export async function showEffects(turn, original, mode) {
 /** Version 2: memory names only, like product citations. */
 function renderUsed(turn, box, note) {
   const list = el("ul", { className: "used" });
-  for (const effect of turn.effects) {
+  for (const effect of [...turn.effects, ...turn.unchanged]) {
     const memory = state.memories.find(m => m.id === effect.memory_id);
     const edit = el("button", { textContent: "Edit", className: "ghost", onclick: () => memory && editMemory(memory) });
     const remove = el("button", { textContent: "Remove", className: "ghost remove", onclick: () => memory && removeMemory(memory) });
@@ -79,12 +84,16 @@ function renderUsed(turn, box, note) {
 
 /** Version 3: what each memory changed, with a switch and a Fix menu. */
 function renderChanged(turn, box, note) {
+  const unchanged = turn.unchanged.length
+    ? el("div", { className: "unchanged" }, el("h3", { textContent: "Used, no clear change" }),
+      ...turn.unchanged.map(effect => effectLine(turn, effect)))
+    : "";
   if (!turn.effects.length) {
-    box.replaceChildren(el("p", { className: "label", textContent: "Your memories didn't change this answer." }), note);
+    box.replaceChildren(el("p", { className: "label", textContent: "Your memories didn't change this answer." }), unchanged, note);
     return;
   }
   const lines = turn.effects.map(effect => effectLine(turn, effect));
-  box.replaceChildren(el("h3", { textContent: "What your memories changed" }), ...lines.slice(0, LINES_SHOWN), note);
+  box.replaceChildren(el("h3", { textContent: "What your memories changed" }), ...lines.slice(0, LINES_SHOWN), unchanged, note);
   if (lines.length > LINES_SHOWN) {
     const more = el("button", { className: "link", textContent: `Show ${plural(lines.length - LINES_SHOWN, "more memory")}` });
     more.style.marginBottom = "10px";
@@ -108,7 +117,8 @@ function effectLine(turn, effect) {
   const line = el("div", { className: "effect" },
     el("div", { className: "top" },
       el("div", { className: "what" },
-        el("strong", {}, svg("memory"), quote(effect.memory_text)), el("span", { textContent: effect.line })),
+        el("strong", {}, svg("memory"), quote(effect.memory_text)),
+        effect.severity === "no_meaningful_change" ? "" : el("span", { textContent: effect.line })),
       el("label", { className: "switch" }, input, "Use"),
       fix));
   fix.onclick = () => toggleMenu(turn, effect, line, fix);
@@ -121,7 +131,7 @@ export async function setUse(turn, effect, on, source = "switch") {
   else turn.off.add(effect.memory_id);
   effect.input.checked = on;
   logEvent({ event: "switch_changed", request_no: turn.rn, memory_id: effect.memory_id, value: on ? "on" : "off", source });
-  const off = turn.effects.filter(e => turn.off.has(e.memory_id));
+  const off = [...turn.effects, ...turn.unchanged].filter(e => turn.off.has(e.memory_id));
   const banner = turn.querySelector(".banner");
   if (!off.length) {
     banner.hidden = true;

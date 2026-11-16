@@ -15,15 +15,19 @@ from .study import all_tasks, interface_of
 Row = dict[str, Any]
 
 COLUMNS = {
-    "participants.csv": ["participant", "cell", "first_interface", "set_swap", "start", "end"],
+    "participants.csv": ["participant", "cell", "first_interface", "set_swap", "answered_as", "start", "end"],
     "questionnaire.csv": ["participant", "question_id", "option_id"],
     "memories.csv": ["participant", "memory_id", "option_id", "text"],
     "tasks.csv": [
-        "participant", "interface", "set_id", "task_id", "task_role", "order_index", "prompt", "situation",
-        "expected_use", "target_memory_id", "target_given_first_answer", "target_given_final_answer", "fit_rating",
+        "participant", "interface", "period", "set_id", "task_id", "task_role", "order_index", "prompt", "cue_text",
+        "situation", "expected_use", "target_memory_id", "target_effect_first_answer", "target_retrieved",
+        "target_given_first_answer", "target_given_final_answer", "fit_rating",
         "n_followups", "time_on_task_ms", "first_message_id", "final_message_id",
     ],
-    "sets.csv": ["participant", "interface", "set_id", "agree_conflict", "agree_should_apply", "included"],
+    "sets.csv": ["participant", "interface", "period", "set_id", "labels_agree"],
+    "label_check.csv": [
+        "participant", "interface", "set_id", "task_id", "task_role", "expected_use", "answer", "agrees_with_design",
+    ],
     "answers.csv": ["participant", "task_id", "message_id", "is_first", "is_final", "text", "shown_text"],
     "actions.csv": ["participant", "interface", "task_id", "timestamp", "action", "memory_id", "details"],
     "rules.csv": [
@@ -69,7 +73,10 @@ def _turns(log: list[Row]) -> dict[str, list[Row]]:
             continue
         same = [t for t in turns[tid] if t["request_no"] == e.get("request_no")]
         if e["event"] == "request_sent":
-            turns[tid].append({"request_no": e["request_no"], "sent": e, "answer": None, "off": {}, "index": index})
+            turns[tid].append({"request_no": e["request_no"], "sent": e, "answer": None, "off": {}, "index": index,
+                               "effects": {}})  # fmt: skip
+        elif e["event"] == "effect_computed" and same:
+            same[-1]["effects"][e["memory_id"]] = e.get("severity") != "no_meaningful_change"
         elif e["event"] == "answer_shown" and same:
             same[-1]["answer"] = e.get("answer_text")
         elif e["event"] == "switch_changed" and same and e.get("memory_id"):
@@ -104,6 +111,21 @@ def given(turn: Row | None, memory_id: str, final: bool = False) -> bool | str:
     return inside and not (final and turn["off"].get(memory_id))
 
 
+def effect(turn: Row | None, memory_id: str) -> bool | str:
+    """Section 16.1: did the memory make a meaningful change in this answer, by the comparison step? A memory that
+    was not given to the model (removed, or kept out by a rule) made none."""
+    if turn is None:
+        return ""
+    return bool(given(turn, memory_id) and turn["effects"].get(memory_id))
+
+
+def retrieved(turn: Row | None, memory_id: str) -> bool | str:
+    """Whether retrieval from the original memories (with edits, ignoring rules and removals) picked the memory."""
+    if turn is None or "retrieved_from_original" not in turn["sent"]:
+        return ""
+    return memory_id in turn["sent"]["retrieved_from_original"]
+
+
 def tables(code: str, study: dict[str, Any], log: list[Row]) -> dict[str, list[Row]]:
     """Every table for one participant."""
     t: dict[str, list[Row]] = {name: [] for name in COLUMNS}
@@ -113,6 +135,7 @@ def tables(code: str, study: dict[str, Any], log: list[Row]) -> dict[str, list[R
             "cell": study.get("cell"),
             "first_interface": study.get("first_interface"),
             "set_swap": bool(study.get("swap")),
+            "answered_as": study.get("answered_as") or "",
             "start": study.get("created"),
             "end": study.get("completed"),
         }
@@ -138,7 +161,9 @@ def tables(code: str, study: dict[str, Any], log: list[Row]) -> dict[str, list[R
         t["tasks.csv"].append({
             "participant": code, **{k: task[k] for k in ("interface", "set_id", "task_id", "task_role", "order_index",
                                                          "prompt", "situation", "expected_use")},
-            "target_memory_id": target, "target_given_first_answer": given(first, target),
+            "period": study.get("order", []).index(task["interface"]) + 1, "cue_text": task.get("cue_text", ""),
+            "target_memory_id": target, "target_effect_first_answer": effect(first, target),
+            "target_retrieved": retrieved(first, target), "target_given_first_answer": given(first, target),
             "target_given_final_answer": given(final, target, final=True),
             "fit_rating": fit.get("rating") if fit else "",
             # resends of the prompt after a page reload are not follow-ups
@@ -161,15 +186,31 @@ def tables(code: str, study: dict[str, Any], log: list[Row]) -> dict[str, list[R
                 }
             )
 
-    agreements = study.get("agreements") or {}
+    # Label check (section 16.4): every answer is exported; no set is excluded here.
+    label_check = study.get("label_check") or {}
     for v in (0, 1) if "first_interface" in study else ():
         iface = interface_of(study, v)
-        for set_id in dict.fromkeys(x["set_id"] for x in tasks.values() if x["interface"] == iface):
-            a = agreements.get(set_id, {})
-            ok_c, ok_s = a.get("conflict") == "no", a.get("should_apply") == "yes"
-            t["sets.csv"].append({"participant": code, "interface": iface, "set_id": set_id,
-                                  "agree_conflict": ok_c if a else "", "agree_should_apply": ok_s if a else "",
-                                  "included": ok_c and ok_s})  # fmt: skip
+        answers = label_check.get(iface, {})
+        mine = [x for x in tasks.values() if x["interface"] == iface]
+        for x in mine:
+            answer = answers.get(x["task_id"], "")
+            t["label_check.csv"].append(
+                {
+                    "participant": code,
+                    "interface": iface,
+                    "set_id": x["set_id"],
+                    "task_id": x["task_id"],
+                    "task_role": x["task_role"],
+                    "expected_use": x["expected_use"],
+                    "answer": answer,
+                    "agrees_with_design": answer == x["expected_use"] if answer else "",
+                }
+            )
+        for set_id in dict.fromkeys(x["set_id"] for x in mine):
+            got = [answers.get(x["task_id"]) for x in mine if x["set_id"] == set_id]
+            agree = all(answers.get(x["task_id"]) == x["expected_use"] for x in mine if x["set_id"] == set_id)
+            t["sets.csv"].append({"participant": code, "interface": iface, "period": v + 1, "set_id": set_id,
+                                  "labels_agree": agree if all(got) else ""})  # fmt: skip
 
     rules_saved = []
     removed = {e.get("rule_id") for e in log if e["event"] == "rule_removed"}
@@ -238,12 +279,13 @@ def tables(code: str, study: dict[str, Any], log: list[Row]) -> dict[str, list[R
 
     for iface, post in (study.get("post_interface") or {}).items():
         for m in study.get("original_memories", []):
+            # The decision screen lists only the memories that still exist; the others were removed during the tasks.
             t["memory_decisions.csv"].append(
                 {
                     "participant": code,
                     "interface": iface,
                     "memory_id": m["id"],
-                    "decision": post["decisions"].get(m["id"], "deleted_during_tasks"),
+                    "decision": post["decisions"].get(m["id"], "removed_in_tasks"),
                     "was_misapplied_in_tasks": m["id"] in misapplied[iface],
                 }
             )

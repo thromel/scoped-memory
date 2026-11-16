@@ -1,23 +1,25 @@
-"""Study measures from the prototype's export.
+"""Study measures from the prototype's export (spec section 16.7).
 
 Usage: python3 analysis/compute_metrics.py study-data-all.zip [--out-dir .]
-(the zip, or a folder holding its CSV files). Standard library only.
+(the zip, or a folder holding its CSV files). The measures, the permutation test and the bootstrap need only the
+standard library; the mixed-effects model needs statsmodels and the plot needs matplotlib, e.g.
+  uv run --with statsmodels --with matplotlib python analysis/compute_metrics.py study-data-all.zip
+Without them, those two parts are skipped with a message.
 
-Writes metrics_by_participant.csv (one row per participant x interface, over included sets: both agreement answers
-match the design) and comparison.csv (Memory List vs Scoped Memory, paired by participant).
+Primary outcome, per task set: set_success = yes when the target memory made no meaningful change in the first answer
+of the later similar task (target_effect_first_answer = no) and did make one in the should-apply task (yes). All sets
+count. later_effect (RQ1) and help_kept (RQ2) are its two parts, as shares per participant and interface.
 
-Per participant x interface (spec, section 12):
-- later_misapplication (primary): share of later tasks whose first answer was given the target memory.
-- help_kept: share of should-apply tasks whose first answer was given the target memory.
-- correction_any: share of conflict tasks with any correction (a follow-up message, switching the memory off, a Fix
-  choice other than "It's right", a saved rule, an edit, a deletion or "don't use again"); counts by kind; and
-  rules_matched_later: share of saved rules that kept their memory out of the set's later task.
-- deleted_share: share of memories deleted (at the end, or during the tasks); kept_with_rules (Scoped Memory).
-- comfort_mean, willingness, tlx_mean, fit_mean, time_per_task_ms.
-comparison.csv: for each measure, the paired difference (Scoped Memory minus Memory List) with a 95% bootstrap
-confidence interval, the Wilcoxon signed-rank test (exact for up to 20 pairs), the matched-pairs rank-biserial
-correlation, and the mean difference by which interface came first (order x interface check). Cronbach's alpha of the
-three comfort items is written to summary.csv.
+Writes:
+- set_success.csv: one row per participant x interface x set.
+- metrics_by_participant.csv: one row per participant x interface (shares, and the descriptive measures).
+- results.csv: for all sets and, as the sensitivity analysis, without the sets where a label-check answer disagrees
+  with the design: the mixed-effects logistic model (fixed: interface, period; random intercepts: participant, task
+  set) with the odds ratio for Scoped Memory and its 95% interval, the difference in success rates (Scoped Memory minus
+  Memory List, per participant) with a 95% bootstrap interval, and an exact sign-flip permutation test on it.
+- descriptives.csv: memory decisions, comfort (with Cronbach's alpha), willingness, fit, time and NASA-TLX by
+  interface, descriptive only.
+- set_success_by_cell.png and set_success_by_cell.csv: set_success for the four counterbalancing cells (no test).
 """
 
 from __future__ import annotations
@@ -30,26 +32,64 @@ import math
 import random
 import sys
 import zipfile
-from collections import Counter, defaultdict
+from collections import defaultdict
 from pathlib import Path
-from statistics import mean, pvariance
+from statistics import mean, pstdev, pvariance
 
-TABLES = ["participants.csv", "tasks.csv", "sets.csv", "actions.csv", "rules.csv", "memory_decisions.csv",
-          "post_interface.csv"]  # fmt: skip
-CORRECTIONS = ["followup_message", "switch_off", "fix_choice", "rule_saved", "memory_edit", "memory_delete",
-               "dont_use_again"]  # fmt: skip
-COLUMNS = [
-    "participant", "interface", "first_interface", "included_sets",
-    "later_misapplication", "later_n", "help_kept", "should_apply_n",
-    "correction_any", "conflict_n", *[f"n_{k}" for k in CORRECTIONS], "rules_saved", "rules_matched_later",
-    "deleted_share", "kept_with_rules", "comfort_mean", "willingness", "tlx_mean", "fit_mean", "time_per_task_ms",
-]  # fmt: skip
-MEASURES = ["later_misapplication", "help_kept", "correction_any", "deleted_share", "comfort_mean", "willingness",
-            "tlx_mean", "fit_mean", "time_per_task_ms"]  # fmt: skip
-COMPARISON_COLUMNS = ["measure", "n_pairs", "mean_memory_list", "mean_scoped_memory", "mean_difference", "ci_low",
-                      "ci_high", "wilcoxon_w_plus", "p_value", "rank_biserial", "difference_memory_list_first",
-                      "difference_scoped_memory_first"]  # fmt: skip
+TABLES = ["participants.csv", "tasks.csv", "label_check.csv", "memory_decisions.csv", "post_interface.csv"]
 ML, SM = "memory_list", "scoped_memory"
+SET_COLUMNS = [
+    "participant",
+    "interface",
+    "period",
+    "cell",
+    "set_id",
+    "later_effect",
+    "should_apply_effect",
+    "set_success",
+    "labels_agree",
+]
+PARTICIPANT_COLUMNS = [
+    "participant",
+    "interface",
+    "period",
+    "cell",
+    "n_sets",
+    "set_success",
+    "later_effect",
+    "help_kept",
+    "removed_share",
+    "kept_with_rules",
+    "comfort_mean",
+    "willingness",
+    "tlx_mean",
+    "fit_mean",
+    "time_per_task_ms",
+]
+RESULT_COLUMNS = [
+    "analysis",
+    "n_participants",
+    "n_sets",
+    "success_memory_list",
+    "success_scoped_memory",
+    "rate_difference",
+    "rate_ci_low",
+    "rate_ci_high",
+    "permutation_p",
+    "odds_ratio",
+    "or_ci_low",
+    "or_ci_high",
+    "model_note",
+]
+DESCRIPTIVE = [
+    "removed_share",
+    "kept_with_rules",
+    "comfort_mean",
+    "willingness",
+    "tlx_mean",
+    "fit_mean",
+    "time_per_task_ms",
+]
 
 Row = dict[str, str]
 
@@ -64,10 +104,6 @@ def read_tables(source: Path) -> dict[str, list[Row]]:
     return {name: list(csv.DictReader(io.StringIO(t))) for name, t in text.items()}
 
 
-def share(n: int, of: int) -> float | str:
-    return round(n / of, 4) if of else ""
-
-
 def number(value) -> float | None:
     try:
         return float(value)
@@ -80,97 +116,92 @@ def avg(values) -> float | str:
     return round(mean(values), 4) if values else ""
 
 
-def compute(t: dict[str, list[Row]]) -> list[dict]:
-    first_of = {p["participant"]: p["first_interface"] for p in t["participants.csv"]}
-    included = {(s["participant"], s["interface"], s["set_id"]) for s in t["sets.csv"] if s["included"] == "True"}
-    actions = defaultdict(list)
-    for a in t["actions.csv"]:
-        actions[(a["participant"], a["task_id"])].append(a)
-    post = {(p["participant"], p["interface"]): p for p in t["post_interface.csv"]}
+def share(flags: list[bool]) -> float | str:
+    return round(sum(flags) / len(flags), 4) if flags else ""
+
+
+# ---------- Measures ----------
+def set_rows(t: dict[str, list[Row]]) -> list[dict]:
+    """One row per participant x interface x set: the measured effect on its later and should-apply tasks."""
+    cell = {p["participant"]: p.get("cell", "") for p in t["participants.csv"]}
+    disagree = {
+        (r["participant"], r["interface"], r["set_id"])
+        for r in t["label_check.csv"]
+        if r["agrees_with_design"] == "False"
+    }
+    by_set: dict[tuple, dict[str, Row]] = defaultdict(dict)
+    for x in t["tasks.csv"]:
+        by_set[(x["participant"], x["interface"], x["set_id"])][x["task_role"]] = x
+    out = []
+    for (p, iface, set_id), roles in sorted(by_set.items()):
+        later, should = roles.get("later"), roles.get("should_apply")
+        if not later or not should or "" in (later["target_effect_first_answer"], should["target_effect_first_answer"]):
+            continue  # an unfinished set
+        later_effect = later["target_effect_first_answer"] == "True"
+        should_effect = should["target_effect_first_answer"] == "True"
+        out.append(
+            {
+                "participant": p,
+                "interface": iface,
+                "period": int(later.get("period") or 0),
+                "cell": cell.get(p, ""),
+                "set_id": set_id,
+                "later_effect": later_effect,
+                "should_apply_effect": should_effect,
+                "set_success": (not later_effect) and should_effect,
+                "labels_agree": (p, iface, set_id) not in disagree,
+            }
+        )
+    return out
+
+
+def participant_rows(t: dict[str, list[Row]], sets: list[dict]) -> list[dict]:
+    post = {(r["participant"], r["interface"]): r for r in t["post_interface.csv"]}
     tasks = defaultdict(list)
     for x in t["tasks.csv"]:
         tasks[(x["participant"], x["interface"])].append(x)
-
+    decisions = defaultdict(list)
+    for d in t["memory_decisions.csv"]:
+        decisions[(d["participant"], d["interface"])].append(d["decision"])
     out = []
     for key in sorted(tasks):
-        participant, iface = key
-        mine = tasks[key]
-        kept = [x for x in mine if (participant, iface, x["set_id"]) in included]
-        row: dict = {"participant": participant, "interface": iface, "first_interface": first_of.get(participant, ""),
-                     "included_sets": len({x["set_id"] for x in kept})}  # fmt: skip
-        by_role = {r: [x for x in kept if x["task_role"] == r] for r in ("conflict", "later", "should_apply")}
-        later, helps = by_role["later"], by_role["should_apply"]
-        row["later_n"], row["should_apply_n"], row["conflict_n"] = len(later), len(helps), len(by_role["conflict"])
-        row["later_misapplication"] = share(sum(x["target_given_first_answer"] == "True" for x in later), len(later))
-        row["help_kept"] = share(sum(x["target_given_first_answer"] == "True" for x in helps), len(helps))
-
-        kinds, corrected = Counter(), 0
-        for x in by_role["conflict"]:
-            acts = [a for a in actions[(participant, x["task_id"])] if a["action"] in CORRECTIONS
-                    and not (a["action"] == "fix_choice" and a["details"] == "its_right")]  # fmt: skip
-            kinds.update(a["action"] for a in acts)
-            corrected += bool(acts)
-        row["correction_any"] = share(corrected, len(by_role["conflict"]))
-        for k in CORRECTIONS:
-            row[f"n_{k}"] = kinds[k]
-        rules = [r for r in t["rules.csv"] if r["participant"] == participant and r["interface"] == iface]
-        judged = [r for r in rules if r["matched_later_task"] in ("True", "False")]
-        row["rules_saved"] = len(rules)
-        row["rules_matched_later"] = share(sum(r["matched_later_task"] == "True" for r in judged), len(judged))
-
-        decisions = [
-            d for d in t["memory_decisions.csv"] if d["participant"] == participant and d["interface"] == iface
-        ]
-        deleted = sum(d["decision"] in ("delete", "deleted_during_tasks") for d in decisions)
-        row["deleted_share"] = share(deleted, len(decisions))
-        row["kept_with_rules"] = share(sum(d["decision"] == "keep_with_rules" for d in decisions), len(decisions)) \
-            if iface == SM else ""  # fmt: skip
+        p, iface = key
+        mine = [s for s in sets if (s["participant"], s["interface"]) == key]
+        dec = decisions.get(key, [])
         q = post.get(key, {})
-        for field in ("comfort_mean", "willingness", "tlx_mean"):
-            row[field] = q.get(field, "")
-        row["fit_mean"] = avg(number(x["fit_rating"]) for x in mine)
-        row["time_per_task_ms"] = avg(number(x["time_on_task_ms"]) for x in mine)
-        out.append(row)
+        out.append(
+            {
+                "participant": p,
+                "interface": iface,
+                "period": mine[0]["period"] if mine else "",
+                "cell": mine[0]["cell"] if mine else "",
+                "n_sets": len(mine),
+                "set_success": share([s["set_success"] for s in mine]),
+                "later_effect": share([s["later_effect"] for s in mine]),
+                "help_kept": share([s["should_apply_effect"] for s in mine]),
+                "removed_share": share([d in ("delete", "removed_in_tasks") for d in dec]),
+                "kept_with_rules": share([d == "keep_with_rules" for d in dec]) if iface == SM else "",
+                "comfort_mean": q.get("comfort_mean", ""),
+                "willingness": q.get("willingness", ""),
+                "tlx_mean": q.get("tlx_mean", ""),
+                "fit_mean": avg(number(x["fit_rating"]) for x in tasks[key]),
+                "time_per_task_ms": avg(number(x["time_on_task_ms"]) for x in tasks[key]),
+            }
+        )
     return out
 
 
 # ---------- Statistics ----------
-def ranks(values: list[float]) -> list[float]:
-    """Average ranks, 1-based."""
-    order = sorted(range(len(values)), key=lambda i: values[i])
-    result = [0.0] * len(values)
-    i = 0
-    while i < len(order):
-        j = i
-        while j + 1 < len(order) and values[order[j + 1]] == values[order[i]]:
-            j += 1
-        for k in range(i, j + 1):
-            result[order[k]] = (i + j) / 2 + 1
-        i = j + 1
-    return result
-
-
-def wilcoxon(differences: list[float]) -> tuple[float, float, float]:
-    """(W+, two-sided p, matched-pairs rank-biserial r). Zero differences are dropped. Exact p for up to 20 pairs,
-    otherwise a normal approximation."""
-    d = [x for x in differences if x != 0]
-    if not d:
-        return 0.0, 1.0, 0.0
-    r = ranks([abs(x) for x in d])
-    w_plus = sum(rk for rk, x in zip(r, d, strict=True) if x > 0)
-    total = sum(r)
-    rank_biserial = (2 * w_plus - total) / total
-    if len(d) <= 20:
-        sums = [
-            sum(rk for rk, s in zip(r, signs, strict=True) if s) for signs in itertools.product((0, 1), repeat=len(d))
-        ]
-        low = sum(s <= w_plus + 1e-9 for s in sums) / len(sums)
-        high = sum(s >= w_plus - 1e-9 for s in sums) / len(sums)
-        return w_plus, min(1.0, 2 * min(low, high)), rank_biserial
-    n = len(d)
-    mu, sigma = n * (n + 1) / 4, math.sqrt(n * (n + 1) * (2 * n + 1) / 24)
-    z = (w_plus - mu) / sigma
-    return w_plus, math.erfc(abs(z) / math.sqrt(2)), rank_biserial
+def sign_flip_p(differences: list[float]) -> float:
+    """Exact two-sided sign-flip permutation test of the mean difference (every sign pattern; 2^n patterns)."""
+    if not differences:
+        return 1.0
+    observed = abs(mean(differences))
+    hits = total = 0
+    for signs in itertools.product((1, -1), repeat=len(differences)):
+        total += 1
+        hits += abs(mean(s * d for s, d in zip(signs, differences, strict=True))) >= observed - 1e-12
+    return hits / total
 
 
 def bootstrap_ci(values: list[float], reps: int = 10000, seed: int = 0) -> tuple[float, float]:
@@ -191,38 +222,138 @@ def cronbach_alpha(items: list[list[float]]) -> float | str:
     return round(k / (k - 1) * (1 - item_var / total_var), 4) if total_var else ""
 
 
-def compare(rows: list[dict]) -> list[dict]:
-    by = {(r["participant"], r["interface"]): r for r in rows}
-    people = sorted({r["participant"] for r in rows})
+def mixed_model(sets: list[dict]) -> dict:
+    """Mixed-effects logistic regression of set_success on interface and period, with random intercepts for
+    participant and task set (statsmodels' BinomialBayesMixedGLM, fitted by variational Bayes; the interval is the
+    approximate 95% posterior interval). Returns the odds ratio for Scoped Memory vs Memory List."""
+    try:
+        import pandas as pd
+        from statsmodels.genmod.bayes_mixed_glm import BinomialBayesMixedGLM
+    except ImportError:
+        return {"model_note": "skipped: install statsmodels and pandas for the mixed-effects model"}
+    df = pd.DataFrame(
+        {
+            "success": [int(s["set_success"]) for s in sets],
+            "scoped": [int(s["interface"] == SM) for s in sets],
+            "second": [int(s["period"] == 2) for s in sets],
+            "participant": [s["participant"] for s in sets],
+            "set_id": [s["set_id"] for s in sets],
+        }
+    )
+    if df["success"].nunique() < 2 or df["scoped"].nunique() < 2:
+        return {"model_note": "skipped: no variation in the outcome or the interface"}
+    model = BinomialBayesMixedGLM.from_formula(
+        "success ~ scoped + second", {"participant": "0 + C(participant)", "set_id": "0 + C(set_id)"}, df
+    )
+    fit = model.fit_vb()
+    i = list(model.exog_names).index("scoped")
+    m, sd = float(fit.fe_mean[i]), float(fit.fe_sd[i])
+    return {
+        "odds_ratio": round(math.exp(m), 4),
+        "or_ci_low": round(math.exp(m - 1.96 * sd), 4),
+        "or_ci_high": round(math.exp(m + 1.96 * sd), 4),
+        "model_note": "BinomialBayesMixedGLM (variational Bayes): success ~ interface + period + (1|participant) "
+        "+ (1|set)",
+    }
+
+
+def analyse(name: str, sets: list[dict]) -> dict:
+    rates: dict[tuple[str, str], list[bool]] = defaultdict(list)
+    for s in sets:
+        rates[(s["participant"], s["interface"])].append(s["set_success"])
+    people = sorted({p for p, _ in rates if (p, ML) in rates and (p, SM) in rates})
+    diffs = [mean(rates[(p, SM)]) - mean(rates[(p, ML)]) for p in people]
+    row = {"analysis": name, "n_participants": len(people), "n_sets": len(sets)}
+    if diffs:
+        low, high = bootstrap_ci(diffs)
+        row.update(
+            {
+                "success_memory_list": round(mean(mean(rates[(p, ML)]) for p in people), 4),
+                "success_scoped_memory": round(mean(mean(rates[(p, SM)]) for p in people), 4),
+                "rate_difference": round(mean(diffs), 4),
+                "rate_ci_low": round(low, 4),
+                "rate_ci_high": round(high, 4),
+                "permutation_p": round(sign_flip_p(diffs), 4),
+            }
+        )
+    return {**row, **mixed_model(sets)}
+
+
+def descriptives(people: list[dict], t: dict[str, list[Row]]) -> list[dict]:
     out = []
-    for measure in MEASURES:
-        pairs = []
-        for p in people:
-            a, b = number(by.get((p, ML), {}).get(measure)), number(by.get((p, SM), {}).get(measure))
-            if a is not None and b is not None:
-                pairs.append((p, a, b))
-        row = {"measure": measure, "n_pairs": len(pairs)}
-        if pairs:
-            diffs = [b - a for _, a, b in pairs]
-            w, pv, rb = wilcoxon(diffs)
-            low, high = bootstrap_ci(diffs)
-            first = {p: by.get((p, ML), {}).get("first_interface") for p, _, _ in pairs}
-            by_order = {o: avg(d for (p, _, _), d in zip(pairs, diffs, strict=True) if first[p] == o) for o in (ML, SM)}
-            row.update({
-                "mean_memory_list": round(mean(a for _, a, _ in pairs), 4),
-                "mean_scoped_memory": round(mean(b for _, _, b in pairs), 4),
-                "mean_difference": round(mean(diffs), 4), "ci_low": round(low, 4), "ci_high": round(high, 4),
-                "wilcoxon_w_plus": w, "p_value": round(pv, 4), "rank_biserial": round(rb, 4),
-                "difference_memory_list_first": by_order[ML],
-                "difference_scoped_memory_first": by_order[SM],
-            })  # fmt: skip
-        out.append(row)
+    for measure in DESCRIPTIVE:
+        for iface in (ML, SM):
+            values = [number(r[measure]) for r in people if r["interface"] == iface]
+            values = [v for v in values if v is not None]
+            if values:
+                out.append(
+                    {
+                        "measure": measure,
+                        "interface": iface,
+                        "n": len(values),
+                        "mean": round(mean(values), 4),
+                        "sd": round(pstdev(values), 4),
+                    }
+                )
+    comfort = [[float(p[f"comfort_{i}"]) for i in (1, 2, 3)] for p in t["post_interface.csv"]]
+    out.append(
+        {
+            "measure": "cronbach_alpha_comfort",
+            "interface": "both",
+            "n": len(comfort),
+            "mean": cronbach_alpha(comfort),
+            "sd": "",
+        }
+    )
     return out
+
+
+def by_cell(sets: list[dict]) -> list[dict]:
+    groups: dict[tuple, list[bool]] = defaultdict(list)
+    for s in sets:
+        groups[(s["cell"], s["interface"])].append(s["set_success"])
+    return [
+        {"cell": c, "interface": i, "n_sets": len(v), "set_success": round(mean(v), 4)}
+        for (c, i), v in sorted(groups.items())
+    ]
+
+
+def plot_by_cell(rows: list[dict], path: Path) -> str:
+    """One plot of set_success for the four counterbalancing cells; no test of order effects."""
+    try:
+        import matplotlib
+
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+    except ImportError:
+        return "plot skipped: install matplotlib"
+    cells = sorted({r["cell"] for r in rows})
+    fig, ax = plt.subplots(figsize=(5, 3))
+    for k, (iface, color) in enumerate(((ML, "#79706E"), (SM, "#4E79A7"))):
+        values = [
+            next((r["set_success"] for r in rows if r["cell"] == c and r["interface"] == iface), 0) for c in cells
+        ]
+        ax.bar(
+            [i + (k - 0.5) * 0.38 for i in range(len(cells))],
+            values,
+            width=0.38,
+            color=color,
+            label=iface.replace("_", " ").title(),
+        )
+    ax.set_xticks(range(len(cells)), [f"Cell {c}" for c in cells])
+    ax.set_ylim(0, 1)
+    ax.set_ylabel("Set success")
+    ax.legend(frameon=False)
+    ax.spines[["top", "right"]].set_visible(False)
+    fig.tight_layout()
+    fig.savefig(path, dpi=200)
+    plt.close(fig)
+    return f"plot -> {path}"
 
 
 def write(path: Path, rows: list[dict], columns: list[str]) -> None:
     with path.open("w", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=columns)
+        writer = csv.DictWriter(f, fieldnames=columns, extrasaction="ignore")
         writer.writeheader()
         writer.writerows(rows)
 
@@ -233,14 +364,20 @@ def main() -> None:
     parser.add_argument("--out-dir", type=Path, default=Path("."))
     args = parser.parse_args()
     t = read_tables(args.source)
-    rows = compute(t)
-    args.out_dir.mkdir(parents=True, exist_ok=True)
-    write(args.out_dir / "metrics_by_participant.csv", rows, COLUMNS)
-    write(args.out_dir / "comparison.csv", compare(rows), COMPARISON_COLUMNS)
-    comfort = [[float(p[f"comfort_{i}"]) for i in (1, 2, 3)] for p in t["post_interface.csv"]]
-    write(args.out_dir / "summary.csv", [{"statistic": "cronbach_alpha_comfort", "value": cronbach_alpha(comfort)}],
-          ["statistic", "value"])  # fmt: skip
-    print(f"{len(rows)} participant x interface rows -> {args.out_dir}", file=sys.stderr)
+    sets = set_rows(t)
+    people = participant_rows(t, sets)
+    out = args.out_dir
+    out.mkdir(parents=True, exist_ok=True)
+    write(out / "set_success.csv", sets, SET_COLUMNS)
+    write(out / "metrics_by_participant.csv", people, PARTICIPANT_COLUMNS)
+    results = [analyse("all_sets", sets), analyse("sensitivity_labels_agree", [s for s in sets if s["labels_agree"]])]
+    write(out / "results.csv", results, RESULT_COLUMNS)
+    write(out / "descriptives.csv", descriptives(people, t), ["measure", "interface", "n", "mean", "sd"])
+    cells = by_cell(sets)
+    write(out / "set_success_by_cell.csv", cells, ["cell", "interface", "n_sets", "set_success"])
+    print(plot_by_cell(cells, out / "set_success_by_cell.png"), file=sys.stderr)
+    for r in results:
+        print({k: v for k, v in r.items() if v not in ("", None)}, file=sys.stderr)
 
 
 if __name__ == "__main__":
