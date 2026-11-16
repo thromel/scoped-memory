@@ -223,3 +223,13 @@ dialog input[type="text"] { min-height: 40px; border: 1px solid var(--line); bor
 .rating fieldset.ticks legend { font-weight: 600; margin-bottom: 4px; }
 .rating fieldset.ticks label { display: flex; gap: 8px; align-items: center; min-height: 36px; }
 body.study .hero { display: none; }  /* task cards and practice: the situation, not a greeting */
+
+/* Pick, then sort (spec section 15) */
+.fork { margin: 12px 0; padding: 12px; border: 1px solid var(--line); border-radius: 12px; font-size: 15px; }
+.fork .head { margin: 0 0 8px; }
+.fork .options { display: flex; gap: 8px; margin-bottom: 4px; }
+.fork .option { flex: 1; text-align: left; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
+.fork .option small { color: var(--muted); font-size: 13px; }
+.sort { list-style: none; margin: 8px 0; padding: 0; }
+.sort li { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+.sort .tag.fixed { align-self: flex-start; }

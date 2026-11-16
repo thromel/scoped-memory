@@ -30,6 +30,34 @@ class SettingsIn(BaseModel):
     model: str | None = None
     model_picker: bool | None = None
     effect_sample_n: Annotated[int, Field(ge=1, le=10000)] | None = None
+    scope_method: Literal["cards", "editor"] | None = None
+
+
+Label = Literal["use", "dont_use"]
+
+
+class RuleIn(BaseModel):
+    text: Text
+    source: Literal["editor", "cards"] = "editor"
+    cards: list[dict[str, str]] = []  # labelled cards: {"text", "label"}, with the original request first
+
+
+class ForkPickIn(BaseModel):
+    memory_id: str
+    pick: Literal["with", "without", "not_sure"]
+    button_order: list[str] = []
+    ms_to_pick: int | None = None
+
+
+class CardsStartIn(BaseModel):
+    memory_id: str
+    request_no: int
+    opened_from: str = "fix"
+
+
+class CardLabelsIn(BaseModel):
+    labels: dict[str, Label]  # card id -> label
+    ms: dict[str, int] = {}  # card id -> ms from showing the cards to the label
 
 
 class RuleCheckIn(BaseModel):

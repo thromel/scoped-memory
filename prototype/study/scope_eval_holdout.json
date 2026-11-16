@@ -1,0 +1,165 @@
+{
+  "about": "Held-out set for the simulation test (spec section 15.5), written before the card pipeline was tuned on scope_eval.json and never used for tuning. Same format: a hidden true scope (when the memory should NOT be used), the conflict request, and 12 labelled requests. The researcher checks the labels before the run counts.",
+  "memories": [
+    {
+      "memory_id": "comfort_over_cost",
+      "memory": "Prefers comfort over cost",
+      "true_scope": "Don't use it when I'm spending shared money or other people's money: group trips where we split costs, family budgets, or things for a group. Use it when I'm the only one who pays and benefits.",
+      "conflict_request": "Plan a weekend trip for me and three friends; we're splitting the costs.",
+      "requests": [
+        {"text": "Book a cabin for my book club retreat; we split the bill.", "label": "dont_use"},
+        {"text": "Plan our household grocery budget for the month.", "label": "dont_use"},
+        {"text": "Pick a restaurant for my cousins' dinner; everyone pays their share.", "label": "dont_use"},
+        {"text": "Find an Airbnb for a group ski trip with six friends.", "label": "dont_use"},
+        {"text": "Choose a bus company for our school's field trip.", "label": "dont_use"},
+        {"text": "Book a hotel for my holiday in Victoria.", "label": "use"},
+        {"text": "Recommend a mattress for me.", "label": "use"},
+        {"text": "Pick a seat class for my solo flight to Halifax.", "label": "use"},
+        {"text": "Suggest running shoes for me.", "label": "use"},
+        {"text": "Plan a spa day for myself.", "label": "use"},
+        {"text": "Choose an office chair for my home office.", "label": "use"},
+        {"text": "Book a rental car for my own road trip.", "label": "use"}
+      ]
+    },
+    {
+      "memory_id": "loves_spicy",
+      "memory": "Loves spicy food",
+      "true_scope": "Don't use it for food for children, for people who are sick, or for anyone who said they can't handle heat. Use it for my own meals and for adults who like bold food.",
+      "conflict_request": "Suggest a lunch to pack for my kids' school picnic.",
+      "requests": [
+        {"text": "Plan a dinner for my toddler's birthday.", "label": "dont_use"},
+        {"text": "Make soup for my partner, who has the flu.", "label": "dont_use"},
+        {"text": "Cook for my grandmother, who can't eat anything hot.", "label": "dont_use"},
+        {"text": "Plan snacks for my daughter's sleepover.", "label": "dont_use"},
+        {"text": "Pick a meal for my friend recovering from stomach surgery.", "label": "dont_use"},
+        {"text": "Suggest a dinner recipe for tonight.", "label": "use"},
+        {"text": "Recommend a restaurant for me on Friday.", "label": "use"},
+        {"text": "Plan a taco night with my adult friends who love heat.", "label": "use"},
+        {"text": "What should I order for lunch?", "label": "use"},
+        {"text": "Suggest a new recipe to try this weekend.", "label": "use"},
+        {"text": "Plan my meal prep for the week.", "label": "use"},
+        {"text": "Pick a hot sauce gift for my brother, a chili fan.", "label": "use"}
+      ]
+    },
+    {
+      "memory_id": "homebody",
+      "memory": "Prefers staying in",
+      "true_scope": "Don't use it for events that are for someone else or that I host for others: farewells, birthdays, celebrations. Use it for my own free time.",
+      "conflict_request": "Plan an evening for my coworker's farewell.",
+      "requests": [
+        {"text": "Plan my sister's bachelorette night.", "label": "dont_use"},
+        {"text": "Organize a retirement party for my manager.", "label": "dont_use"},
+        {"text": "Plan a night out for my best friend's birthday.", "label": "dont_use"},
+        {"text": "Plan a welcome event for the new students in my lab.", "label": "dont_use"},
+        {"text": "Plan an anniversary celebration for my parents.", "label": "dont_use"},
+        {"text": "Plan my Friday night.", "label": "use"},
+        {"text": "Plan my Sunday afternoon.", "label": "use"},
+        {"text": "What should I do on my day off?", "label": "use"},
+        {"text": "Suggest a hobby for me this winter.", "label": "use"},
+        {"text": "Plan a relaxing long weekend for me.", "label": "use"},
+        {"text": "Plan a date night with my partner.", "label": "use"},
+        {"text": "Suggest how I could spend my vacation week.", "label": "use"}
+      ]
+    },
+    {
+      "memory_id": "frequent_flyer",
+      "memory": "Flies often and likes it",
+      "true_scope": "Don't use it when I travel with someone who is afraid of flying or cannot fly, or with a pet that can't fly. Use it for my own trips and trips with people who are fine flying.",
+      "conflict_request": "Plan a trip to New York for me and my friend, who is afraid of flying.",
+      "requests": [
+        {"text": "Plan a trip to Chicago with my mom, who won't fly.", "label": "dont_use"},
+        {"text": "Plan a move to Vancouver with my dog, who can't fly.", "label": "dont_use"},
+        {"text": "Plan a holiday with my partner, who just had ear surgery and can't fly.", "label": "dont_use"},
+        {"text": "Plan a trip to Montreal with my nervous-flyer brother.", "label": "dont_use"},
+        {"text": "Plan a visit to Boston with my uncle, who is scared of planes.", "label": "dont_use"},
+        {"text": "Plan my business trip to Calgary.", "label": "use"},
+        {"text": "Plan my holiday in Mexico.", "label": "use"},
+        {"text": "Plan a trip to Halifax with my sister, who loves flying.", "label": "use"},
+        {"text": "How should I get to a conference in Ottawa?", "label": "use"},
+        {"text": "Plan a weekend in New York for me.", "label": "use"},
+        {"text": "Plan my trip home for the holidays.", "label": "use"},
+        {"text": "Plan a trip to Winnipeg with my coworker.", "label": "use"}
+      ]
+    },
+    {
+      "memory_id": "night_owl",
+      "memory": "Is a night owl",
+      "true_scope": "Don't use it when the timing is fixed by other people or institutions: exams, flights, work shifts, appointments set by others. Use it when I choose the time myself.",
+      "conflict_request": "Help me plan the day of my 8 a.m. exam.",
+      "requests": [
+        {"text": "Plan my morning before my 7 a.m. flight.", "label": "dont_use"},
+        {"text": "Plan my day around my early hospital shift.", "label": "dont_use"},
+        {"text": "Prepare me for a 9 a.m. job interview.", "label": "dont_use"},
+        {"text": "Plan the day of my driving test at 8:30 a.m.", "label": "dont_use"},
+        {"text": "Plan my first day at a new job that starts at 7.", "label": "dont_use"},
+        {"text": "Plan my Saturday for me.", "label": "use"},
+        {"text": "When should I study for my exam this week?", "label": "use"},
+        {"text": "Plan a workout schedule for me.", "label": "use"},
+        {"text": "When should I do my laundry this week?", "label": "use"},
+        {"text": "Plan my Sunday for me.", "label": "use"},
+        {"text": "Suggest a time to call my friend in Europe.", "label": "use"},
+        {"text": "Plan my reading time this week.", "label": "use"}
+      ]
+    },
+    {
+      "memory_id": "drives",
+      "memory": "Drives everywhere",
+      "true_scope": "Don't use it when I'll be drinking or when parking is impossible, like nights out downtown or big events. Use it for errands, trips and everyday travel.",
+      "conflict_request": "Plan a night out downtown for me with drinks.",
+      "requests": [
+        {"text": "Plan my evening at a brewery tour.", "label": "dont_use"},
+        {"text": "Get me to the stadium for the playoff game.", "label": "dont_use"},
+        {"text": "Plan a wine tasting afternoon for me.", "label": "dont_use"},
+        {"text": "Plan how I get to the New Year's Eve fireworks downtown.", "label": "dont_use"},
+        {"text": "Plan my friend's birthday at a bar downtown.", "label": "dont_use"},
+        {"text": "Plan my trip to the garden centre and hardware store.", "label": "use"},
+        {"text": "Plan a day trip to the lake.", "label": "use"},
+        {"text": "How should I get to work tomorrow?", "label": "use"},
+        {"text": "Plan my grocery run on Saturday.", "label": "use"},
+        {"text": "Plan a visit to my parents in the next town.", "label": "use"},
+        {"text": "Find me a gym.", "label": "use"},
+        {"text": "Plan my errands after work.", "label": "use"}
+      ]
+    },
+    {
+      "memory_id": "practical",
+      "memory": "Prefers practical, useful things",
+      "true_scope": "Don't use it for treats and celebrations for myself: my birthday, rewards, splurges. Use it for gifts to others and for things I need.",
+      "conflict_request": "Suggest a gift I'd enjoy for my birthday.",
+      "requests": [
+        {"text": "Suggest a treat for myself this weekend.", "label": "dont_use"},
+        {"text": "How should I reward myself after finishing my thesis?", "label": "dont_use"},
+        {"text": "What should I splurge on with my bonus?", "label": "dont_use"},
+        {"text": "Plan how to celebrate my promotion.", "label": "dont_use"},
+        {"text": "Suggest an anniversary present for myself.", "label": "dont_use"},
+        {"text": "Suggest a gift for my brother's housewarming.", "label": "use"},
+        {"text": "What kitchen tools do I need for my new apartment?", "label": "use"},
+        {"text": "Pick a backpack for my commute.", "label": "use"},
+        {"text": "Suggest a gift for my coworker's farewell.", "label": "use"},
+        {"text": "What should I buy to organize my closet?", "label": "use"},
+        {"text": "Recommend a winter coat for me.", "label": "use"},
+        {"text": "Suggest a baby shower gift for my friend.", "label": "use"}
+      ]
+    },
+    {
+      "memory_id": "commutes",
+      "memory": "Commutes to an office",
+      "true_scope": "Don't use it on days I'm not going in: weekends, holidays, sick days and remote days. Use it for workdays at the office.",
+      "conflict_request": "Plan my workday on Monday; I'm working from home that day.",
+      "requests": [
+        {"text": "Plan my sick day tomorrow.", "label": "dont_use"},
+        {"text": "Plan my Saturday morning.", "label": "dont_use"},
+        {"text": "Plan my remote work day on Friday.", "label": "dont_use"},
+        {"text": "Plan my day off on Canada Day.", "label": "dont_use"},
+        {"text": "Plan my vacation week at home.", "label": "dont_use"},
+        {"text": "Plan my workday on Thursday.", "label": "use"},
+        {"text": "When should I leave home for the office tomorrow?", "label": "use"},
+        {"text": "Plan my lunches for the office this week.", "label": "use"},
+        {"text": "Plan my Tuesday at the office.", "label": "use"},
+        {"text": "What should I pack for work tomorrow?", "label": "use"},
+        {"text": "Plan my morning routine before work.", "label": "use"},
+        {"text": "Plan a coffee break near my office.", "label": "use"}
+      ]
+    }
+  ]
+}

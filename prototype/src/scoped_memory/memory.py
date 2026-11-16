@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from datetime import date
 
 from .llm import ChatClient
@@ -73,10 +73,22 @@ def match(llm: ChatClient, prompts: Prompts, rules: list[str], requests: list[st
     return pairs
 
 
+def with_cards(rule: str, cases: Sequence[dict]) -> str:
+    """The rule as the matcher sees it once it has labelled cards: the cards are its examples."""
+    dont = "; ".join(f'"{c["text"]}"' for c in cases if c["label"] == "dont_use")
+    use = "; ".join(f'"{c["text"]}"' for c in cases if c["label"] == "use")
+    examples = [
+        f"It covers requests like {dont}" if dont else "",
+        f"It does not cover requests like {use}" if use else "",
+    ]
+    examples = [e for e in examples if e]
+    return f"{rule} ({'. '.join(examples)})" if examples else rule
+
+
 def left_out_by_rules(
     llm: ChatClient, prompts: Prompts, memories: list[Memory], text: str, model: str
 ) -> dict[str, str]:
     """Memories that one of their rules says not to use for this request: memory id -> the rule's id."""
     rules = [(m["id"], r) for m in memories for r in m.get("rules", [])]
-    hits = match(llm, prompts, [r["text"] for _, r in rules], [text], model)
+    hits = match(llm, prompts, [with_cards(r["text"], r.get("cards", [])) for _, r in rules], [text], model)
     return {rules[j][0]: rules[j][1]["id"] for _, j in sorted(hits)}

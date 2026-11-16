@@ -8,7 +8,7 @@ from fastapi import APIRouter, HTTPException
 
 from ..config import INTERFACES
 from ..memory import find_memory, match, new_memory
-from ..schemas import RestoreIn, RuleCheckIn, RuleFixIn, TextIn
+from ..schemas import RestoreIn, RuleCheckIn, RuleFixIn, RuleIn, TextIn
 from ..services import Services, ServicesDep
 from ..store import Memory
 from ..study import completed_tasks
@@ -89,13 +89,22 @@ def restore_memory(body: RestoreIn, s: ServicesDep) -> Memory:
 
 # ---------- Rules ----------
 @router.post("/{memory_id}/rules")
-def add_rule(memory_id: str, body: TextIn, s: ServicesDep) -> dict:
+def add_rule(memory_id: str, body: RuleIn, s: ServicesDep) -> dict:
     memories = s.store.memories()
     memory = _find(memories, memory_id)
-    rule = {"id": uuid.uuid4().hex[:8], "text": body.text}
+    rule = {"id": uuid.uuid4().hex[:8], "text": body.text, "source": body.source}
+    if body.cards:
+        rule["cards"] = body.cards  # the rule matcher reads them as examples
     memory.setdefault("rules", []).append(rule)
     s.store.save_memories(memories)
-    s.log("rule_saved", memory_id=memory_id, rule_id=rule["id"], rule_text=body.text)
+    s.log(
+        "rule_saved",
+        memory_id=memory_id,
+        rule_id=rule["id"],
+        rule_text=body.text,
+        source=body.source,
+        n_cards=max(len(body.cards) - 1, 0),
+    )
     return rule
 
 

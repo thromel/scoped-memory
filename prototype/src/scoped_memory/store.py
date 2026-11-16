@@ -55,6 +55,8 @@ class Store:
             # practice, own (free use), or an interface name: each interface has its own memory store
             "memory_set": s.get("memory_set") if s.get("memory_set") in ("practice", *INTERFACES) else "own",
             "effect_sample_n": int(s.get("effect_sample_n") or 40),
+            # Scoped Memory: "editor" (the rule editor) or "cards" (the fork and Boundary Cards, spec section 15)
+            "scope_method": s.get("scope_method") if s.get("scope_method") in ("cards", "editor") else "editor",
         }
 
     def update_settings(self, **changes: Any) -> dict[str, Any]:

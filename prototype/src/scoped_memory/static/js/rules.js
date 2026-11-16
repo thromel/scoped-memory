@@ -10,7 +10,8 @@ const WHO = ["Just me", "Me and others", "Only others"];
 const OWN_RULE = "__own";
 const TOO_BROAD = 0.8;  // share of preview requests above which the rule probably means "remove the memory"
 
-export async function openRuleEditor(turn, effect) {
+/** initial: a rule sentence to start from (from Boundary Cards, "Edit wording"). */
+export async function openRuleEditor(turn, effect, initial = "") {
   const panel = $("#rule-editor");
   panel.hidden = false;
   const memoryId = effect.memory_id;
@@ -175,5 +176,11 @@ export async function openRuleEditor(turn, effect) {
     }
   };
   cards.append(ownCard);
+  if (initial) {
+    ownCard.click();
+    own.value = draft.rule = initial;
+    check();
+    return;
+  }
   (cards.querySelector(".card") || own).focus();
 }

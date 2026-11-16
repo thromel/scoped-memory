@@ -27,6 +27,7 @@ async function saveSettings(change, message) {
 
 export function openSettings() {
   document.querySelector(`input[name="mode"][value="${state.mode}"]`).checked = true;
+  document.querySelector(`input[name="scope"][value="${state.settings.scope_method}"]`).checked = true;
   $("#settings").showModal();
 }
 
@@ -36,6 +37,9 @@ export async function initSettings() {
   $("#settings").addEventListener("click", e => { if (e.target === $("#settings")) $("#settings").close(); });  // outside
   for (const radio of document.querySelectorAll('input[name="mode"]')) {
     radio.onchange = () => saveSettings({ mode: radio.value }, `Switched to ${VERSION_NAMES[radio.value]}. Applies from the next answer.`);
+  }
+  for (const radio of document.querySelectorAll('input[name="scope"]')) {
+    radio.onchange = () => saveSettings({ scope_method: radio.value }, "Applies from the next answer.");
   }
   const pickModel = e => saveSettings({ model: e.target.value },
     `Switched to ${state.settings.models[e.target.value]}. Applies from the next answer.`);

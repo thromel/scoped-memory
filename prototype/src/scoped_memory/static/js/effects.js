@@ -5,10 +5,12 @@ import { getJSON, logEvent, post } from "./api.js";
 import { announce, chevron, el, quote, svg } from "./dom.js";
 import { showAnswer } from "./chat.js";
 import { dontUseAgain, editMemory, removeMemory } from "./memories.js";
+import { openCards } from "./cards.js";
 import { openRuleEditor } from "./rules.js";
 import { state } from "./state.js";
 
 const LINES_SHOWN = 3;
+const cardsOn = () => state.settings.scope_method === "cards";
 const plural = (n, word) => `${n} ${n === 1 ? word : `${word.replace(/y$/, "ie")}s`}`;
 
 function memoryPill(turn, label) {
@@ -59,6 +61,40 @@ export async function showEffects(turn, original, mode) {
   box.id = `effects-${turn.rn}`;
   pill.setAttribute("aria-controls", box.id);
   setDetails(turn, pill, true, false);  // open by default; the pill hides them
+  if (mode === "changed" && cardsOn() && turn.effects.length) await showFork(turn);
+}
+
+/** The fork (spec section 15.2): which recommendation fits, with or without the memory. The answer stays as is. */
+async function showFork(turn) {
+  let fork;
+  try {
+    ({ fork } = await getJSON(`/api/fork/${turn.rn}`));
+  } catch { return; }
+  const effect = fork && turn.effects.find(e => e.memory_id === fork.memory_id);
+  if (!effect) return;
+  const shownAt = performance.now();
+  const strip = el("div", { className: "fork" });
+  const pick = async value => {
+    post(`/api/fork/${turn.rn}/pick`, { memory_id: fork.memory_id, pick: value, button_order: fork.button_order,
+      ms_to_pick: Math.round(performance.now() - shownAt) });
+    if (value === "with") {
+      strip.replaceChildren(el("p", { className: "label", textContent: `Kept. I will use ${quote(fork.memory_text)} for requests like this.` }));
+    } else if (value === "without") {
+      strip.remove();
+      await setUse(turn, effect, false, "fork");
+      openCards(turn, effect, "fork");
+    } else {
+      strip.remove();
+    }
+  };
+  const option = value => el("button", { className: "option", onclick: () => pick(value) },
+    el("span", { textContent: value === "with" ? fork.with_summary : fork.without_summary }),
+    el("small", { textContent: value === "with" ? "Uses this memory" : "Does not use this memory" }));
+  strip.append(
+    el("p", { className: "head", textContent: `${quote(fork.memory_text)} changed my recommendation. Which one fits this request?` }),
+    el("div", { className: "options" }, ...fork.button_order.map(option)),
+    el("button", { className: "link", textContent: "Not sure. Keep this answer.", onclick: () => pick("not_sure") }));
+  turn.querySelector(".effects").before(strip);
 }
 
 /** Version 2: memory names only, like product citations. */
@@ -147,6 +183,11 @@ export async function setUse(turn, effect, on, source = "switch") {
   const undo = el("button", { className: "link", textContent: "Undo" });
   undo.onclick = () => { for (const e of off) setUse(turn, e, true, "undo"); };
   banner.replaceChildren(el("span", { textContent: `Showing the answer without ${names}. This only affects this answer.` }), undo);
+  if (cardsOn() && off.length === 1 && source !== "fork" && source !== "rule_saved") {
+    const similar = el("button", { className: "link", textContent: "Leave it out for similar requests too" });
+    similar.onclick = () => openCards(turn, off[0], "switch");
+    banner.append(el("br"), similar);
+  }
   banner.hidden = false;
   announce(`Answer updated without ${names}.`);
 }
@@ -174,7 +215,8 @@ function toggleMenu(turn, effect, line, fix) {
       if (!line.querySelector(".kept")) line.querySelector(".what").append(el("div", { className: "kept", textContent: "✓ Kept" }));
     }),
     item("Not for this answer", "Leave it out here only.", "not_this_answer", () => setUse(turn, effect, false, "fix")),
-    item("Not for things like this", "Teach me when not to use it.", "not_things_like_this", () => openRuleEditor(turn, effect)),
+    item("Not for things like this", "Teach me when not to use it.", "not_things_like_this",
+      () => (cardsOn() ? openCards(turn, effect, "fix") : openRuleEditor(turn, effect))),
     item("It's out of date", "Edit or remove this memory.", "out_of_date", () => {
       const memory = state.memories.find(m => m.id === effect.memory_id);
       if (memory) editMemory(memory);
