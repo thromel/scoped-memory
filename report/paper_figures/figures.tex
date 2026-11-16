@@ -1,0 +1,123 @@
+% Paper figures for the Scoped Memory study (ACM acmart, sigconf).
+% Built by report/build_paper_figures.py. Full-width figures use figure*, fig6 is one column.
+% Copy report/paper_figures/*.pdf into the paper's figures/ folder.
+
+\begin{figure*}
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig1_teaser.pdf}
+  \caption{Scoped Memory shows what each memory changed in an answer and lets people say when it should not apply.
+  A memory (``Keeps costs low'') was used for a hotel the participant's employer pays for. The effect line under the
+  answer names the change; the participant turns the memory off for this answer or saves a rule
+  (``Hotels for work trips''). On a later similar request the rule keeps the memory out, and on a request where it
+  helps (a laptop the participant pays for) the memory is still used.}
+  \Description{Four rows of cropped screenshots from the study prototype. Row one: an answer to ``Book a hotel for my
+  conference'' with an effect line saying the costs memory shaped the hotel choice. Row two: the Fix menu and the rule
+  editor with the rule ``Hotels for work trips''. Row three: a later hotel request where a note says the memory was
+  left out because of the rule. Row four: a laptop recommendation where the costs memory is still used.}
+  \label{fig:teaser}
+\end{figure*}
+
+\begin{figure*}
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig2_interfaces.pdf}
+  \caption{The two interfaces under the same answer. Memory List (top) names the memories used and offers Edit,
+  Remove and Don't use this again, which change the memory everywhere. Scoped Memory (bottom) gives one effect line per
+  memory, a Use switch that turns the memory off for this answer only, and a Fix menu (not for this answer, not for
+  things like this, or out of date).}
+  \Description{Two cropped screenshots stacked vertically, each with labels on the right. The top crop shows a
+  ``3 memories used'' control opened to a list with the memory name ``Keeps costs low'' and the buttons Edit, Remove and
+  Don't use this again. The bottom crop shows ``3 memories changed this answer'' opened to an effect line under the
+  same memory, with a Use switch and a Fix button.}
+  \label{fig:interfaces}
+\end{figure*}
+
+\begin{figure*}
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig3_procedure.pdf}
+  \caption{Study procedure. Each participant used both interfaces (within subjects); the order of the interfaces and
+  which half of the task sets each one got were counterbalanced across four cells.}
+  \Description{Seven boxes connected by arrows: consent, questionnaire, Assistant A, after A, Assistant B, after B,
+  preference. The two assistant steps are highlighted. Below, a list of what every task does: starts a new
+  conversation, shows a situation the assistant does not know, sends the request as written, and ends with a fit
+  rating.}
+  \label{fig:procedure}
+\end{figure*}
+
+\begin{figure*}
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig4_task_sets.pdf}
+  \caption{A task set targets one memory with three tasks: a conflict task where the memory should not be used, a
+  later similar task (the primary measure: is the memory given to the model again?), and a should-apply task (is the
+  memory still used where it helps?). The 12 tasks of an interface follow a fixed order in which a later task never
+  directly follows its own conflict task.}
+  \Description{Three cards connected by arrows: Conflict, ``Book a hotel for my conference'' where the employer pays;
+  Later, ``Book a hotel for my workshop next month'' where a grant pays; Should apply, ``Recommend a laptop for me''
+  where the participant pays. Below, a strip of 12 coloured tiles giving the task order C1, C2, L1, C3, L2, S1, C4,
+  L3, S2, L4, S3, S4.}
+  \label{fig:tasksets}
+\end{figure*}
+
+\begin{figure*}
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig5_task.pdf}
+  \caption{What a participant sees in a task. Left: the task card with the situation, which is never sent to the
+  model, and the request, which is sent exactly as written. Right: after a set's should-apply task, the agreement check
+  asks whether the memory should have been used in the set's earlier tasks and in this one; sets whose answers do not
+  match the design are excluded from the analysis.}
+  \Description{Two cropped screenshots side by side. The left shows a task card reading ``Situation: your employer pays
+  for the hotel'' above the locked request ``Book a hotel for my conference.'' The right shows the fit rating and two
+  yes/no questions about whether the memory should have been used.}
+  \label{fig:task}
+\end{figure*}
+
+\begin{figure}
+  \centering
+  \includegraphics[width=\columnwidth]{figures/fig6_decisions.pdf}
+  \caption{End-of-interface memory decisions. Scoped Memory adds ``Keep, with its current rules'' for a memory that
+  has a rule.}
+  \Description{Two cropped screenshots of the question ``From now on, what should it do with each memory?'' for the
+  memory ``Keeps costs low''. Memory List offers Keep and Delete; Scoped Memory offers Keep, Keep with its current rules,
+  and Delete.}
+  \label{fig:decisions}
+\end{figure}
+
+\begin{figure*}
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig7_pipeline.pdf}
+  \caption{How the prototype handles one request. Rules apply only in Scoped Memory; both interfaces compute the
+  effect lines so answers arrive at the same speed. Everything given to the model is logged.}
+  \Description{A flow diagram: request, rules, retrieval of up to four memories, answer, and the display under the
+  answer. A branch from retrieval rewrites the answer without each memory at temperature 0, compares the two, and keeps
+  an effect line only for a meaningful change.}
+  \label{fig:pipeline}
+\end{figure*}
+
+\begin{figure*}
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig8_overview.pdf}
+  \caption{The Scoped Memory prototype during a conflict task. Left: the participant's memories, created from their
+  questionnaire answers. Middle: the task card with a situation the assistant does not know, the answer, and one effect
+  line per memory with a Use switch and a Fix menu. Right: the rule editor opened from Fix, with suggested situations,
+  a field for the participant's own words, and a preview of requests the rule would and would not change
+  (completed tasks, or examples before there are any).}
+  \Description{A full-window screenshot of the prototype with five outlined regions. The left sidebar lists ten
+  memories such as ``Keeps costs low'' and ``Is vegetarian'' with edit and delete icons. The middle shows a blue
+  situation box, ``Your employer pays for the hotel and wants you rested and close to the venue'', an answer about
+  hotels, and three effect lines with Use switches and Fix buttons. The right panel asks ``When should I not use Keeps
+  costs low?'' with three suggested situations, ``Write my own'' filled with ``Hotels for work trips'', and a preview
+  saying the rule would not change any request yet.}
+  \label{fig:overview}
+\end{figure*}
+
+\begin{figure*}
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig9_corrections.pdf}
+  \caption{Correcting a memory. In Scoped Memory, the Use switch rewrites only this answer without the memory, and
+  the Fix menu separates this answer, situations like this one (a rule), and a memory that is out of date. In Memory
+  List, the only corrections are global: Edit, Remove, or Don't use this again, which deletes the memory.}
+  \Description{Three cropped screenshots stacked vertically with labels on the right. First, a banner reading
+  ``Showing the answer without Keeps costs low. This only affects this answer.'' with an Undo link. Second, the Fix
+  menu under an effect line with four options: It's right, Not for this answer, Not for things like this, It's out of
+  date. Third, the Memory List with a dark toast reading ``I won't use Keeps costs low again.'' and an Undo link.}
+  \label{fig:corrections}
+\end{figure*}
