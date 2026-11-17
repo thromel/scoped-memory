@@ -16,7 +16,7 @@ API calls, use `MOCK=1 uv run scoped-memory` instead.
 |---|---|---|
 | `TYK_KEY` | (required unless `MOCK=1`) | Aleph key. Never put it in browser code, Git or logs. |
 | `MOCK` | off | `1` for fake answers |
-| `MODEL` | `gpt-oss-120b` | Model when none is picked in Settings |
+| `MODEL` | `qwen35-122b` | Model when none is picked in Settings (the task sets were pre-tested on it) |
 | `SCOPED_MEMORY_DATA_DIR` | `data` | Where memories, settings and logs are stored |
 | `SCOPED_MEMORY_STUDY_DIR` | `study` | Questionnaire, task sets and consent text |
 | `PARTICIPANT` | `P00` | Code written to the log outside study sessions |

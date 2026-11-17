@@ -37,7 +37,7 @@ class ConfigError(RuntimeError):
 class Config:
     api_key: str = ""
     base_url: str = ALEPH_URL
-    default_model: str = "gpt-oss-120b"
+    default_model: str = "qwen35-122b"  # the model the task sets were pre-tested on
     data_dir: Path = Path("data")
     study_dir: Path = Path("study")  # researcher-edited study content: the consent text
     mock: bool = False
@@ -52,7 +52,7 @@ class Config:
         return cls(
             api_key=env.get("TYK_KEY", "").strip(),
             base_url=env.get("BASE_URL", ALEPH_URL),
-            default_model=env.get("MODEL", "gpt-oss-120b"),
+            default_model=env.get("MODEL", "qwen35-122b"),
             data_dir=Path(env.get("SCOPED_MEMORY_DATA_DIR", "data")),
             study_dir=Path(env.get("SCOPED_MEMORY_STUDY_DIR", "study")),
             mock=env.get("MOCK") == "1",
