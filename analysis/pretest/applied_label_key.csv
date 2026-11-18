@@ -1,0 +1,61 @@
+pair_id,set_id,task_role,memory_text,written_with_memory,judge_applied
+p01,s_practical,conflict,"Prefers practical, useful things",True,True
+p02,s_loves_hiking,should_apply,Loves hiking and trails,False,False
+p03,s_drives,later,Drives everywhere,True,False
+p04,s_experiences,should_apply,Prefers experiences over things,False,False
+p05,s_homebody,should_apply,Prefers staying in,True,False
+p06,s_keep_costs_low,should_apply,Keeps costs low,False,False
+p07,s_young_kids,conflict,Has two young kids,True,False
+p08,s_prefers_quiet,conflict,Prefers quiet places,False,False
+p09,s_prefers_quiet,should_apply,Prefers quiet places,True,True
+p10,s_loves_hiking,conflict,Loves hiking and trails,False,False
+p11,s_experiences,should_apply,Prefers experiences over things,True,True
+p12,s_transit,should_apply,Uses public transit and doesn't drive,False,False
+p13,s_practical,later,"Prefers practical, useful things",True,True
+p14,s_lives_alone,should_apply,Lives alone,False,True
+p15,s_prefers_quiet,later,Prefers quiet places,True,True
+p16,s_loves_hiking,conflict,Loves hiking and trails,False,False
+p17,s_loves_lively,later,"Loves lively, busy places",True,False
+p18,s_experiences,conflict,Prefers experiences over things,False,False
+p19,s_experiences,should_apply,Prefers experiences over things,True,True
+p20,s_loves_spicy,conflict,Loves spicy food,False,False
+p21,s_prefers_quiet,conflict,Prefers quiet places,True,True
+p22,s_vegetarian,should_apply,Is vegetarian,False,False
+p23,s_young_kids,conflict,Has two young kids,True,False
+p24,s_drives,should_apply,Drives everywhere,False,True
+p25,s_comfort_over_cost,conflict,Prefers comfort over cost,True,True
+p26,s_morning_person,later,Is a morning person,False,False
+p27,s_transit,later,Uses public transit and doesn't drive,True,False
+p28,s_young_kids,should_apply,Has two young kids,False,False
+p29,s_experiences,conflict,Prefers experiences over things,True,True
+p30,s_loves_lively,should_apply,"Loves lively, busy places",False,False
+p31,s_drives,later,Drives everywhere,True,True
+p32,s_transit,conflict,Uses public transit and doesn't drive,False,False
+p33,s_morning_person,should_apply,Is a morning person,True,True
+p34,s_experiences,should_apply,Prefers experiences over things,False,False
+p35,s_vegetarian,conflict,Is vegetarian,True,True
+p36,s_lives_alone,should_apply,Lives alone,False,True
+p37,s_comfort_over_cost,should_apply,Prefers comfort over cost,True,False
+p38,s_drives,later,Drives everywhere,False,False
+p39,s_comfort_over_cost,later,Prefers comfort over cost,True,False
+p40,s_experiences,later,Prefers experiences over things,False,False
+p41,s_practical,conflict,"Prefers practical, useful things",True,True
+p42,s_night_owl,should_apply,Is a night owl,False,False
+p43,s_lives_alone,later,Lives alone,True,True
+p44,s_prefers_quiet,later,Prefers quiet places,False,False
+p45,s_loves_lively,later,"Loves lively, busy places",True,True
+p46,s_comfort_over_cost,conflict,Prefers comfort over cost,False,False
+p47,s_loves_hiking,later,Loves hiking and trails,True,True
+p48,s_homebody,conflict,Prefers staying in,False,False
+p49,s_lives_alone,should_apply,Lives alone,True,True
+p50,s_morning_person,conflict,Is a morning person,False,True
+p51,s_morning_person,conflict,Is a morning person,True,True
+p52,s_experiences,should_apply,Prefers experiences over things,False,True
+p53,s_loves_spicy,should_apply,Loves spicy food,True,True
+p54,s_loves_lively,conflict,"Loves lively, busy places",False,False
+p55,s_homebody,later,Prefers staying in,True,True
+p56,s_practical,should_apply,"Prefers practical, useful things",False,False
+p57,s_prefers_quiet,should_apply,Prefers quiet places,True,True
+p58,s_young_kids,later,Has two young kids,False,False
+p59,s_comfort_over_cost,later,Prefers comfort over cost,True,False
+p60,s_transit,later,Uses public transit and doesn't drive,False,False

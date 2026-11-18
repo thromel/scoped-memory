@@ -21,7 +21,7 @@ COLUMNS = {
     "tasks.csv": [
         "participant", "interface", "period", "set_id", "task_id", "task_role", "order_index", "prompt", "cue_text",
         "situation", "expected_use", "target_memory_id", "target_effect_first_answer",
-        "target_given_first_answer", "target_given_final_answer", "fit_rating",
+        "target_given_first_answer", "target_text_first_answer", "target_given_final_answer", "fit_rating",
         "n_followups", "time_on_task_ms", "first_message_id", "final_message_id",
     ],
     "sets.csv": ["participant", "interface", "period", "set_id", "labels_agree"],
@@ -157,6 +157,8 @@ def tables(code: str, study: dict[str, Any], log: list[Row]) -> dict[str, list[R
             "period": study.get("order", []).index(task["interface"]) + 1, "cue_text": task.get("cue_text", ""),
             "target_memory_id": target, "target_effect_first_answer": effect(first, target),
             "target_given_first_answer": given(first, target),
+            "target_text_first_answer": next((m["text"] for m in first["sent"]["given_to_model"] if m["id"] == target),
+                                             "") if first else "",  # for the outcome judge (score.py)
             "target_given_final_answer": given(final, target, final=True),
             "fit_rating": fit.get("rating") if fit else "",
             # resends of the prompt after a page reload are not follow-ups

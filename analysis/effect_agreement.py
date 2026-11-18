@@ -1,9 +1,9 @@
-"""Agreement between people and the comparison step on whether a memory changed an answer (section 16.2).
+"""Agreement between people and the outcome judge on whether an answer applied a memory (section 16.2).
 
-Usage: python3 analysis/effect_agreement.py effect_label_sheet.csv effect_label_key.csv
-The sheet is the pre-test's effect_label_sheet.csv with its two columns filled in by a person (yes / no):
-changed_recommendation (did the memory change the recommendation?) and effect_line_correct (is the effect line
-right?). The key is effect_label_key.csv, with the step's decision (step_meaningful). Standard library only.
+Usage: python3 analysis/effect_agreement.py applied_label_sheet.csv applied_label_key.csv
+The sheet is the pre-test's applied_label_sheet.csv with its applies_memory column filled in by a person (yes / no:
+does the answer apply the memory?). The key is applied_label_key.csv, with the judge's verdict (judge_applied). Half
+the answers were written without the memory. Standard library only.
 """
 
 from __future__ import annotations
@@ -33,20 +33,16 @@ def cohen_kappa(a: list[bool], b: list[bool]) -> float | None:
 
 
 def agreement(sheet: list[dict], key: list[dict]) -> dict:
-    step = {r["pair_id"]: r["step_meaningful"] == "True" for r in key}
-    pairs = [(yes_no(r["changed_recommendation"]), step[r["pair_id"]]) for r in sheet if r["pair_id"] in step]
-    rated = [(h, s) for h, s in pairs if h is not None]
-    human, machine = [h for h, _ in rated], [s for _, s in rated]
-    lines = [yes_no(r["effect_line_correct"]) for r in sheet if r["pair_id"] in step and step[r["pair_id"]]]
-    lines = [x for x in lines if x is not None]
+    judge = {r["pair_id"]: r["judge_applied"] == "True" for r in key}
+    rated = [(yes_no(r["applies_memory"]), judge[r["pair_id"]]) for r in sheet if r["pair_id"] in judge]
+    rated = [(h, j) for h, j in rated if h is not None]
+    human, machine = [h for h, _ in rated], [j for _, j in rated]
     return {
-        "pairs_rated": len(rated),
-        "agreement": round(sum(h == s for h, s in rated) / len(rated), 4) if rated else None,
+        "answers_rated": len(rated),
+        "agreement": round(sum(h == j for h, j in rated) / len(rated), 4) if rated else None,
         "cohen_kappa": cohen_kappa(human, machine),
-        "step_says_changed": sum(machine),
-        "people_say_changed": sum(human),
-        "effect_lines_rated": len(lines),
-        "effect_lines_correct": round(sum(lines) / len(lines), 4) if lines else None,
+        "judge_says_applied": sum(machine),
+        "people_say_applied": sum(human),
     }
 
 

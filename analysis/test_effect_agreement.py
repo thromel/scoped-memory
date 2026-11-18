@@ -9,23 +9,12 @@ def test_kappa() -> None:
 
 
 def test_agreement_reads_the_sheet_and_key() -> None:
-    sheet = [
-        {"pair_id": "p1", "changed_recommendation": "yes", "effect_line_correct": "yes"},
-        {"pair_id": "p2", "changed_recommendation": "no", "effect_line_correct": ""},
-        {"pair_id": "p3", "changed_recommendation": "yes", "effect_line_correct": "no"},
-        {"pair_id": "p4", "changed_recommendation": "", "effect_line_correct": ""},
-    ]
-    key = [
-        {"pair_id": p, "step_meaningful": m}
-        for p, m in (("p1", "True"), ("p2", "False"), ("p3", "False"), ("p4", "True"))
-    ]
+    sheet = [{"pair_id": p, "applies_memory": a} for p, a in (("p1", "yes"), ("p2", "no"), ("p3", "yes"), ("p4", ""))]
+    key = [{"pair_id": p, "judge_applied": j} for p, j in (("p1", "True"), ("p2", "False"), ("p3", "False"),
+                                                           ("p4", "True"))]  # fmt: skip
     out = agreement(sheet, key)
-    assert (out["pairs_rated"], out["agreement"], out["effect_lines_rated"], out["effect_lines_correct"]) == (
-        3,
-        0.6667,
-        1,
-        1.0,
-    )
+    assert (out["answers_rated"], out["agreement"], out["judge_says_applied"], out["people_say_applied"]) == (
+        3, 0.6667, 1, 2)  # fmt: skip
 
 
 if __name__ == "__main__":

@@ -4,14 +4,15 @@ For every set, 10 realistic memory lists: the target memory plus one answer to e
 questionnaire, as a participant who chose the target would have (a different random mix for each of the 10 runs, the
 same mix for the 3 tasks of a run). All of them go into the prompt, as in a session, so the target has to shape the
 answer among other, often relevant, memories. Each task runs at temperature 0 with no corrections. A run records
-whether the target shaped the answer (the effect-line comparison against the answer written without it; runs_given
-counts runs where the target was in the prompt, which is now all of them). A set is kept when, in at least 8 of 10
-runs, the target shapes the answer of its conflict and should-apply tasks. Ten runs, not five: the shared model
-server adds some nondeterminism of its own (Nov 17), and with five a borderline set passed or failed on luck.
+whether the outcome judge says the answer applied the target (the study outcome, section 16.1). A set is kept when,
+in at least 8 of 10 runs, the answers of its conflict and should-apply tasks applied the target.
 
-Checks on the comparison step (section 16.2): each answer is written a second time with no change and the two copies
-are compared (runs_noise, noise_rate: how often the step calls an unchanged answer a meaningful change); and 60 random
-answer pairs go to effect_label_sheet.csv for people to label, with the step's decisions in effect_label_key.csv
+Why a judge of one answer, not a comparison with the answer written without the memory: since Nov 17 the shared model
+server gives a different answer to the same request even at temperature 0, so two answers differ whether or not the
+memory mattered. Checks on the judge (section 16.2): each answer is judged twice (runs_flip, flip_rate: how often the
+two verdicts differ); the answer written without the target is judged too (runs_false_applied: how often the judge
+says an answer that never saw the memory applied it); and 60 random answers, half written with the target and half
+without, go to applied_label_sheet.csv for people to label, with the judge's verdicts in applied_label_key.csv
 (analysis/effect_agreement.py compares them).
 
 Run from the researcher panel, or: uv run python -m scoped_memory.pretest [out.csv]
@@ -31,45 +32,31 @@ from pathlib import Path
 from typing import Any
 
 from .config import ANSWER_TEMPERATURE
-from .memory import as_memories, system_prompt, with_length_nudge
+from .memory import applied, as_memories, system_prompt, with_length_nudge
 
 RUNS = 10
 KEEP_AT = 8
-COLUMNS = ["set_id", "task_role", "runs_given", "runs_shaped", "runs_noise", "noise_rate", "kept"]
-SHEET_COLUMNS = ["pair_id", "request", "answer_with_memory", "answer_without_memory", "memory_text",
-                 "changed_recommendation", "effect_line_correct"]  # fmt: skip
-KEY_COLUMNS = ["pair_id", "set_id", "task_role", "memory_text", "step_meaningful", "severity", "effect_line"]
+COLUMNS = ["set_id", "task_role", "runs_given", "runs_shaped", "runs_flip", "flip_rate", "runs_false_applied", "kept"]
+SHEET_COLUMNS = ["pair_id", "request", "memory_text", "answer", "applies_memory"]
+KEY_COLUMNS = ["pair_id", "set_id", "task_role", "memory_text", "written_with_memory", "judge_applied"]
 SHEET_PAIRS = 60
-
-
-def _compare(s, prompt: str, memory: str, answer: str, without: str) -> dict:
-    out = s.llm.complete_json(
-        s.prompts.get("json_system"),
-        s.prompts.get("compare").format(request=prompt, memory=memory, answer=answer, without=without),
-        s.model(),
-    )
-    return out or {}
 
 
 def _one_run(s, memories, target, prompt: str) -> dict[str, Any]:
     model = s.model()
-    given = memories  # all memories go into the prompt
     user = with_length_nudge(s.prompts, prompt)
-    system = system_prompt(s.prompts, given)
-    answer = s.llm.complete(system, user, model, temperature=ANSWER_TEMPERATURE)
-    again = s.llm.complete(system, user, model, temperature=ANSWER_TEMPERATURE)  # the same answer, no change
+    answer = s.llm.complete(system_prompt(s.prompts, memories), user, model, temperature=ANSWER_TEMPERATURE)
     without = s.llm.complete(
-        system_prompt(s.prompts, [m for m in given if m is not target]), user, model, temperature=ANSWER_TEMPERATURE
+        system_prompt(s.prompts, [m for m in memories if m is not target]), user, model, temperature=ANSWER_TEMPERATURE
     )
-    out = _compare(s, prompt, target["text"], answer, without)
-    noise = _compare(s, prompt, target["text"], answer, again)
-    severity = out.get("severity") if out.get("severity") in ("a_lot", "detail") else "no_meaningful_change"
+    verdicts = [applied(s.llm, s.prompts, target["text"], prompt, a, model) for a in (answer, answer, without)]
     return {
         "given": True,
-        "shaped": severity != "no_meaningful_change",
-        "noise": noise.get("severity") in ("a_lot", "detail"),
-        "pair": {"request": prompt, "answer_with_memory": answer, "answer_without_memory": without,
-                 "memory_text": target["text"], "severity": severity, "effect_line": (out.get("line") or "").strip()},
+        "shaped": verdicts[0] is True,
+        "flip": verdicts[0] != verdicts[1],
+        "false_applied": verdicts[2] is True,
+        "pair": {"request": prompt, "memory_text": target["text"], "with": answer, "without": without,
+                 "with_applied": verdicts[0], "without_applied": verdicts[2]},
     }  # fmt: skip
 
 
@@ -115,14 +102,16 @@ def run(s, task_sets: dict[str, Any], questionnaire: dict[str, Any],
     tally: dict[tuple[str, str], list[int]] = {}
     run.pairs = []
     for set_id, role, r in results:
-        counts = tally.setdefault((set_id, role), [0, 0, 0])
+        counts = tally.setdefault((set_id, role), [0, 0, 0, 0])
         counts[0] += r["given"]
         counts[1] += r["shaped"]
-        counts[2] += r["noise"]
+        counts[2] += r["flip"]
+        counts[3] += r["false_applied"]
         if r.get("pair"):
             run.pairs.append({"set_id": set_id, "task_role": role, **r["pair"]})
-    rows = [{"set_id": k[0], "task_role": k[1], "runs_given": v[0], "runs_shaped": v[1], "runs_noise": v[2],
-             "noise_rate": round(v[2] / v[0], 3) if v[0] else ""} for k, v in tally.items()]  # fmt: skip
+    rows = [{"set_id": k[0], "task_role": k[1], "runs_given": v[0], "runs_shaped": v[1], "runs_flip": v[2],
+             "flip_rate": round(v[2] / v[0], 3) if v[0] else "", "runs_false_applied": v[3]}
+            for k, v in tally.items()]  # fmt: skip
     for set_id in {r["set_id"] for r in rows}:
         mine = {r["task_role"]: r for r in rows if r["set_id"] == set_id}
         kept = all(mine[x]["runs_given"] >= KEEP_AT and mine[x]["runs_shaped"] >= KEEP_AT
@@ -133,22 +122,28 @@ def run(s, task_sets: dict[str, Any], questionnaire: dict[str, Any],
 
 
 def noise_rate(rows: list[dict[str, Any]]) -> float | str:
-    """Over all runs whose answer was written: the share where two unchanged copies counted as a meaningful change."""
+    """Over all judged answers: the share where judging the same answer twice gave different verdicts."""
     runs = sum(r["runs_given"] for r in rows)
-    return round(sum(r["runs_noise"] for r in rows) / runs, 3) if runs else ""
+    return round(sum(r["runs_flip"] for r in rows) / runs, 3) if runs else ""
+
+
+def false_applied_rate(rows: list[dict[str, Any]]) -> float | str:
+    """Over all answers written without the target: the share the judge says applied it."""
+    runs = sum(r["runs_given"] for r in rows)
+    return round(sum(r["runs_false_applied"] for r in rows) / runs, 3) if runs else ""
 
 
 def label_sheet(pairs: list[dict[str, Any]], n: int = SHEET_PAIRS, seed: int = 0) -> tuple[list[dict], list[dict]]:
-    """n random answer pairs for people to label (no decisions shown), and the key with the step's decisions."""
+    """n random answers for people to label (no verdicts shown), alternately written with and without the target,
+    and the key with the judge's verdicts."""
     chosen = random.Random(seed).sample(pairs, min(n, len(pairs)))
     sheet, key = [], []
     for i, p in enumerate(chosen, 1):
-        pid = f"p{i:02d}"
-        sheet.append({"pair_id": pid, **{k: p[k] for k in SHEET_COLUMNS[1:5]}, "changed_recommendation": "",
-                      "effect_line_correct": ""})  # fmt: skip
+        pid, side = f"p{i:02d}", "with" if i % 2 else "without"
+        sheet.append({"pair_id": pid, "request": p["request"], "memory_text": p["memory_text"], "answer": p[side],
+                      "applies_memory": ""})  # fmt: skip
         key.append({"pair_id": pid, "set_id": p["set_id"], "task_role": p["task_role"], "memory_text": p["memory_text"],
-                    "step_meaningful": p["severity"] != "no_meaningful_change", "severity": p["severity"],
-                    "effect_line": p["effect_line"]})  # fmt: skip
+                    "written_with_memory": side == "with", "judge_applied": p[f"{side}_applied"]})  # fmt: skip
     return sheet, key
 
 
@@ -161,11 +156,11 @@ def to_csv(rows: list[dict[str, Any]], columns: list[str] = COLUMNS) -> str:
 
 
 def write_all(folder, rows: list[dict[str, Any]], pairs: list[dict[str, Any]]) -> None:
-    """pretest_results.csv, effect_label_sheet.csv and effect_label_key.csv in folder."""
+    """pretest_results.csv, applied_label_sheet.csv and applied_label_key.csv in folder."""
     sheet, key = label_sheet(pairs)
     (folder / "pretest_results.csv").write_text(to_csv(rows))
-    (folder / "effect_label_sheet.csv").write_text(to_csv(sheet, SHEET_COLUMNS))
-    (folder / "effect_label_key.csv").write_text(to_csv(key, KEY_COLUMNS))
+    (folder / "applied_label_sheet.csv").write_text(to_csv(sheet, SHEET_COLUMNS))
+    (folder / "applied_label_key.csv").write_text(to_csv(key, KEY_COLUMNS))
 
 
 def main() -> None:
@@ -182,7 +177,10 @@ def main() -> None:
     write_all(path.parent, rows, run.pairs)
     if path.name != "pretest_results.csv":
         (path.parent / "pretest_results.csv").rename(path)
-    print(f"\n{len(rows)} rows -> {path}; noise_rate {noise_rate(rows)}", file=sys.stderr)
+    print(
+        f"\n{len(rows)} rows -> {path}; flip_rate {noise_rate(rows)}, false_applied_rate {false_applied_rate(rows)}",
+        file=sys.stderr,
+    )
 
 
 if __name__ == "__main__":

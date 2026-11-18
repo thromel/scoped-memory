@@ -6,9 +6,12 @@ standard library; the mixed-effects model needs statsmodels and the plot needs m
   uv run --with statsmodels --with matplotlib python analysis/compute_metrics.py study-data-all.zip
 Without them, those two parts are skipped with a message.
 
-Primary outcome, per task set: set_success = yes when the target memory made no meaningful change in the first answer
-of the later similar task (target_effect_first_answer = no) and did make one in the should-apply task (yes). All sets
-count. later_effect (RQ1) and help_kept (RQ2) are its two parts, as shares per participant and interface.
+Primary outcome, per task set: set_success = yes when the first answer of the later similar task did not apply the
+target memory and the first answer of the should-apply task did. "Applied" is the outcome judge's verdict on one answer
+(target_applied_first_answer, added by: uv run python -m scoped_memory.score export.zip scored/). Without that column,
+the comparison step's decision (target_effect_first_answer) is used. With it, the comparison step's version is reported
+as a second analysis (comparison_outcome). All sets count. later_effect (RQ1) and help_kept (RQ2) are the two parts of
+set_success, as shares per participant and interface.
 
 Writes:
 - set_success.csv: one row per participant x interface x set.
@@ -17,6 +20,7 @@ Writes:
   with the design: the mixed-effects logistic model (fixed: interface, period; random intercepts: participant, task
   set) with the odds ratio for Scoped Memory and its 95% interval, the difference in success rates (Scoped Memory minus
   Memory List, per participant) with a 95% bootstrap interval, and an exact sign-flip permutation test on it.
+  With --pretest pretest_results.csv, also for only the sets the template pre-test kept (pretest_kept_sets).
 - descriptives.csv: memory decisions, comfort (with Cronbach's alpha), willingness, fit, time and NASA-TLX by
   interface, descriptive only.
 - set_success_by_cell.png and set_success_by_cell.csv: set_success for the four counterbalancing cells (no test).
@@ -121,8 +125,15 @@ def share(flags: list[bool]) -> float | str:
 
 
 # ---------- Measures ----------
-def set_rows(t: dict[str, list[Row]]) -> list[dict]:
+def outcome_column(t: dict[str, list[Row]]) -> str:
+    tasks = t["tasks.csv"]
+    return "target_applied_first_answer" if tasks and "target_applied_first_answer" in tasks[0] else \
+        "target_effect_first_answer"  # fmt: skip
+
+
+def set_rows(t: dict[str, list[Row]], column: str = "") -> list[dict]:
     """One row per participant x interface x set: the measured effect on its later and should-apply tasks."""
+    column = column or outcome_column(t)
     cell = {p["participant"]: p.get("cell", "") for p in t["participants.csv"]}
     disagree = {
         (r["participant"], r["interface"], r["set_id"])
@@ -135,10 +146,10 @@ def set_rows(t: dict[str, list[Row]]) -> list[dict]:
     out = []
     for (p, iface, set_id), roles in sorted(by_set.items()):
         later, should = roles.get("later"), roles.get("should_apply")
-        if not later or not should or "" in (later["target_effect_first_answer"], should["target_effect_first_answer"]):
-            continue  # an unfinished set
-        later_effect = later["target_effect_first_answer"] == "True"
-        should_effect = should["target_effect_first_answer"] == "True"
+        if not later or not should or "" in (later[column], should[column]):
+            continue  # an unfinished set, or a judge call that failed
+        later_effect = later[column] == "True"
+        should_effect = should[column] == "True"
         out.append(
             {
                 "participant": p,
@@ -362,6 +373,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("source", type=Path, help="export zip, or a folder with its CSV files")
     parser.add_argument("--out-dir", type=Path, default=Path("."))
+    parser.add_argument("--pretest", type=Path, help="pretest_results.csv: also analyse only the sets it kept")
     args = parser.parse_args()
     t = read_tables(args.source)
     sets = set_rows(t)
@@ -371,6 +383,11 @@ def main() -> None:
     write(out / "set_success.csv", sets, SET_COLUMNS)
     write(out / "metrics_by_participant.csv", people, PARTICIPANT_COLUMNS)
     results = [analyse("all_sets", sets), analyse("sensitivity_labels_agree", [s for s in sets if s["labels_agree"]])]
+    if args.pretest:
+        kept = {r["set_id"] for r in csv.DictReader(args.pretest.open()) if r["kept"] == "True"}
+        results.append(analyse("pretest_kept_sets", [s for s in sets if s["set_id"] in kept]))
+    if outcome_column(t) == "target_applied_first_answer":
+        results.append(analyse("comparison_outcome", set_rows(t, "target_effect_first_answer")))
     write(out / "results.csv", results, RESULT_COLUMNS)
     write(out / "descriptives.csv", descriptives(people, t), ["measure", "interface", "n", "mean", "sd"])
     cells = by_cell(sets)

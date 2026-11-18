@@ -95,6 +95,17 @@ def test_set_success_and_its_parts() -> None:
     assert rows[("P1", ML)]["kept_with_rules"] == ""
 
 
+def test_judge_verdict_is_the_outcome_when_scored() -> None:
+    # The judge says set a's later answer did not apply the target: set a now succeeds.
+    tasks = [{**x, "target_applied_first_answer": x["target_effect_first_answer"]} for x in TABLES["tasks.csv"]]
+    next(x for x in tasks if (x["participant"], x["set_id"], x["task_role"]) == ("P1", "a", "later"))[
+        "target_applied_first_answer"
+    ] = "False"
+    sets = {(s["participant"], s["set_id"]): s for s in set_rows({**TABLES, "tasks.csv": tasks})}
+    assert sets[("P1", "a")]["set_success"] is True
+    assert {(s["participant"], s["set_id"]): s for s in set_rows(TABLES)}[("P1", "a")]["set_success"] is False
+
+
 def test_paired_analysis_and_sensitivity() -> None:
     sets = set_rows(TABLES)
     main = analyse("all_sets", sets)

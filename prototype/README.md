@@ -62,8 +62,12 @@ relevance step (which memories to check for an effect) is deterministic: helper 
 temperature 0 and the same text with the same memories reuses its result. For every message the server logs the
 exact memories and system prompt given to the model, what rules or deletions left out, the rule
 matcher's input and output, switches, and every action. The comparison step (did each memory make
-a meaningful change?) runs and is logged in both interfaces; it gives the outcome,
-`target_effect_first_answer`; the task's target memory is always checked. The relevance step is
+a meaningful change?) runs and is logged in both interfaces; it writes the effect lines and
+`target_effect_first_answer`; the task's target memory is always checked. The study outcome is
+scored after the sessions by the outcome judge, which reads one answer at a time (the model
+server is not deterministic, so two answers can differ without any memory mattering):
+`uv run python -m scoped_memory.score study-data-all.zip scored/` adds
+`target_applied_first_answer` to `tasks.csv`, and `compute_metrics.py` uses it. The relevance step is
 also run over the original memories (with edits, ignoring rules and removals); when it picks a
 memory the person removed,
 the answer shows "I no longer have ..." in both interfaces. Scoped Memory lists checked memories
@@ -78,12 +82,13 @@ folders saved by earlier study designs. `analysis/compute_metrics.py` at the rep
 turns the export into the study measures and the paired comparison.
 
 "Run template pre-test" in the panel (or `uv run python -m scoped_memory.pretest out.csv`) runs
-every task set with its target memory and 5 filler memories, 5 times per task, and writes
-`pretest_results.csv`: how often the target was given to the model and shaped the answer, the
-noise rate (each answer is written twice with no change and compared), and whether the set is
-kept. It also writes `effect_label_sheet.csv` (60 answer pairs for people to label) and
-`effect_label_key.csv` (the comparison step's decisions); `analysis/effect_agreement.py` reports
-their agreement and Cohen's kappa.
+every task set 10 times per task, each time with the target memory and a random realistic answer to
+every other question, and writes `pretest_results.csv`: how often the outcome judge says the answer
+applied the target, how often two verdicts on the same answer differ (flip rate), how often it says an
+answer written without the target applied it, and whether the set is kept (applied in at least 8 of 10
+runs for the conflict and should-apply tasks). It also writes `applied_label_sheet.csv` (60 answers,
+half written without the target, for people to label) and `applied_label_key.csv` (the judge's
+verdicts); `analysis/effect_agreement.py` reports their agreement and Cohen's kappa.
 
 Study content the researcher edits without code changes, in `study/`:
 - `questionnaire.json`: the questions; each option has the memory it creates.

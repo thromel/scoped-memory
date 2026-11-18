@@ -236,13 +236,13 @@ def pretest_status(s: ServicesDep) -> dict:
     return {**_pretest, "results": (s.store.data_dir / "pretest_results.csv").exists()}
 
 
-PRETEST_FILES = {"results.csv": "pretest_results.csv", "effect_label_sheet.csv": "effect_label_sheet.csv",
-                 "effect_label_key.csv": "effect_label_key.csv"}  # fmt: skip
+PRETEST_FILES = {"results.csv": "pretest_results.csv", "applied_label_sheet.csv": "applied_label_sheet.csv",
+                 "applied_label_key.csv": "applied_label_key.csv"}  # fmt: skip
 
 
 @router.get("/pretest/{name}")
 def pretest_file(name: str, s: ServicesDep) -> Response:
-    """The pre-test results, and the label sheet and key for checking the comparison step (section 16.2)."""
+    """The pre-test results, and the label sheet and key for checking the outcome judge (section 16.2)."""
     if name not in PRETEST_FILES:
         raise HTTPException(404, "No such file")
     path = s.store.data_dir / PRETEST_FILES[name]

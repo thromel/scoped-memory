@@ -161,6 +161,8 @@ class MockClient(ChatClient):
             return {"rule": "Plans without the kids"}
         if user.startswith("RELEVANT"):
             return {"ids": re.findall(r"^\[(\w+)\]", user, re.M)[: self.max_relevant]}
+        if user.startswith("APPLIED"):
+            return {"applied": self.random.choice(["yes", "no"]), "evidence": ""}
         if user.startswith("MATCH"):
             requests = re.findall(r"^R(\d+)\.", user, re.M)
             return {"matches": [[int(i), 1] for i in requests if self.random.random() < 0.4]}

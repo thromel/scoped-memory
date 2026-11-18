@@ -50,6 +50,15 @@ def relevant(llm: ChatClient, prompts: Prompts, memories: list[Memory], text: st
     return [m for m in memories if m["id"] in ids]
 
 
+def applied(llm: ChatClient, prompts: Prompts, memory: str, request: str, answer: str, model: str) -> bool | None:
+    """The study outcome: did this answer apply this memory? None when the helper failed."""
+    out = llm.complete_json(
+        prompts.get("json_system"), prompts.get("applied").format(request=request, memory=memory, answer=answer), model
+    )
+    verdict = str((out or {}).get("applied", "")).strip().lower()
+    return {"yes": True, "no": False}.get(verdict)
+
+
 def match(llm: ChatClient, prompts: Prompts, rules: list[str], requests: list[str], model: str) -> set[tuple[int, int]]:
     """Pairs (request_index, rule_index), 0-based, where the rule covers the request."""
     if not rules or not requests:

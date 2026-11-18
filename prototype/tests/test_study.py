@@ -214,6 +214,14 @@ def test_full_session_exports_every_table(client) -> None:
         if t["target_given_first_answer"] == "False":
             assert t["target_effect_first_answer"] == "False"
     assert {t["period"] for t in tasks} == {"1", "2"} and all(t["cue_text"] for t in tasks)
+    # The outcome judge, after the session: a target kept out of the prompt was not applied; the others are judged.
+    from scoped_memory.score import score
+
+    scored = {x["task_id"]: x for x in score(client.app.state.services, {n: files.read(n).decode() for n in
+                                                                          files.namelist()})}  # fmt: skip
+    assert scored[later["task_id"]]["target_applied_first_answer"] is False
+    assert all(x["target_applied_first_answer"] in (True, False) for x in scored.values())
+    assert all(t["target_text_first_answer"] for t in tasks if t["target_given_first_answer"] == "True")
     sets = table(files, "sets.csv")
     assert len(sets) == 8 and [s["labels_agree"] for s in sets].count("False") == 1
     checks = table(files, "label_check.csv")
@@ -259,16 +267,16 @@ def test_pretest_runs_every_template(client) -> None:
     assert status["results"] and not status["error"]
     rows = list(csv.DictReader(io.StringIO(client.get("/api/pretest/results.csv").text)))
     assert len(rows) == 48 and {r["task_role"] for r in rows} == {"conflict", "later", "should_apply"}
-    # The mock retrieves the first 4 memories, so only targets of the first 4 questions are given (spending first).
     assert all(r["runs_given"] == "10" for r in rows if r["set_id"] == "s_keep_costs_low")
     assert (
-        all(r["noise_rate"] != "" for r in rows if r["runs_given"] != "0")
+        all(r["flip_rate"] != "" for r in rows if r["runs_given"] != "0")
         and client.get("/api/pretest").json()["noise_rate"] != ""
     )
-    sheet = list(csv.DictReader(io.StringIO(client.get("/api/pretest/effect_label_sheet.csv").text)))
-    key = list(csv.DictReader(io.StringIO(client.get("/api/pretest/effect_label_key.csv").text)))
+    sheet = list(csv.DictReader(io.StringIO(client.get("/api/pretest/applied_label_sheet.csv").text)))
+    key = list(csv.DictReader(io.StringIO(client.get("/api/pretest/applied_label_key.csv").text)))
     assert len(sheet) == len(key) == 60 and [r["pair_id"] for r in sheet] == [r["pair_id"] for r in key]
-    assert "step_meaningful" not in sheet[0] and sheet[0]["changed_recommendation"] == ""
+    assert "judge_applied" not in sheet[0] and sheet[0]["applies_memory"] == ""
+    assert {r["written_with_memory"] for r in key} == {"True", "False"}
 
 
 def test_end(client, tmp_path) -> None:

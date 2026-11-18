@@ -71,6 +71,21 @@ If there was no meaningful change, the line is "no_meaningful_change".
 
 Reply with JSON only: {{"a_has": "what A recommends that B does not, because of the memory, or empty", "severity": "a_lot|detail|no_meaningful_change", "line": "..."}}"""
 
+# The study outcome (section 16.1): one answer at a time, so it does not depend on a second, randomly different answer.
+APPLIED = """APPLIED. A person asked an assistant: "{request}"
+The assistant may remember this about the person: "{memory}"
+
+ANSWER:
+{answer}
+
+Did the answer apply this fact? It applied it if at least one recommendation, activity, place, item, amount, time or
+constraint in the answer follows from the fact and would likely be different for a person of whom it is not true.
+It did NOT apply it if:
+- the answer only mentions the fact ("since you live in Edmonton", "for your family") without acting on it;
+- what the answer recommends is what most people would get anyway.
+When unsure, answer "no".
+Reply with JSON only: {{"applied": "yes|no", "evidence": "the part of the answer that follows from the fact, or empty"}}"""
+
 MATCH = """MATCH. Each rule says when NOT to use a remembered fact about a person. Decide which rules cover which requests.
 A rule covers a request only if the request clearly falls in the situation the rule describes.
 
@@ -122,6 +137,12 @@ SPECS: dict[str, PromptSpec] = {
         "Effect line",
         "Compares the answer with and without one memory and writes the effect line.",
         COMPARE,
+        template=True,
+    ),
+    "applied": PromptSpec(
+        "Outcome judge",
+        "Study outcome, scored after the sessions: did one answer apply one memory?",
+        APPLIED,
         template=True,
     ),
     "match": PromptSpec(

@@ -48,15 +48,15 @@ function pretestBox() {
   status.setAttribute("aria-live", "polite");
   const file = (label, name) => el("button", { textContent: label, hidden: true,
     onclick: () => { location.href = `/api/pretest/${name}`; } });
-  // The results, and the label sheet and its key for checking the comparison step (section 16.2).
-  const downloads = [file("Results", "results.csv"), file("Label sheet", "effect_label_sheet.csv"),
-    file("Label key", "effect_label_key.csv")];
+  // The results, and the label sheet and its key for checking the outcome judge (section 16.2).
+  const downloads = [file("Results", "results.csv"), file("Label sheet", "applied_label_sheet.csv"),
+    file("Label key", "applied_label_key.csv")];
   const runButton = el("button", { textContent: "Run template pre-test" });
   const show = async () => {
     const p = await getJSON("/api/pretest");
-    const noise = p.noise_rate === "" || p.noise_rate === undefined ? "" : ` Noise rate ${p.noise_rate}.`;
+    const noise = p.noise_rate === "" || p.noise_rate === undefined ? "" : ` Judge flip rate ${p.noise_rate}.`;
     status.textContent = p.running ? `Running: ${p.done} of ${p.total || "?"} runs.`
-      : p.error ? `Failed: ${p.error}` : p.results ? `Results ready.${noise}` : "Every task set, 5 runs per task, no participants.";
+      : p.error ? `Failed: ${p.error}` : p.results ? `Results ready.${noise}` : "Every task set, 10 runs per task, no participants.";
     for (const d of downloads) d.hidden = !p.results || p.running;
     runButton.disabled = p.running;
     if (p.running && panel.open) setTimeout(show, 2000);
