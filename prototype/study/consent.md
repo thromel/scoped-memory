@@ -19,7 +19,7 @@ What we record
 - Your questionnaire answers, and the memories made from them.
 - Everything you type and send, the assistant's answers, and what you do in the app (for example, clicks on memory controls), with times.
 - Your answers to the rating questions.
-We do not record your name, audio, video or screen.
+We do not record your name, audio, video or screen. The researcher may take written notes, without your name, and ask you a few questions about the session at the end.
 
 Where your information goes
 Your data is stored under a participant code, not your name, in a private folder on Vulcan, a University of Alberta research computing system that only authorized account holders can sign in to. Only the researcher can open the folder. The consent record that links your name to your code is kept in a separate private folder on Vulcan.
