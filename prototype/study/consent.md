@@ -23,7 +23,7 @@ We do not record your name, audio, video or screen. [If the researcher takes not
 
 Where your information goes
 Your data is stored under a participant code, not your name, on [where data is stored, e.g. the researchers' password-protected university computers]. The consent record that links your name to your code is kept apart from the data [say where].
-To write its answers, the assistant sends your requests and the memories from your questionnaire to a large language model run by the Digital Research Alliance of Canada (the Aleph service on the Vulcan cluster). It does not send your name. [Confirm what the service stores and for how long.]
+To write its answers, the assistant sends your requests and the memories from your questionnaire to a large language model service called Aleph. The University of Alberta's Research Computing Group runs Aleph on its Vulcan computing cluster. It does not send your name. Aleph's usage records keep counts such as the number of words processed, not what you type. We could not confirm whether its other system logs keep text, so please do not type anything that identifies you.
 Results will be reported in a course report [and possibly a publication or presentation] only as group results and short anonymous quotes. Data is kept for [period] and then deleted.
 
 Risks and benefits
