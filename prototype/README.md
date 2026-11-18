@@ -57,16 +57,17 @@ to the model) and the request, which is sent exactly as written; follow-ups afte
 answer are corrections and never write to memory. Each task ends with a fit rating.
 
 Each interface starts from its own fresh copy of the memories with no rules, and every task
-starts a new conversation. Retrieval is deterministic: helper calls run at temperature 0 and
-the same text with the same memories reuses its result. For every message the server logs the
+starts a new conversation. Every memory not left out by a rule goes into the prompt. The
+relevance step (which memories to check for an effect) is deterministic: helper calls run at
+temperature 0 and the same text with the same memories reuses its result. For every message the server logs the
 exact memories and system prompt given to the model, what rules or deletions left out, the rule
 matcher's input and output, switches, and every action. The comparison step (did each memory make
 a meaningful change?) runs and is logged in both interfaces; it gives the outcome,
-`target_effect_first_answer`. Retrieval is also run over the original memories (with edits,
-ignoring rules and removals) for `target_retrieved`; when it picks a memory the person removed,
-the answer shows "I no longer have ..." in both interfaces. Scoped Memory lists memories given to
-the model with no clear change under "Used, no clear change"; Memory List names every memory
-given to the model. The rule-editor preview lists only tasks already completed in that interface.
+`target_effect_first_answer`; the task's target memory is always checked. The relevance step is
+also run over the original memories (with edits, ignoring rules and removals); when it picks a
+memory the person removed,
+the answer shows "I no longer have ..." in both interfaces. Scoped Memory lists checked memories
+with no clear change under "Used, no clear change"; Memory List names every checked memory. The rule-editor preview lists only tasks already completed in that interface.
 
 "Export study data" downloads the current participant as a zip of CSV tables (participants,
 questionnaire, memories, tasks, sets, label check, answers, actions, rules, memory decisions
@@ -107,10 +108,11 @@ that participant.
 ## How it works
 For each request the server:
 1. Leaves out memories whose rules cover the request (Version 3 only).
-2. Picks at most four relevant memories, as memory products do (deterministically: the same
-   text and memories always give the same pick), and streams the answer.
-3. In parallel, writes the answer without each of those memories, then compares each pair
-   to write the effect lines. This runs in every version so answers arrive at the same speed.
+2. Puts every remaining memory in the prompt, as saved memories do in memory products, and
+   streams the answer.
+3. Picks at most four likely relevant memories, plus the target on study tasks (deterministically:
+   the same text and memories always give the same pick). After the answer, writes it again
+   without each of those, one call at a time, then compares each pair to write the effect lines. This runs in every version so answers arrive at the same speed.
 
 ## Code layout
 ```
@@ -120,7 +122,7 @@ src/scoped_memory/
   store.py        JSON files: settings, per-participant memories, study state, event log
   llm.py          Aleph client and a mock client
   prompts.py      every prompt, with researcher edits and validation
-  memory.py       assistant prompt, memory retrieval, rule matching
+  memory.py       assistant prompt, relevance step, rule matching
   turns.py        messages in the session, the conversation, and the effect-line comparison
   study.py        study plan: memories from the questionnaire, task-set assignment, task order
   export.py       CSV tables and the zip export

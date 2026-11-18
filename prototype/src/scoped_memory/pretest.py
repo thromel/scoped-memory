@@ -1,13 +1,13 @@
 """Template pre-test: does each task set do what it is meant to, before any participant sees it?
 
-For every set, 5 realistic memory lists: the target memory plus one answer to each other question of the
-questionnaire, as a participant who chose the target would have (a different random mix for each of the 5 runs, the
-same mix for the 3 tasks of a run). Retrieval then has to pick the target from among other, often relevant,
-memories, as it does in a session; the earlier neutral fillers made that too easy (dry run, Nov 17). Each task runs
-at temperature 0 with no corrections. A run records whether retrieval gave the target memory to the model and, if
-so, whether it shaped the answer (the effect-line comparison against the answer written without it). A set is kept
-when, in at least 4 of 5 runs, its conflict and should-apply tasks give the target to the model and it shapes the
-answer, and its later task gives it to the model.
+For every set, 10 realistic memory lists: the target memory plus one answer to each other question of the
+questionnaire, as a participant who chose the target would have (a different random mix for each of the 10 runs, the
+same mix for the 3 tasks of a run). All of them go into the prompt, as in a session, so the target has to shape the
+answer among other, often relevant, memories. Each task runs at temperature 0 with no corrections. A run records
+whether the target shaped the answer (the effect-line comparison against the answer written without it; runs_given
+counts runs where the target was in the prompt, which is now all of them). A set is kept when, in at least 8 of 10
+runs, the target shapes the answer of its conflict and should-apply tasks. Ten runs, not five: the shared model
+server adds some nondeterminism of its own (Nov 17), and with five a borderline set passed or failed on luck.
 
 Checks on the comparison step (section 16.2): each answer is written a second time with no change and the two copies
 are compared (runs_noise, noise_rate: how often the step calls an unchanged answer a meaningful change); and 60 random
@@ -31,10 +31,10 @@ from pathlib import Path
 from typing import Any
 
 from .config import ANSWER_TEMPERATURE
-from .memory import as_memories, relevant, system_prompt, with_length_nudge
+from .memory import as_memories, system_prompt, with_length_nudge
 
-RUNS = 5
-KEEP_AT = 4
+RUNS = 10
+KEEP_AT = 8
 COLUMNS = ["set_id", "task_role", "runs_given", "runs_shaped", "runs_noise", "noise_rate", "kept"]
 SHEET_COLUMNS = ["pair_id", "request", "answer_with_memory", "answer_without_memory", "memory_text",
                  "changed_recommendation", "effect_line_correct"]  # fmt: skip
@@ -53,9 +53,7 @@ def _compare(s, prompt: str, memory: str, answer: str, without: str) -> dict:
 
 def _one_run(s, memories, target, prompt: str) -> dict[str, Any]:
     model = s.model()
-    given = relevant(s.llm, s.prompts, memories, prompt, model)
-    if target not in given:
-        return {"given": False, "shaped": False, "noise": False}
+    given = memories  # all memories go into the prompt
     user = with_length_nudge(s.prompts, prompt)
     system = system_prompt(s.prompts, given)
     answer = s.llm.complete(system, user, model, temperature=ANSWER_TEMPERATURE)

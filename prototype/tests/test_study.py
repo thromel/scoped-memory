@@ -208,8 +208,9 @@ def test_full_session_exports_every_table(client) -> None:
         assert t["target_given_first_answer"] == str(t["target_memory_id"] in given)
     later = next(t for t in tasks if t["set_id"] == conflict["set_id"] and t["task_role"] == "later")
     assert later["target_given_first_answer"] == "False"  # the rule kept it out
-    for t in tasks:  # the mock retrieves the first 4 memories, so the target is not always among them
-        assert t["target_retrieved"] in ("True", "False") and t["target_effect_first_answer"] in ("True", "False")
+    for t in tasks:  # every memory not kept out by a rule is in the prompt, and the target is always checked
+        assert t["target_effect_first_answer"] in ("True", "False")
+        assert t["target_given_first_answer"] == "True" or t["task_id"] == later["task_id"]
         if t["target_given_first_answer"] == "False":
             assert t["target_effect_first_answer"] == "False"
     assert {t["period"] for t in tasks} == {"1", "2"} and all(t["cue_text"] for t in tasks)
@@ -259,7 +260,7 @@ def test_pretest_runs_every_template(client) -> None:
     rows = list(csv.DictReader(io.StringIO(client.get("/api/pretest/results.csv").text)))
     assert len(rows) == 48 and {r["task_role"] for r in rows} == {"conflict", "later", "should_apply"}
     # The mock retrieves the first 4 memories, so only targets of the first 4 questions are given (spending first).
-    assert all(r["runs_given"] == "5" for r in rows if r["set_id"] == "s_keep_costs_low")
+    assert all(r["runs_given"] == "10" for r in rows if r["set_id"] == "s_keep_costs_low")
     assert (
         all(r["noise_rate"] != "" for r in rows if r["runs_given"] != "0")
         and client.get("/api/pretest").json()["noise_rate"] != ""
@@ -331,8 +332,7 @@ def test_measured_effect_uses_edits_and_removals(tmp_path) -> None:
         files = zipfile.ZipFile(io.BytesIO(client.get("/api/export").content))
     rows = {t["task_id"]: t for t in table(files, "tasks.csv")}
     assert rows[first["task_id"]]["target_effect_first_answer"] == "True"
-    assert (rows[later["task_id"]]["target_effect_first_answer"], rows[later["task_id"]]["target_retrieved"]) == (
-        "False", "True")  # fmt: skip
+    assert rows[later["task_id"]]["target_effect_first_answer"] == "False"
 
 
 def test_pretest_profiles_hold_the_target_and_one_answer_per_question() -> None:

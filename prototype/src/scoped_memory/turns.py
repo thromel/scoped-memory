@@ -23,6 +23,7 @@ class Turn:
     text: str
     context: str  # what retrieval and the comparison see: this study request's messages so far, or just text
     memories: list[Memory]  # the memories in the prompt for this answer
+    checked: list[Memory]  # the memories checked for an effect: the likely ones, plus the target on study tasks
     left_out: list[str]  # memory ids a rule kept out
     model: str
     history: list[Message]  # the conversation before this message
@@ -30,7 +31,7 @@ class Turn:
     task_id: str | None = None  # the study task this message belongs to
     turn_index: int = 1  # 1 for the request itself, 2+ for messages typed after its first answer
     prompt_versions: dict[str, str] = field(default_factory=dict)
-    no_longer: list[Memory] = field(default_factory=list)  # removed memories that retrieval would have picked
+    no_longer: list[Memory] = field(default_factory=list)  # removed memories the relevance step would have picked
     answer: str | None = None
     judged: list[Future[Effect]] = field(default_factory=list)
     effects: list[Effect] | None = None
@@ -46,7 +47,7 @@ class Turns:
         self._turns: dict[int, Turn] = {}
         self._counter = 0
         self._conversation: list[Turn] = []
-        self.retrievals: dict[tuple, list[str]] = {}  # deterministic retrieval: (text, memories) -> memory ids
+        self.retrievals: dict[tuple, list[str]] = {}  # deterministic relevance step: (text, memories) -> ids
 
     @property
     def current(self) -> int:

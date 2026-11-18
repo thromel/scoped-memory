@@ -1,4 +1,4 @@
-"""Memories: building the assistant prompt, retrieving the relevant ones, and applying rules."""
+"""Memories: building the assistant prompt, picking the likely relevant ones, and applying rules."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from .llm import ChatClient
 from .prompts import Prompts
 from .store import Memory
 
-MAX_RELEVANT = 4  # products retrieve a few memories per request rather than inserting all of them
+MAX_RELEVANT = 4  # memories checked for an effect per request (all memories go into the prompt)
 
 
 def new_memory(text: str) -> Memory:
@@ -37,7 +37,7 @@ def with_length_nudge(prompts: Prompts, text: str) -> str:
 
 
 def relevant(llm: ChatClient, prompts: Prompts, memories: list[Memory], text: str, model: str) -> list[Memory]:
-    """The memories worth putting in the prompt for this request (the retrieval step memory products use)."""
+    """The memories likely to bear on this request: the ones checked for an effect."""
     if len(memories) <= 1:
         return memories
     facts = "\n".join(f"[{m['id']}] {m['text']}" for m in memories)

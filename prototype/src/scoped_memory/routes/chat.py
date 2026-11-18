@@ -58,9 +58,16 @@ def chat(body: ChatIn, s: ServicesDep) -> StreamingResponse:
               input_rules=[{"memory_id": m["id"], "rule_id": r["id"], "text": r["text"]}
                            for m in current for r in m.get("rules", [])],
               output_excluded=left_out)  # fmt: skip
-    memories = _retrieve(s, [m for m in current if m["id"] not in left_out], context, model)
-    # Retrieval from the original memories (with the person's edits, ignoring rules and removals): whether the target
-    # would have been picked (target_retrieved), and which removed memories it would have picked ("I no longer have").
+    # Every memory not kept out by a rule goes into the prompt, as saved memories do in memory products. Effects are
+    # checked only for the memories the relevance step picks, plus the task's target memory, so the details under an
+    # answer arrive about as fast as before (ponytail: an unchecked memory that shaped the answer goes unshown).
+    memories = [m for m in current if m["id"] not in left_out]
+    likely = {m["id"] for m in _retrieve(s, memories, context, model)}
+    if task:
+        likely.add(task["target_memory_id"])
+    checked = [m for m in memories if m["id"] in likely]
+    # The relevance step over the original memories (with the person's edits, ignoring rules and removals): which
+    # removed memories it would have picked ("I no longer have").
     present = {m["id"]: m for m in current}
     originals = [present.get(m["id"], m) for m in study.get("original_memories", [])] if task else []
     from_original = _retrieve(s, originals, context, model) if originals else []
@@ -77,6 +84,7 @@ def chat(body: ChatIn, s: ServicesDep) -> StreamingResponse:
         text=text,
         context=context,
         memories=memories,
+        checked=checked,
         left_out=sorted(left_out),
         model=model,
         history=history,
@@ -97,8 +105,9 @@ def chat(body: ChatIn, s: ServicesDep) -> StreamingResponse:
         message_id=f"{body.task_id}-{turn.turn_index}" if body.task_id else None,
         excluded_by_rule=left_out,
         excluded_by_deletion=[m["id"] for m in study.get("original_memories", []) if m["id"] not in present],
-        retrieved_from_original=[m["id"] for m in from_original],
+        likely_from_original=[m["id"] for m in from_original],
         given_to_model=[{"id": m["id"], "text": m["text"]} for m in memories],
+        checked_for_effect=[m["id"] for m in checked],
         system_prompt=system,
         history_messages=len(history),
         temperature=ANSWER_TEMPERATURE,
@@ -121,7 +130,7 @@ def chat(body: ChatIn, s: ServicesDep) -> StreamingResponse:
             )
             raise
         turn.answer = "".join(parts)
-        for m in memories:
+        for m in checked:
             turn.without[m["id"]] = s.pool.submit(
                 s.llm.complete,
                 system_prompt(s.prompts, [x for x in memories if x is not m]),
@@ -131,7 +140,7 @@ def chat(body: ChatIn, s: ServicesDep) -> StreamingResponse:
                 history=history,
             )
         # Compare each memory as soon as its "without" answer is ready, before the client asks.
-        turn.judged = [s.pool.submit(compare_one, s.llm, s.prompts, turn, m) for m in memories]
+        turn.judged = [s.pool.submit(compare_one, s.llm, s.prompts, turn, m) for m in checked]
         if turn.task_id:  # the measured effect is logged in both interfaces, whatever the screen shows
             s.pool.submit(record_effects, s, turn)
         s.log(

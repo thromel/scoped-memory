@@ -26,12 +26,14 @@ def test_answer_streams_and_numbers_requests(client) -> None:
     assert (first, second) == (1, 2)
 
 
-def test_retrieval_caps_memories_in_the_prompt(client, tmp_path) -> None:
+def test_all_memories_in_the_prompt_and_likely_ones_checked(client, tmp_path) -> None:
     add_memories(client, *FACTS)
-    _, answer = chat(client, "Plan my Saturday.")
-    assert f"I remember {MAX_RELEVANT} things" in answer
+    number, answer = chat(client, "Plan my Saturday.")
+    assert f"I remember {len(FACTS)} things" in answer
     sent = next(e for e in log_events(tmp_path) if e["event"] == "request_sent")
-    assert len(sent["given_to_model"]) == MAX_RELEVANT
+    assert len(sent["given_to_model"]) == len(FACTS) and len(sent["checked_for_effect"]) == MAX_RELEVANT
+    body = client.get(f"/api/effects/{number}").json()
+    assert len(body["effects"]) + len(body["unchanged"]) == MAX_RELEVANT
 
 
 def test_effects_and_regenerate(client) -> None:

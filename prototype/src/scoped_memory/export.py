@@ -20,7 +20,7 @@ COLUMNS = {
     "memories.csv": ["participant", "memory_id", "option_id", "text"],
     "tasks.csv": [
         "participant", "interface", "period", "set_id", "task_id", "task_role", "order_index", "prompt", "cue_text",
-        "situation", "expected_use", "target_memory_id", "target_effect_first_answer", "target_retrieved",
+        "situation", "expected_use", "target_memory_id", "target_effect_first_answer",
         "target_given_first_answer", "target_given_final_answer", "fit_rating",
         "n_followups", "time_on_task_ms", "first_message_id", "final_message_id",
     ],
@@ -119,13 +119,6 @@ def effect(turn: Row | None, memory_id: str) -> bool | str:
     return bool(given(turn, memory_id) and turn["effects"].get(memory_id))
 
 
-def retrieved(turn: Row | None, memory_id: str) -> bool | str:
-    """Whether retrieval from the original memories (with edits, ignoring rules and removals) picked the memory."""
-    if turn is None or "retrieved_from_original" not in turn["sent"]:
-        return ""
-    return memory_id in turn["sent"]["retrieved_from_original"]
-
-
 def tables(code: str, study: dict[str, Any], log: list[Row]) -> dict[str, list[Row]]:
     """Every table for one participant."""
     t: dict[str, list[Row]] = {name: [] for name in COLUMNS}
@@ -163,7 +156,7 @@ def tables(code: str, study: dict[str, Any], log: list[Row]) -> dict[str, list[R
                                                          "prompt", "situation", "expected_use")},
             "period": study.get("order", []).index(task["interface"]) + 1, "cue_text": task.get("cue_text", ""),
             "target_memory_id": target, "target_effect_first_answer": effect(first, target),
-            "target_retrieved": retrieved(first, target), "target_given_first_answer": given(first, target),
+            "target_given_first_answer": given(first, target),
             "target_given_final_answer": given(final, target, final=True),
             "fit_rating": fit.get("rating") if fit else "",
             # resends of the prompt after a page reload are not follow-ups
