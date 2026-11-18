@@ -21,6 +21,8 @@ API calls, use `MOCK=1 uv run scoped-memory` instead.
 | `SCOPED_MEMORY_STUDY_DIR` | `study` | Questionnaire, task sets and consent text |
 | `PARTICIPANT` | `P00` | Code written to the log outside study sessions |
 | `HOST`, `PORT` | `127.0.0.1`, `8000` | Where the server listens |
+| `RESEARCHER_PASSWORD` | none | Needed whenever other devices can reach the server: guards the researcher panel, export, pre-test, prompts and free use |
+| `MODEL_CALLS` | `6` | Model calls running at once, across all participants |
 
 ## Versions (Settings, bottom of the sidebar)
 | Version | Under each answer |
@@ -36,8 +38,23 @@ hides the header model picker for participants.
 Press Ctrl+Shift+Y for the researcher panel: enter a participant code, pick the
 counterbalancing cell (1-4: first interface x which half of the task sets goes first; the
 panel suggests the next one and counts completed participants per cell), and start. An
-existing code resumes where it stopped. Participants only ever see "Assistant A" (the first
-interface in their session) and "Assistant B".
+existing code resumes where it stopped. Starting gives the participant's join link: "Open
+here" shows their session in this browser; "Copy link" is for another device. The panel lists
+every participant with their progress and link. Participants only ever see "Assistant A" (the
+first interface in their session) and "Assistant B".
+
+### Several participants at once
+One server runs any number of sessions. Each participant has their own folder, settings and
+conversation, picked by the cookie their join link sets; the model client and prompts are
+shared. A browser shows one participant at a time, so each participant needs their own device
+(or browser profile). Start the server where those devices can reach it, with a password:
+```
+TYK_KEY=$(security find-generic-password -a TYK_KEY -w) RESEARCHER_PASSWORD=... HOST=0.0.0.0 uv run scoped-memory
+```
+Then sign in at `http://<server>:8000/login`, start each participant, and open their link on
+their device. Without `RESEARCHER_PASSWORD` the server trusts every browser, which is only
+safe when it listens on `127.0.0.1`. The app has no HTTPS of its own: on a network you do not
+control, put it behind a reverse proxy with HTTPS.
 
 The participant goes through 7 steps and cannot go back (the researcher panel can):
 1. Welcome and consent. 2. A short questionnaire; each answer becomes a memory, then "Did you
@@ -94,8 +111,7 @@ Study content the researcher edits without code changes, in `study/`:
 - `questionnaire.json`: the questions; each option has the memory it creates.
 - `task_sets.json`: the task sets (target option, three tasks with prompt, situation and
   expected use) and the filler memories for the pre-test.
-- `consent.md`: the full consent form (placeholder until the final text, which must name the
-  Alliance's Aleph service).
+- `consent.md`: the consent text on the Welcome screen (`<!-- comments -->` are not shown).
 
 Effect lines follow a fixed protocol: answers and the answers without each memory use the same
 model and system prompt at temperature 0, and the comparison counts only a different

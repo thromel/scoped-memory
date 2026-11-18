@@ -1,4 +1,5 @@
-"""Study sessions: one participant at a time, each with their own folder, plus export and the template pre-test."""
+"""Study sessions: any number of participants at once, each with their own folder and join link, plus export and the
+template pre-test. Starting participants, export and the pre-test are researcher pages."""
 
 from __future__ import annotations
 
@@ -9,21 +10,21 @@ from datetime import datetime, timezone
 from importlib import resources
 from typing import Any
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import Response
 
 from .. import export, pretest
 from ..config import INTERFACES, MODELS
 from ..memory import as_memories
 from ..schemas import AnswersIn, PhaseIn, PostInterfaceIn, PreferenceIn, StudyStartIn
-from ..services import Services, ServicesDep
+from ..services import PARTICIPANT_COOKIE, RootDep, Services, ServicesDep, require_researcher
 from ..study import CELLS, assign_sets, interface_of, interface_tasks, original_memories
 
 router = APIRouter(prefix="/api", tags=["study"])
 
 # Fields only the server writes; a progress update cannot overwrite them.
 DERIVED = {"cell", "first_interface", "order", "swap", "created", "answers", "answered_as", "original_memories",
-           "assignment", "label_check", "post_interface", "preference"}  # fmt: skip
+           "assignment", "label_check", "post_interface", "preference", "token"}  # fmt: skip
 
 
 def _now() -> str:
@@ -63,14 +64,20 @@ def get_study(s: ServicesDep) -> dict:
     return _study_view(s)
 
 
+def _join(request: Request, root: Services, code: str) -> dict[str, str]:
+    return {"join_url": str(request.base_url) + "join/" + request.app.state.sessions.token(code)}
+
+
 @router.post("/study/start")
-def start_study(body: StudyStartIn, s: ServicesDep) -> dict:
-    """Start a participant's session, or resume it if their folder already exists."""
-    s.store.update_settings(participant=body.participant, memory_set="own")
+def start_study(body: StudyStartIn, request: Request, root: RootDep) -> dict:
+    """Start a participant's session, or resume it if their folder already exists. Returns their join link: opening
+    it in a browser shows this participant's session there."""
+    s = request.app.state.sessions.get(body.participant)
     s.turns.reset()
     if s.store.study() is not None:
         s.log("study_resumed")
-        return _study_view(s)
+        return {**_study_view(s), **_join(request, root, body.participant)}
+    s.store.update_settings(memory_set="own")
     first, swap = CELLS[body.cell]
     s.store.save_study(
         {
@@ -85,14 +92,28 @@ def start_study(body: StudyStartIn, s: ServicesDep) -> dict:
         }
     )
     s.log("study_started", cell=body.cell, first_interface=first, swap=swap)
-    return _study_view(s)
+    return {**_study_view(s), **_join(request, root, body.participant)}
+
+
+@router.get("/study/participants")
+def participants(request: Request, root: RootDep) -> list[dict]:
+    """Every participant's progress and join link, for running several sessions at once."""
+    rows = []
+    for code in root.store.participant_codes():
+        study = request.app.state.sessions.get(code).store.study() or {}
+        rows.append({"participant": code, "cell": study.get("cell"), "step": study.get("step", 0),
+                     "phase": study.get("phase"), "task_i": study.get("task_i", 0),
+                     "completed": bool(study.get("completed")), **_join(request, root, code)})  # fmt: skip
+    return rows
 
 
 @router.post("/study/end")
-def end_study(s: ServicesDep) -> dict:
-    s.log("study_left")
-    s.store.update_settings(participant="", memory_set="own")
-    s.turns.reset()
+def end_study(s: ServicesDep, response: Response) -> dict:
+    """This browser leaves the participant's session; their data stay."""
+    if s.store.code:
+        s.log("study_left")
+        s.turns.reset()
+    response.delete_cookie(PARTICIPANT_COOKIE)
     return {"ok": True}
 
 
@@ -188,7 +209,7 @@ def consent(s: ServicesDep) -> dict:
 
 
 @router.get("/study/assignment")
-def assignment(s: ServicesDep) -> dict:
+def assignment(s: RootDep) -> dict:
     """Completed participants per counterbalancing cell, and the cell with the fewest for the next participant."""
     counts = dict.fromkeys(CELLS, 0)
     for code in s.store.participant_codes():
@@ -207,7 +228,7 @@ _pretest: dict[str, Any] = {"running": False, "done": 0, "total": 0, "error": ""
 
 
 @router.post("/pretest")
-def start_pretest(s: ServicesDep) -> dict:
+def start_pretest(s: RootDep) -> dict:
     """Run every task template against its target memory and filler memories, in the background."""
     if _pretest["running"]:
         return _pretest
@@ -232,7 +253,7 @@ def start_pretest(s: ServicesDep) -> dict:
 
 
 @router.get("/pretest")
-def pretest_status(s: ServicesDep) -> dict:
+def pretest_status(s: RootDep) -> dict:
     return {**_pretest, "results": (s.store.data_dir / "pretest_results.csv").exists()}
 
 
@@ -241,7 +262,7 @@ PRETEST_FILES = {"results.csv": "pretest_results.csv", "applied_label_sheet.csv"
 
 
 @router.get("/pretest/{name}")
-def pretest_file(name: str, s: ServicesDep) -> Response:
+def pretest_file(name: str, s: RootDep) -> Response:
     """The pre-test results, and the label sheet and key for checking the outcome judge (section 16.2)."""
     if name not in PRETEST_FILES:
         raise HTTPException(404, "No such file")
@@ -272,7 +293,7 @@ def _export(s: Services, codes: list[str], name: str) -> Response:
     )
 
 
-@router.get("/export")
+@router.get("/export", dependencies=[Depends(require_researcher)])
 def export_participant(s: ServicesDep) -> Response:
     """The current participant's study data as one zip of CSV tables."""
     code = s.store.settings()["participant"]
@@ -282,5 +303,5 @@ def export_participant(s: ServicesDep) -> Response:
 
 
 @router.get("/export/all")
-def export_all(s: ServicesDep) -> Response:
+def export_all(s: RootDep) -> Response:
     return _export(s, s.store.participant_codes(), "study-data-all")

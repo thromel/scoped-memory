@@ -97,3 +97,7 @@ class RestoreIn(BaseModel):
     text: Text
     saved: str
     rules: list[dict[str, Any]] = []
+
+
+class LoginIn(BaseModel):
+    password: str

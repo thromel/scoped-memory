@@ -44,6 +44,8 @@ class Config:
     participant: str = "P00"  # code written to the log outside study sessions
     host: str = "127.0.0.1"
     port: int = 8000
+    researcher_password: str = ""  # set when participants reach the server from other devices
+    model_calls: int = 6  # model calls running at once, across all participants
 
     @classmethod
     def from_env(cls) -> Config:
@@ -59,6 +61,8 @@ class Config:
             participant=env.get("PARTICIPANT", "P00"),
             host=env.get("HOST", "127.0.0.1"),
             port=int(env.get("PORT", "8000")),
+            researcher_password=env.get("RESEARCHER_PASSWORD", ""),
+            model_calls=int(env.get("MODEL_CALLS", "6")),
         )
 
     def validate(self) -> None:

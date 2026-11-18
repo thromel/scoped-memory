@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 
 from ..prompts import SPECS, PromptError
 from ..schemas import PromptIn
-from ..services import ServicesDep
+from ..services import ServicesDep, require_researcher
 
-router = APIRouter(prefix="/api/prompts", tags=["prompts"])
+router = APIRouter(prefix="/api/prompts", tags=["prompts"], dependencies=[Depends(require_researcher)])
 
 
 def _check_name(name: str) -> None:

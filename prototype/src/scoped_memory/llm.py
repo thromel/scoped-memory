@@ -59,17 +59,13 @@ class ChatClient:
 
 
 class AlephClient(ChatClient):
-    """Calls run one at a time. The server batches concurrent requests, and batching changes the numbers: two
-    temperature-0 copies of an answer written at the same time differ (0 of 12 identical), while copies written one
-    after the other match (12 of 12). One at a time, an answer and the same answer without a memory differ only
-    because of the memory, so the comparison step measures the memory and not batching noise (spec section 16.2)."""
+    """Calls to the Aleph server, at most max_calls at once across all participants. Until Nov 16 calls ran one at a
+    time, because the server batched concurrent requests and batching changed temperature-0 answers. Since Nov 17 the
+    server gives different answers to the same request anyway, so the outcome is judged on one answer (score.py) and
+    calls can overlap; the limit keeps a group session from flooding the shared server."""
 
-    # ponytail: one lock for every call; a 122B answer takes about 2 s, so an answer, 4 answers without a memory and 4
-    # comparisons take about 10 s. Other users of the server can still batch with these calls; the pre-test's noise
-    # rate measures what is left.
-    _lock = threading.Lock()
-
-    def __init__(self, base_url: str, api_key: str, timeout: float = 120) -> None:
+    def __init__(self, base_url: str, api_key: str, timeout: float = 120, max_calls: int = 6) -> None:
+        self._lock = threading.BoundedSemaphore(max_calls)
         self.url = base_url.rstrip("/") + "/chat/completions"
         self.api_key = api_key
         self.timeout = timeout

@@ -76,9 +76,9 @@ def chat(body: ChatIn, s: ServicesDep) -> StreamingResponse:
     history = s.turns.history(body.task_id)  # each study task starts a new conversation
     system = system_prompt(s.prompts, memories)
 
-    # Answers without each memory are written once the main answer is done (model calls run one at a time, so the
-    # visible answer goes first). This runs in every mode, even "hidden", so answers arrive at the same speed in all
-    # versions (fairness).
+    # Answers without each memory are written once the main answer is done (model calls share a limit across all
+    # participants, so the visible answer goes first). This runs in every mode, even "hidden", so answers arrive at the
+    # same speed in all versions (fairness).
     without: dict = {}
     turn = s.turns.start(
         text=text,

@@ -8,6 +8,8 @@ import time
 import typing
 import zipfile
 
+from fastapi.testclient import TestClient
+
 from scoped_memory.llm import MockClient
 from scoped_memory.study import ORDER, assign_sets
 
@@ -19,7 +21,11 @@ FIRST_OPTIONS = {q["question_id"]: q["options"][0]["option_id"] for q in QUESTIO
 
 
 def start(client, code: str = "T01", cell: int = 1):
-    return client.post("/api/study/start", json={"participant": code, "cell": cell})
+    """Start (or resume) a participant and open their join link in this client, as the researcher panel does."""
+    response = client.post("/api/study/start", json={"participant": code, "cell": cell})
+    if response.status_code == 200:
+        client.get("/join/" + response.json()["join_url"].rsplit("/", 1)[1])
+    return response
 
 
 def ready(client, **start_args) -> dict:
@@ -29,7 +35,7 @@ def ready(client, **start_args) -> dict:
 
 
 def events(client) -> list[dict]:
-    folder = client.app.state.services.store.participant_dir()
+    folder = client.app.state.sessions.by_token(client.cookies["participant"]).store.participant_dir()
     return [json.loads(line) for line in (folder / "log.jsonl").read_text().splitlines()]
 
 
@@ -354,3 +360,40 @@ def test_pretest_profiles_hold_the_target_and_one_answer_per_question() -> None:
     assert [m["text"] for m in profile(QUESTIONNAIRE, "vegetarian", random.Random("x"))[0]] == [
         m["text"] for m in memories
     ]
+
+
+def test_participants_run_at_once_without_seeing_each_other(tmp_path) -> None:
+    with make_client(tmp_path) as a, TestClient(a.app) as b:
+        ready(a, code="A1", cell=1)
+        ready(b, code="B2", cell=3)
+        a.post("/api/study/phase", json={"phase": "tasks", "version": 0})
+        b.post("/api/study/phase", json={"phase": "tasks", "version": 0})
+        a.post("/api/memories", json={"text": "Only A has this"})
+        assert (a.get("/api/study").json()["participant"], b.get("/api/study").json()["participant"]) == ("A1", "B2")
+        assert "Only A has this" not in json.dumps(b.get("/api/memories").json())
+        assert (a.get("/api/settings").json()["mode"], b.get("/api/settings").json()["mode"]) == ("used", "changed")
+        rows = {r["participant"]: r for r in a.get("/api/study/participants").json()}
+        assert set(rows) == {"A1", "B2"} and rows["B2"]["join_url"].endswith(b.cookies["participant"])
+        a.post("/api/study/end")  # A's browser leaves; B carries on
+        assert a.get("/api/study").json() == {"participant": ""} and b.get("/api/study").json()["participant"] == "B2"
+
+
+def test_researcher_password_guards_everything_but_join_links(tmp_path) -> None:
+    from scoped_memory.app import create_app
+    from scoped_memory.config import Config
+
+    config = Config(mock=True, data_dir=tmp_path, study_dir=STUDY_DIR, researcher_password="pw")
+    with TestClient(create_app(config, llm=MockClient(delay=0))) as researcher, TestClient(researcher.app) as other:
+        assert researcher.get("/", follow_redirects=False).headers["location"] == "/login"
+        assert researcher.post("/api/study/start", json={"participant": "P1", "cell": 1}).status_code == 401
+        assert researcher.post("/api/login", json={"password": "nope"}).status_code == 401
+        assert researcher.post("/api/login", json={"password": "pw"}).status_code == 204
+        link = start(researcher, code="P1").json()["join_url"]
+        other.get("/join/" + link.rsplit("/", 1)[1])  # the participant's own device
+        assert other.get("/api/study").json()["participant"] == "P1"
+        assert other.get("/", follow_redirects=False).status_code == 200
+        for path in ("/api/export", "/api/export/all", "/api/study/participants", "/api/pretest", "/api/prompts"):
+            assert other.get(path).status_code == 401, path
+        other.post("/api/study/end")
+        assert other.get("/api/memories").status_code == 401  # free use is the researcher's
+        assert other.get("/join/not-a-token").status_code == 404

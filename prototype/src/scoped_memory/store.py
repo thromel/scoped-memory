@@ -1,9 +1,10 @@
-"""JSON files on disk: global settings and prompt edits, and per-participant memories, study state and event log.
+"""JSON files on disk: prompt edits, and per-participant settings, memories, study state and event log.
 
 Layout of the data folder:
-    settings.json, prompts.json                  shared
-    memories.json, practice_memories.json, ...   free use outside study sessions
-    participants/<code>/                         one folder per study participant:
+    prompts.json                                 shared
+    settings.json, memories.json, ...            free use outside study sessions (the researcher)
+    participants/<code>/                         one folder per study participant, with its own Store:
+        settings.json                            this participant's interface (memory set and mode)
         study.json, log.jsonl                    progress, answers and the event log
         memories_<interface>.json                each interface's own copy of the original memories
 """
@@ -21,9 +22,11 @@ Memory = dict[str, Any]
 
 
 class Store:
-    def __init__(self, data_dir: Path, default_model: str) -> None:
+    def __init__(self, data_dir: Path, default_model: str, code: str = "") -> None:
+        """One participant's files when code is given; free use (no participant) otherwise."""
         self.data_dir = data_dir
         self.default_model = default_model
+        self.code = code
         self.data_dir.mkdir(parents=True, exist_ok=True)
         self._lock = threading.RLock()  # requests and background work share these files
 
@@ -42,7 +45,7 @@ class Store:
     # ---------- Settings ----------
     @property
     def settings_path(self) -> Path:
-        return self.data_dir / "settings.json"
+        return self.participant_dir() / "settings.json"
 
     def settings(self) -> dict[str, Any]:
         """Current settings, with defaults for anything missing or invalid."""
@@ -51,7 +54,7 @@ class Store:
             "mode": s.get("mode") if s.get("mode") in MODES else "changed",
             "model": s.get("model") if s.get("model") in MODELS else self.default_model,
             "model_picker": bool(s.get("model_picker", True)),
-            "participant": s.get("participant") or "",  # "" = free use outside a study session
+            "participant": self.code,  # "" = free use outside a study session
             # practice, own (free use), or an interface name: each interface has its own memory store
             "memory_set": s.get("memory_set") if s.get("memory_set") in ("practice", *INTERFACES) else "own",
             "effect_sample_n": int(s.get("effect_sample_n") or 40),
@@ -65,9 +68,8 @@ class Store:
 
     # ---------- Participant files ----------
     def participant_dir(self) -> Path:
-        """The current participant's folder; the data folder itself outside study sessions."""
-        code = self.settings()["participant"]
-        folder = self.data_dir / "participants" / code if code else self.data_dir
+        """This participant's folder; the data folder itself outside study sessions."""
+        folder = self.data_dir / "participants" / self.code if self.code else self.data_dir
         folder.mkdir(parents=True, exist_ok=True)
         return folder
 
@@ -83,7 +85,7 @@ class Store:
         self.write_json(self._memories_path(), memories)
 
     def study(self) -> dict[str, Any] | None:
-        if not self.settings()["participant"]:
+        if not self.code:
             return None
         return self.read_json(self.participant_dir() / "study.json")
 

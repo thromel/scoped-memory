@@ -40,7 +40,7 @@ class Turn:
 
 class Turns:
     """Numbered messages since the session or phase started, and the conversation they form.
-    One participant at a time."""
+    Each participant has their own."""
 
     def __init__(self) -> None:
         self._lock = threading.Lock()

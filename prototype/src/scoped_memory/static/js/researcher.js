@@ -1,9 +1,8 @@
-// Researcher panel (Ctrl+Shift+Y): start or resume a participant, counterbalancing, move between steps, the
-// template pre-test, export, and edit prompts.
+// Researcher panel (Ctrl+Shift+Y): start or resume participants and hand out their join links, follow everyone in
+// progress, counterbalancing, move between steps, the template pre-test, export, and edit prompts.
 
 import { ApiError, del, getJSON, post, put } from "./api.js";
 import { $, el, iconButton } from "./dom.js";
-import { renderMemories } from "./memories.js";
 import { openSettings } from "./settings.js";
 import { STEPS, next, patchStudy, render, setStudy, study } from "./study.js";
 
@@ -42,6 +41,25 @@ function assignmentAlert(goTo) {
       onclick: () => goTo({ step: 1, phase: "tutorial" }) })));
 }
 
+/** A join link with buttons to copy it (for another device) or open it in this browser. */
+function joinLink(url) {
+  const copy = el("button", { textContent: "Copy link" });
+  copy.onclick = async () => {
+    try { await navigator.clipboard.writeText(url); copy.textContent = "Copied"; } catch { prompt("Join link", url); }
+  };
+  return [copy, el("button", { textContent: "Open here", onclick: () => { location.href = url; } })];
+}
+
+/** Every participant's progress and join link, for running several sessions at once. */
+async function participantList() {
+  const rows = await getJSON("/api/study/participants");
+  if (!rows.length) return el("p", { className: "label", textContent: "No participants yet." });
+  return el("div", { style: "display: flex; flex-direction: column; gap: 4px" }, ...rows.map(p => row(
+    el("span", { className: "label", textContent: `${p.participant} · cell ${p.cell ?? "?"} · `
+      + (p.completed ? "completed" : `step ${p.step + 1} of ${STEPS}, ${p.phase || "?"}, task ${p.task_i + 1}`) }),
+    ...joinLink(p.join_url))));
+}
+
 /** The template pre-test: run it, follow its progress, download the results. */
 function pretestBox() {
   const status = el("p", { className: "label" });
@@ -66,9 +84,24 @@ function pretestBox() {
   return el("div", {}, row(runButton, ...downloads), status);
 }
 
+/** Shown in a participant's browser that has not signed in as the researcher (only with RESEARCHER_PASSWORD set). */
+function signInPanel() {
+  panel.replaceChildren(dialogHead("Researcher panel", panel), el("div", { className: "body" },
+    el("p", { textContent: "Researcher sign-in needed. Signing in on this device lets you change this participant's step." }),
+    row(el("button", { className: "primary", textContent: "Sign in", onclick: () => open("/login", "_blank") }))));
+  panel.showModal();
+}
+
 async function openPanel() {
   if (study.participant) setStudy(await getJSON("/api/study"));  // answers since the last screen change
   const inStudy = Boolean(study.participant);
+  const list = el("div");
+  try {
+    list.replaceChildren(await participantList());
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 401) return signInPanel();
+    throw e;
+  }
   const code = el("input", { type: "text", value: study.participant || "" });
   const sampleN = el("input", { type: "number", min: 1, value: 40, style: "width: 6em" });
   const status = el("p", { className: "label" });
@@ -82,19 +115,18 @@ async function openPanel() {
     render();
   };
   const start = el("button", { className: "primary", textContent: "Start or resume" });
+  const link = el("div");
   start.onclick = async () => {
+    let started;
     try {
-      setStudy(await post("/api/study/start", {
-        participant: code.value.trim(), cell: Number(cell.value),
-      }));
+      started = await post("/api/study/start", { participant: code.value.trim(), cell: Number(cell.value) });
     } catch (e) {
       status.textContent = e instanceof ApiError ? e.message : "Could not start the session.";
       return;
     }
-    document.body.classList.add("study");
-    await renderMemories();
-    panel.close();
-    render();
+    status.textContent = `Join link for ${started.participant}: ${started.join_url}. Give it to the participant, or open it here.`;
+    link.replaceChildren(row(...joinLink(started.join_url)));
+    list.replaceChildren(await participantList());
   };
   const leave = async () => {
     await post("/api/study/end");
@@ -113,8 +145,10 @@ async function openPanel() {
       el("label", { className: "check" }, "Participant code", code),
       el("label", { className: "check" }, "Counterbalancing cell", cell),
       el("p", { className: "label", textContent: note }),
-      el("p", { className: "label", textContent: "The cell applies to new participants. An existing code resumes where it stopped." }),
-      row(start), status,
+      el("p", { className: "label", textContent: "The cell applies to new participants. An existing code resumes where it stopped. "
+        + "Each participant gets a join link; opening it in a browser shows their session there." }),
+      row(start), status, link,
+      el("h3", { textContent: "Participants" }), list,
       inStudy ? row(
         el("button", { textContent: "Back one step", onclick: () => goTo({ step: Math.max(0, study.step - 1), phase: "tutorial", task_i: 0 }) }),
         el("button", { textContent: "Repeat this step", onclick: () => goTo({ phase: "tutorial", task_i: 0 }) }),
