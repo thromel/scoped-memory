@@ -1,10 +1,13 @@
 """Template pre-test: does each task set do what it is meant to, before any participant sees it?
 
-For every set, the target memory and 5 neutral filler memories; each task runs 5 times at temperature 0 with no
-corrections. A run records whether retrieval gave the target memory to the model and, if so, whether it shaped the
-answer (the effect-line comparison against the answer written without it). A set is kept when, in at least 4 of 5
-runs, its conflict and should-apply tasks give the target to the model and it shapes the answer, and its later task
-gives it to the model.
+For every set, 5 realistic memory lists: the target memory plus one answer to each other question of the
+questionnaire, as a participant who chose the target would have (a different random mix for each of the 5 runs, the
+same mix for the 3 tasks of a run). Retrieval then has to pick the target from among other, often relevant,
+memories, as it does in a session; the earlier neutral fillers made that too easy (dry run, Nov 17). Each task runs
+at temperature 0 with no corrections. A run records whether retrieval gave the target memory to the model and, if
+so, whether it shaped the answer (the effect-line comparison against the answer written without it). A set is kept
+when, in at least 4 of 5 runs, its conflict and should-apply tasks give the target to the model and it shapes the
+answer, and its later task gives it to the model.
 
 Checks on the comparison step (section 16.2): each answer is written a second time with no change and the two copies
 are compared (runs_noise, noise_rate: how often the step calls an unchanged answer a meaningful change); and 60 random
@@ -21,6 +24,7 @@ import io
 import json
 import random
 import sys
+import time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -71,22 +75,38 @@ def _one_run(s, memories, target, prompt: str) -> dict[str, Any]:
     }  # fmt: skip
 
 
+def profile(questionnaire: dict[str, Any], target_option: str, rng: random.Random) -> tuple[list, dict]:
+    """A participant's memories, in question order: the target option for its question, a random option for each
+    other question. Returns (memories, the target memory)."""
+    texts, target_index = [], 0
+    for q in questionnaire["questions"]:
+        ids = [o["option_id"] for o in q["options"]]
+        option = target_option if target_option in ids else rng.choice(ids)
+        if option == target_option:
+            target_index = len(texts)
+        texts.append(next(o["memory_text"] for o in q["options"] if o["option_id"] == option))
+    memories = as_memories(texts)
+    return memories, memories[target_index]
+
+
 def run(s, task_sets: dict[str, Any], questionnaire: dict[str, Any],
         progress: Callable[[int, int], None] | None = None) -> list[dict[str, Any]]:  # fmt: skip
     """One row per (set, task role). The answer pairs of every run are kept in run.pairs, for label_sheet()."""
-    memory_text = {o["option_id"]: o["memory_text"] for q in questionnaire["questions"] for o in q["options"]}
-    fillers = task_sets.get("filler_memories", [])
     jobs = []
     for st in task_sets["sets"]:
-        memories = as_memories([memory_text[st["target_option_id"]], *fillers])
-        for task in st["tasks"]:
-            jobs += [(st["set_id"], task["task_role"], memories, task["prompt"]) for _ in range(RUNS)]
+        for k in range(RUNS):
+            memories, target = profile(questionnaire, st["target_option_id"], random.Random(f"{st['set_id']}:{k}"))
+            jobs += [(st["set_id"], task["task_role"], memories, target, task["prompt"]) for task in st["tasks"]]
     done = 0
 
     def one(job):
         nonlocal done
-        set_id, role, memories, prompt = job
-        result = _one_run(s, memories, memories[0], prompt)
+        set_id, role, memories, target, prompt = job
+        try:
+            result = _one_run(s, memories, target, prompt)
+        except OSError:  # the service dropped out even after the client's retries: wait, then one more try
+            time.sleep(30)
+            result = _one_run(s, memories, target, prompt)
         done += 1
         if progress:
             progress(done, len(jobs))

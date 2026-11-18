@@ -111,8 +111,9 @@ class AlephClient(ChatClient):
                     yield delta
 
     def complete(self, system, user, model, *, temperature=0.7, max_tokens=2048, history=()) -> str:
-        """One reply, retried twice when the connection drops or the server fails (5xx); client errors are raised."""
-        for attempt in range(3):
+        """One reply, retried up to 4 times (2, 4, 8, 16 s apart) when the connection drops or the server fails (5xx);
+        client errors are raised."""
+        for attempt in range(5):
             try:
                 with (
                     self._lock,
@@ -128,9 +129,9 @@ class AlephClient(ChatClient):
                 ):
                     return json.loads(resp.read())["choices"][0]["message"]["content"] or ""
             except OSError as e:  # URLError, HTTPError, connection resets and timeouts are all OSErrors
-                if attempt == 2 or (isinstance(e, urllib.error.HTTPError) and e.code < 500):
+                if attempt == 4 or (isinstance(e, urllib.error.HTTPError) and e.code < 500):
                     raise
-                time.sleep(2 * (attempt + 1))
+                time.sleep(2 ** (attempt + 1))
         raise AssertionError("unreachable")
 
 

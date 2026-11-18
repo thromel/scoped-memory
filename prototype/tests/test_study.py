@@ -258,8 +258,12 @@ def test_pretest_runs_every_template(client) -> None:
     assert status["results"] and not status["error"]
     rows = list(csv.DictReader(io.StringIO(client.get("/api/pretest/results.csv").text)))
     assert len(rows) == 48 and {r["task_role"] for r in rows} == {"conflict", "later", "should_apply"}
-    assert all(r["runs_given"] == "5" for r in rows)  # the mock retrieves the target in every run
-    assert all(r["noise_rate"] != "" for r in rows) and client.get("/api/pretest").json()["noise_rate"] != ""
+    # The mock retrieves the first 4 memories, so only targets of the first 4 questions are given (spending first).
+    assert all(r["runs_given"] == "5" for r in rows if r["set_id"] == "s_keep_costs_low")
+    assert (
+        all(r["noise_rate"] != "" for r in rows if r["runs_given"] != "0")
+        and client.get("/api/pretest").json()["noise_rate"] != ""
+    )
     sheet = list(csv.DictReader(io.StringIO(client.get("/api/pretest/effect_label_sheet.csv").text)))
     key = list(csv.DictReader(io.StringIO(client.get("/api/pretest/effect_label_key.csv").text)))
     assert len(sheet) == len(key) == 60 and [r["pair_id"] for r in sheet] == [r["pair_id"] for r in key]
@@ -329,3 +333,16 @@ def test_measured_effect_uses_edits_and_removals(tmp_path) -> None:
     assert rows[first["task_id"]]["target_effect_first_answer"] == "True"
     assert (rows[later["task_id"]]["target_effect_first_answer"], rows[later["task_id"]]["target_retrieved"]) == (
         "False", "True")  # fmt: skip
+
+
+def test_pretest_profiles_hold_the_target_and_one_answer_per_question() -> None:
+    import random
+
+    from scoped_memory.pretest import profile
+
+    memories, target = profile(QUESTIONNAIRE, "vegetarian", random.Random("x"))
+    assert len(memories) == len(QUESTIONNAIRE["questions"]) and target["text"] == "Is vegetarian"
+    assert "Loves spicy food" not in [m["text"] for m in memories]  # the other option of the target's question
+    assert [m["text"] for m in profile(QUESTIONNAIRE, "vegetarian", random.Random("x"))[0]] == [
+        m["text"] for m in memories
+    ]

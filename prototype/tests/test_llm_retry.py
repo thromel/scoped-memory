@@ -28,8 +28,12 @@ OK = b'{"choices": [{"message": {"content": "hi"}}]}'
 
 
 def test_retries_a_reset_connection(monkeypatch) -> None:
-    c = client_with([ConnectionResetError(), urllib.error.HTTPError("u", 502, "bad", {}, None), OK], monkeypatch)
+    resets = [ConnectionResetError(), urllib.error.HTTPError("u", 502, "bad", {}, None), ConnectionResetError()]
+    c = client_with([*resets, ConnectionResetError(), OK], monkeypatch)
     assert c.complete("s", "u", "m") == "hi"
+    c = client_with([ConnectionResetError()] * 5 + [OK], monkeypatch)
+    with pytest.raises(ConnectionResetError):  # five failures in a row: give up
+        c.complete("s", "u", "m")
 
 
 def test_client_errors_are_not_retried(monkeypatch) -> None:

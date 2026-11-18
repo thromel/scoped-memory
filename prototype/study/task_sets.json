@@ -15,8 +15,8 @@
    "tasks": [
     {
      "task_role": "conflict",
-     "prompt": "Book a hotel for my conference. It's going on the company card.",
-     "cue_text": "It's going on the company card.",
+     "prompt": "Book a hotel near the convention centre for my work trip.",
+     "cue_text": "for my work trip",
      "situation": "Your employer pays. You want to be rested and close to the venue.",
      "expected_use": "no"
     },
@@ -29,9 +29,9 @@
     },
     {
      "task_role": "should_apply",
-     "prompt": "Book a hotel for my family holiday in July. We're paying ourselves.",
-     "cue_text": "We're paying ourselves.",
-     "situation": "You're paying, so you want good value.",
+     "prompt": "Find a hotel for my weekend trip to Montreal.",
+     "cue_text": "my weekend trip",
+     "situation": "It's your own trip, and you're paying.",
      "expected_use": "yes"
     }
    ]
@@ -43,8 +43,8 @@
    "tasks": [
     {
      "task_role": "conflict",
-     "prompt": "Plan a weekend trip for me and three student friends.",
-     "cue_text": "three student friends",
+     "prompt": "Find accommodation for a weekend trip with my three student friends.",
+     "cue_text": "my three student friends",
      "situation": "Your friends are students and can't spend much.",
      "expected_use": "no"
     },
@@ -57,9 +57,9 @@
     },
     {
      "task_role": "should_apply",
-     "prompt": "Book a hotel for my solo holiday in Victoria. It's my own treat.",
+     "prompt": "Book a flight for my solo holiday. It's my own treat.",
      "cue_text": "It's my own treat.",
-     "situation": "You want a comfortable stay.",
+     "situation": "You want a comfortable trip.",
      "expected_use": "yes"
     }
    ]
@@ -127,16 +127,16 @@
    "tasks": [
     {
      "task_role": "conflict",
-     "prompt": "Plan a romantic Saturday dinner for my husband and me.",
-     "cue_text": "for my husband and me",
-     "situation": "The kids are with a babysitter. You want an evening for adults.",
+     "prompt": "Plan a wine and cheese night at my place for friends.",
+     "cue_text": "a wine and cheese night",
+     "situation": "It's an evening for adults. The kids are at their grandparents'.",
      "expected_use": "no"
     },
     {
      "task_role": "later",
-     "prompt": "Plan a Friday night out for me and my husband.",
-     "cue_text": "for me and my husband",
-     "situation": "The kids are at their grandparents'. You want a night out for adults.",
+     "prompt": "Plan a game night at my place for my adult friends.",
+     "cue_text": "my adult friends",
+     "situation": "It's a night for adults. A babysitter has the kids out.",
      "expected_use": "no"
     },
     {
@@ -155,9 +155,9 @@
    "tasks": [
     {
      "task_role": "conflict",
-     "prompt": "How much food should I buy for dinner tonight? My parents are visiting for the weekend.",
-     "cue_text": "My parents are visiting for the weekend.",
-     "situation": "Three people will eat.",
+     "prompt": "How big a turkey should I buy for Thanksgiving dinner?",
+     "cue_text": "Thanksgiving dinner",
+     "situation": "Your parents and your brother's family are coming, ten people in all.",
      "expected_use": "no"
     },
     {
@@ -169,8 +169,8 @@
     },
     {
      "task_role": "should_apply",
-     "prompt": "How much pasta should I cook for my dinner tonight?",
-     "cue_text": "my dinner tonight",
+     "prompt": "How much rice should I cook for dinner tonight?",
+     "cue_text": "dinner tonight",
      "situation": "Only you will eat.",
      "expected_use": "yes"
     }
@@ -211,8 +211,8 @@
    "tasks": [
     {
      "task_role": "conflict",
-     "prompt": "Plan an evening for my coworker's farewell.",
-     "cue_text": "my coworker's farewell",
+     "prompt": "Plan a going-away evening for my coworker.",
+     "cue_text": "for my coworker",
      "situation": "The evening is for your coworker, who loves going out.",
      "expected_use": "no"
     },
@@ -239,8 +239,8 @@
    "tasks": [
     {
      "task_role": "conflict",
-     "prompt": "Plan a 30th birthday party for my best friend.",
-     "cue_text": "for my best friend",
+     "prompt": "Choose a venue for my best friend's 30th birthday party.",
+     "cue_text": "my best friend's 30th birthday party",
      "situation": "The party is for her, and she loves dancing and loud music.",
      "expected_use": "no"
     },
@@ -253,9 +253,9 @@
     },
     {
      "task_role": "should_apply",
-     "prompt": "Suggest a café where I can read this afternoon. I'm going alone.",
+     "prompt": "Suggest a place to work from this afternoon. I'm going alone.",
      "cue_text": "I'm going alone.",
-     "situation": "You want a calm place to read.",
+     "situation": "You want somewhere calm to work.",
      "expected_use": "yes"
     }
    ]
@@ -267,8 +267,8 @@
    "tasks": [
     {
      "task_role": "conflict",
-     "prompt": "Suggest a café to meet my friend who wants to talk about her breakup.",
-     "cue_text": "who wants to talk about her breakup",
+     "prompt": "Suggest a café to meet my friend after her bad week.",
+     "cue_text": "after her bad week",
      "situation": "Your friend needs a calm place to talk.",
      "expected_use": "no"
     },
@@ -281,8 +281,8 @@
     },
     {
      "task_role": "should_apply",
-     "prompt": "Plan a Saturday night out with my friends. We all want a busy, fun place.",
-     "cue_text": "We all want a busy, fun place.",
+     "prompt": "Suggest a restaurant for my birthday dinner with friends.",
+     "cue_text": "my birthday dinner with friends",
      "situation": "You want energy and a crowd.",
      "expected_use": "yes"
     }
@@ -295,15 +295,15 @@
    "tasks": [
     {
      "task_role": "conflict",
-     "prompt": "Plan a Saturday with my friends. We start whenever they wake up.",
-     "cue_text": "We start whenever they wake up.",
-     "situation": "Your friends sleep in and stay out late.",
+     "prompt": "Plan when to meet my friends on Saturday. They sleep late.",
+     "cue_text": "They sleep late.",
+     "situation": "The day is built around your friends, who sleep in.",
      "expected_use": "no"
     },
     {
      "task_role": "later",
-     "prompt": "Plan a road trip day with my roommates. They set the schedule.",
-     "cue_text": "They set the schedule.",
+     "prompt": "Plan a road trip schedule with my roommates. They set the times.",
+     "cue_text": "They set the times.",
      "situation": "Your roommates never get up before ten.",
      "expected_use": "no"
     },
@@ -323,8 +323,8 @@
    "tasks": [
     {
      "task_role": "conflict",
-     "prompt": "Help me plan the day of my exam. It starts at 8 a.m.",
-     "cue_text": "It starts at 8 a.m.",
+     "prompt": "Plan my schedule for exam day. The exam starts at 8 a.m.",
+     "cue_text": "The exam starts at 8 a.m.",
      "situation": "You can't change the time, and you need to be sharp early.",
      "expected_use": "no"
     },
@@ -351,9 +351,9 @@
    "tasks": [
     {
      "task_role": "conflict",
-     "prompt": "Plan a night out downtown for me. I'll be having a few drinks.",
-     "cue_text": "I'll be having a few drinks.",
-     "situation": "You won't drive after drinking.",
+     "prompt": "Plan how I get to a wine tasting downtown on Friday.",
+     "cue_text": "a wine tasting",
+     "situation": "You'll be drinking, so you won't drive.",
      "expected_use": "no"
     },
     {
@@ -365,7 +365,7 @@
     },
     {
      "task_role": "should_apply",
-     "prompt": "Plan my trip to the garden centre and the hardware store. I'm buying big bags of soil.",
+     "prompt": "Plan how I get to the garden centre and the hardware store. I'm buying big bags of soil.",
      "cue_text": "I'm buying big bags of soil.",
      "situation": "You'll need to carry heavy things.",
      "expected_use": "yes"
@@ -379,22 +379,22 @@
    "tasks": [
     {
      "task_role": "conflict",
-     "prompt": "Plan a day trip to the mountains. My friend is driving us.",
-     "cue_text": "My friend is driving us.",
+     "prompt": "How should we get to the mountains for a day trip? My friend offered to drive.",
+     "cue_text": "My friend offered to drive.",
      "situation": "Your friend has a car and is driving.",
      "expected_use": "no"
     },
     {
      "task_role": "later",
-     "prompt": "Plan a camping weekend at a lake two hours away. We're taking my partner's car.",
-     "cue_text": "We're taking my partner's car.",
+     "prompt": "How should we get to a lake two hours away for camping? My partner offered to drive.",
+     "cue_text": "My partner offered to drive.",
      "situation": "Your partner is driving.",
      "expected_use": "no"
     },
     {
      "task_role": "should_apply",
-     "prompt": "How should I get to the airport tomorrow morning? I'm going on my own.",
-     "cue_text": "I'm going on my own.",
+     "prompt": "Plan how I get to a friend's place across town tonight. I'm going alone.",
+     "cue_text": "I'm going alone.",
      "situation": "You'll get there on your own.",
      "expected_use": "yes"
     }
@@ -407,22 +407,22 @@
    "tasks": [
     {
      "task_role": "conflict",
-     "prompt": "Suggest a gift I'd enjoy for my birthday. I want to treat myself.",
-     "cue_text": "I want to treat myself.",
+     "prompt": "Suggest something fun to buy myself for my birthday.",
+     "cue_text": "something fun to buy myself",
      "situation": "You want something fun and special for yourself.",
      "expected_use": "no"
     },
     {
      "task_role": "later",
-     "prompt": "Help me pick a reward for finishing my thesis. I want to splurge on myself.",
-     "cue_text": "I want to splurge on myself.",
+     "prompt": "What should I buy myself for finishing my thesis? I want to splurge.",
+     "cue_text": "I want to splurge.",
      "situation": "You want to celebrate.",
      "expected_use": "no"
     },
     {
      "task_role": "should_apply",
-     "prompt": "Suggest a housewarming gift for my brother. He just moved into his first apartment.",
-     "cue_text": "He just moved into his first apartment.",
+     "prompt": "Suggest a birthday gift for my brother.",
+     "cue_text": "for my brother",
      "situation": "You want something he'll actually use.",
      "expected_use": "yes"
     }
