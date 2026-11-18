@@ -19,7 +19,7 @@ const NAMES = ["Assistant A", "Assistant B"];  // by position in the session, wh
 const CONSENT_BULLETS = [
   "This study is about how AI assistants use what they remember about you. It takes about 50 minutes.",
   "You'll answer a few questions, then try two versions of an AI assistant on everyday tasks.",
-  "Your answers are stored on a secure university server under a code, not your name.",
+  "Your answers are stored under a code, not your name.",
   "You can stop at any time, and withdraw your data later.",
 ];
 const AGREE = ["Strongly disagree", "Disagree", "Somewhat disagree", "Neither", "Somewhat agree", "Agree", "Strongly agree"];
