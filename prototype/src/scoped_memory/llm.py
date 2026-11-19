@@ -157,10 +157,15 @@ class MockClient(ChatClient):
             return {"rule": "Plans without the kids"}
         if user.startswith("RELEVANT"):
             return {"ids": re.findall(r"^\[(\w+)\]", user, re.M)[: self.max_relevant]}
+        if user.startswith("USED"):
+            return {"ids": re.findall(r"^\[(\w+)\]", user, re.M)[-1:]}
         if user.startswith("APPLIED"):
             return {"applied": self.random.choice(["yes", "no"]), "evidence": ""}
         if user.startswith("MATCH"):
-            requests = re.findall(r"^R(\d+)\.", user, re.M)
-            return {"matches": [[int(i), 1] for i in requests if self.random.random() < 0.4]}
+            # A rule covers a request when they share a word of 4+ letters: deterministic, whatever the thread order.
+            words = lambda t: set(re.findall(r"[a-z]{4,}", t.lower()))  # noqa: E731
+            rules = re.findall(r"^(\d+)\. (.*)$", user, re.M)
+            requests = re.findall(r"^R(\d+)\. (.*)$", user, re.M)
+            return {"matches": [[int(i), int(j)] for i, q in requests for j, r in rules if words(q) & words(r)]}
         severity = self.random.choice(["a_lot", "detail", "no_meaningful_change"])
         return {"severity": severity, "line": "I planned around this memory."}

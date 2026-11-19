@@ -10,7 +10,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 
 from ..config import ANSWER_TEMPERATURE
-from ..memory import left_out_by_rules, relevant, system_prompt, with_length_nudge
+from ..memory import MAX_EXTRA, left_out_by_rules, relevant, system_prompt, used, with_length_nudge
 from ..schemas import ChatIn, RegenerateIn
 from ..services import ServicesDep
 from ..store import Memory
@@ -20,7 +20,7 @@ from ..turns import Turn, compare_one, shown_effects, unchanged_effects
 router = APIRouter(prefix="/api", tags=["chat"])
 
 # The prompts an answer and its effect lines depend on, logged by version with each request.
-ANSWER_PROMPTS = ("system", "memory_header", "memory_guide", "length_nudge", "relevant", "match", "compare")
+ANSWER_PROMPTS = ("system", "memory_header", "memory_guide", "length_nudge", "relevant", "match", "used", "compare")
 
 
 def _retrieve(s, memories: list[Memory], text: str, model: str) -> list[Memory]:
@@ -53,14 +53,19 @@ def chat(body: ChatIn, s: ServicesDep) -> StreamingResponse:
     # Rules exist only in "changed" mode; the other modes ignore saved rules, so baselines stay clean in any order.
     use_rules = settings["mode"] == "changed" and any(m.get("rules") for m in current)
     left_out = left_out_by_rules(s.llm, s.prompts, current, context, model) if use_rules else {}
+    # A reply refines the same request, so a rule that matched earlier in this task still holds (the matcher can drop
+    # a match when the text grows longer), as long as the rule still exists.
+    rule_ids = {r["id"] for m in current for r in m.get("rules", [])}
+    carried = {mid: rid for t in earlier for mid, rid in t.rule_hits.items() if rid in rule_ids and mid not in left_out}
+    left_out |= carried if use_rules else {}
     if use_rules:  # the matcher reads only the rules and the request text, at temperature 0
-        s.log("rule_match", request_no=s.turns.current + 1, input_request=context,
+        s.log("rule_match", request_no=s.turns.current + 1, task_id=body.task_id, input_request=context,
               input_rules=[{"memory_id": m["id"], "rule_id": r["id"], "text": r["text"]}
                            for m in current for r in m.get("rules", [])],
-              output_excluded=left_out)  # fmt: skip
+              output_excluded=left_out, carried_from_earlier=carried)  # fmt: skip
     # Every memory not kept out by a rule goes into the prompt, as saved memories do in memory products. Effects are
-    # checked only for the memories the relevance step picks, plus the task's target memory, so the details under an
-    # answer arrive about as fast as before (ponytail: an unchecked memory that shaped the answer goes unshown).
+    # checked for the memories the relevance step picks, plus the task's target memory, and once the answer is written,
+    # for any other memory the answer used (check_used).
     memories = [m for m in current if m["id"] not in left_out]
     likely = {m["id"] for m in _retrieve(s, memories, context, model)}
     if task:
@@ -74,6 +79,8 @@ def chat(body: ChatIn, s: ServicesDep) -> StreamingResponse:
     no_longer = [m for m in from_original if m["id"] not in present]
     user = with_length_nudge(s.prompts, text)
     history = s.turns.history(body.task_id)  # each study task starts a new conversation
+    if body.redo:  # answer the last message again, as if its earlier answer had not been written
+        history = history[:-2]
     system = system_prompt(s.prompts, memories)
 
     # Answers without each memory are written once the main answer is done (model calls share a limit across all
@@ -86,6 +93,7 @@ def chat(body: ChatIn, s: ServicesDep) -> StreamingResponse:
         memories=memories,
         checked=checked,
         left_out=sorted(left_out),
+        rule_hits=dict(left_out),
         model=model,
         history=history,
         without=without,
@@ -102,6 +110,7 @@ def chat(body: ChatIn, s: ServicesDep) -> StreamingResponse:
         request_text=text,
         turn_index=turn.turn_index,
         repeat_of_request=repeat,
+        redo=body.redo,
         message_id=f"{body.task_id}-{turn.turn_index}" if body.task_id else None,
         excluded_by_rule=left_out,
         excluded_by_deletion=[m["id"] for m in study.get("original_memories", []) if m["id"] not in present],
@@ -130,17 +139,9 @@ def chat(body: ChatIn, s: ServicesDep) -> StreamingResponse:
             )
             raise
         turn.answer = "".join(parts)
-        for m in checked:
-            turn.without[m["id"]] = s.pool.submit(
-                s.llm.complete,
-                system_prompt(s.prompts, [x for x in memories if x is not m]),
-                user,
-                model,
-                temperature=ANSWER_TEMPERATURE,
-                history=history,
-            )
         # Compare each memory as soon as its "without" answer is ready, before the client asks.
-        turn.judged = [s.pool.submit(compare_one, s.llm, s.prompts, turn, m) for m in checked]
+        turn.judged = _check(s, turn, checked)
+        turn.extra = s.pool.submit(check_used, s, turn)
         if turn.task_id:  # the measured effect is logged in both interfaces, whatever the screen shows
             s.pool.submit(record_effects, s, turn)
         s.log(
@@ -165,18 +166,45 @@ def new_chat(s: ServicesDep) -> dict:
     return {"ok": True}
 
 
+def _check(s, turn: Turn, memories: list[Memory]) -> list:
+    """Start writing the answer without each memory, and comparing it with the answer."""
+    for m in memories:
+        turn.without[m["id"]] = s.pool.submit(
+            s.llm.complete,
+            system_prompt(s.prompts, [x for x in turn.memories if x is not m]),
+            with_length_nudge(s.prompts, turn.text),
+            turn.model,
+            temperature=ANSWER_TEMPERATURE,
+            history=turn.history,
+        )
+    return [s.pool.submit(compare_one, s.llm, s.prompts, turn, m) for m in memories]
+
+
+def check_used(s, turn: Turn) -> list:
+    """Which memories the finished answer used; start checking the ones the relevance step did not pick."""
+    turn.used = used(s.llm, s.prompts, turn.memories, turn.context, turn.answer, turn.model)
+    picked = {m["id"] for m in turn.checked}
+    by_id = {m["id"]: m for m in turn.memories}
+    # ponytail: at most MAX_EXTRA, so effect details stay about as fast; a third missed memory goes unchecked.
+    extra = [by_id[i] for i in turn.used or () if i not in picked][:MAX_EXTRA]
+    turn.checked = [*turn.checked, *extra]
+    return _check(s, turn, extra)
+
+
 _effects_lock = threading.Lock()
 
 
 def record_effects(s, turn: Turn) -> None:
     """Wait for the comparisons of a finished answer and log them once (Study 2 spec 8, and section 16.1: the
     comparison runs and is logged in Memory List too, which only shows names)."""
-    judged = [f.result() for f in turn.judged]
+    extra = turn.extra.result() if turn.extra else []
+    judged = [f.result() for f in [*turn.judged, *extra]]
     with _effects_lock:
         if turn.effects is not None:
             return
         turn.effects = shown_effects(judged)
-        turn.unchanged = unchanged_effects(judged)
+        # "Used, no clear change" lists only memories the answer used (all of them if that check failed).
+        turn.unchanged = [e for e in unchanged_effects(judged) if turn.used is None or e["memory_id"] in turn.used]
     for e in judged:
         s.log(
             "effect_computed",
@@ -199,6 +227,8 @@ def record_effects(s, turn: Turn) -> None:
         line_check=[e["line_ok"] for e in turn.effects],
         judge_parsed=[e["parsed"] for e in judged],
         unchanged_memory_ids=[e["memory_id"] for e in turn.unchanged],
+        used_in_answer=sorted(turn.used) if turn.used is not None else None,
+        checked_after_answer=[f.result()["memory_id"] for f in extra],
     )
 
 

@@ -24,6 +24,7 @@ Writes:
 - descriptives.csv: memory decisions, comfort (with Cronbach's alpha), willingness, fit, time and NASA-TLX by
   interface, descriptive only.
 - set_success_by_cell.png and set_success_by_cell.csv: set_success for the four counterbalancing cells (no test).
+- set_success_by_set.csv: set_success per task set and interface, with how many participants had it (no test).
 """
 
 from __future__ import annotations
@@ -319,12 +320,13 @@ def descriptives(people: list[dict], t: dict[str, list[Row]]) -> list[dict]:
     return out
 
 
-def by_cell(sets: list[dict]) -> list[dict]:
+def by_cell(sets: list[dict], key: str = "cell") -> list[dict]:
+    """set_success per interface for each counterbalancing cell (or each task set, with key="set_id")."""
     groups: dict[tuple, list[bool]] = defaultdict(list)
     for s in sets:
-        groups[(s["cell"], s["interface"])].append(s["set_success"])
+        groups[(s[key], s["interface"])].append(s["set_success"])
     return [
-        {"cell": c, "interface": i, "n_sets": len(v), "set_success": round(mean(v), 4)}
+        {key: c, "interface": i, "n_sets": len(v), "set_success": round(mean(v), 4)}
         for (c, i), v in sorted(groups.items())
     ]
 
@@ -393,6 +395,8 @@ def main() -> None:
     cells = by_cell(sets)
     write(out / "set_success_by_cell.csv", cells, ["cell", "interface", "n_sets", "set_success"])
     print(plot_by_cell(cells, out / "set_success_by_cell.png"), file=sys.stderr)
+    # Sets differ in difficulty, and each is seen by few participants: descriptive only (the model has set as random).
+    write(out / "set_success_by_set.csv", by_cell(sets, "set_id"), ["set_id", "interface", "n_sets", "set_success"])
     for r in results:
         print({k: v for k, v in r.items() if v not in ("", None)}, file=sys.stderr)
 

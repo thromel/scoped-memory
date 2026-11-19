@@ -64,6 +64,11 @@ ACTIONS = {
 }
 
 
+def _resent(turn: Row) -> bool:
+    """A message that sends an earlier one again (after a reload, or "Answer again"), not a correction."""
+    return bool(turn["sent"].get("repeat_of_request") or turn["sent"].get("redo"))
+
+
 def _turns(log: list[Row]) -> dict[str, list[Row]]:
     """Messages per study task, in order, with their answer, switch states (memory id -> off) and log position."""
     turns: dict[str, list[Row]] = defaultdict(list)
@@ -162,7 +167,7 @@ def tables(code: str, study: dict[str, Any], log: list[Row]) -> dict[str, list[R
             "target_given_final_answer": given(final, target, final=True),
             "fit_rating": fit.get("rating") if fit else "",
             # resends of the prompt after a page reload are not follow-ups
-            "n_followups": max(0, sum(not x["sent"].get("repeat_of_request") for x in mine) - 1) if mine else "",
+            "n_followups": max(0, sum(not _resent(x) for x in mine) - 1) if mine else "",
             "time_on_task_ms": done.get("time_on_task_ms") if done else "",
             "first_message_id": message_id(first) if first else "",
             "final_message_id": message_id(final) if final else "",
@@ -216,7 +221,10 @@ def tables(code: str, study: dict[str, Any], log: list[Row]) -> dict[str, list[R
         if e["event"] == "switch_changed":
             action = f"switch_{e.get('value')}"
         elif e["event"] == "request_sent":  # the first message is the task itself; later ones are corrections
-            action = "followup_message" if e.get("turn_index", 1) > 1 and not e.get("repeat_of_request") else None
+            if e.get("redo"):  # "Answer again with your changes"
+                action = "answer_redone"
+            elif e.get("turn_index", 1) > 1 and not e.get("repeat_of_request"):
+                action = "followup_message"
             details = e.get("request_text", "")
         elif e["event"] == "fix_chosen":
             details = e.get("action", "")

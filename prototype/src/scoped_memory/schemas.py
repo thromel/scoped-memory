@@ -19,6 +19,7 @@ class TextIn(BaseModel):
 class ChatIn(BaseModel):
     text: Text
     task_id: str | None = None  # the study task this message belongs to
+    redo: bool = False  # answer the last message again after a memory change, without its earlier answer
 
 
 class RegenerateIn(BaseModel):

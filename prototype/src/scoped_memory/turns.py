@@ -23,7 +23,7 @@ class Turn:
     text: str
     context: str  # what retrieval and the comparison see: this study request's messages so far, or just text
     memories: list[Memory]  # the memories in the prompt for this answer
-    checked: list[Memory]  # the memories checked for an effect: the likely ones, plus the target on study tasks
+    checked: list[Memory]  # checked for an effect: the likely ones, the target on study tasks, and any the answer used
     left_out: list[str]  # memory ids a rule kept out
     model: str
     history: list[Message]  # the conversation before this message
@@ -31,9 +31,12 @@ class Turn:
     task_id: str | None = None  # the study task this message belongs to
     turn_index: int = 1  # 1 for the request itself, 2+ for messages typed after its first answer
     prompt_versions: dict[str, str] = field(default_factory=dict)
+    rule_hits: dict[str, str] = field(default_factory=dict)  # memory id -> the rule that kept it out
     no_longer: list[Memory] = field(default_factory=list)  # removed memories the relevance step would have picked
     answer: str | None = None
     judged: list[Future[Effect]] = field(default_factory=list)
+    extra: Future[list[Future[Effect]]] | None = None  # comparisons for memories the answer used but were not picked
+    used: list[str] | None = None  # memory ids the finished answer used; None if that check failed
     effects: list[Effect] | None = None
     unchanged: list[Effect] = field(default_factory=list)  # given to the model, no meaningful change
 
@@ -103,7 +106,8 @@ def compare_one(llm: ChatClient, prompts: Prompts, turn: Turn, memory: Memory) -
     severity = (out or {}).get("severity")
     severity = severity if severity in ("a_lot", "detail") else "no_meaningful_change"
     line = ((out or {}).get("line") or "").strip()
-    line_ok = severity != "no_meaningful_change" and 0 < len(line.split()) <= MAX_LINE_WORDS
+    # "ANSWER A/B" are the comparison prompt's own labels; a line that repeats them gets the fallback line.
+    line_ok = severity != "no_meaningful_change" and 0 < len(line.split()) <= MAX_LINE_WORDS and "ANSWER" not in line
     return {
         "memory_id": memory["id"],
         "memory_text": memory["text"],

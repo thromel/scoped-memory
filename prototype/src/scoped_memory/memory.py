@@ -11,6 +11,7 @@ from .prompts import Prompts
 from .store import Memory
 
 MAX_RELEVANT = 4  # memories checked for an effect per request (all memories go into the prompt)
+MAX_EXTRA = 2  # memories the answer used but the relevance step missed, also checked (each adds two model calls)
 
 
 def new_memory(text: str) -> Memory:
@@ -48,6 +49,22 @@ def relevant(llm: ChatClient, prompts: Prompts, memories: list[Memory], text: st
         return memories
     ids = [i for i in out.get("ids", []) if isinstance(i, str)][:MAX_RELEVANT]
     return [m for m in memories if m["id"] in ids]
+
+
+def used(
+    llm: ChatClient, prompts: Prompts, memories: list[Memory], text: str, answer: str, model: str
+) -> list[str] | None:
+    """The memories this answer mentions or acts on, most important first. None when the helper failed."""
+    if not memories:
+        return []
+    facts = "\n".join(f"[{m['id']}] {m['text']}" for m in memories)
+    out = llm.complete_json(
+        prompts.get("json_system"), prompts.get("used").format(request=text, facts=facts, answer=answer), model
+    )
+    if out is None:
+        return None
+    known = {m["id"] for m in memories}
+    return list(dict.fromkeys(i for i in out.get("ids", []) if isinstance(i, str) and i in known))
 
 
 def applied(llm: ChatClient, prompts: Prompts, memory: str, request: str, answer: str, model: str) -> bool | None:

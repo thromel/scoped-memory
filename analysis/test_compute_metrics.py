@@ -117,6 +117,8 @@ def test_paired_analysis_and_sensitivity() -> None:
 
 
 def test_cells() -> None:
+    by_set = by_cell(set_rows(TABLES), "set_id")
+    assert sum(r["n_sets"] for r in by_set) == len(set_rows(TABLES)) and all("set_id" in r for r in by_set)
     cells = {(r["cell"], r["interface"]): r["set_success"] for r in by_cell(set_rows(TABLES))}
     assert cells == {("1", ML): 0.5, ("1", SM): 0.5, ("3", ML): 0.0, ("3", SM): 1.0}
 

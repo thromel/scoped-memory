@@ -48,8 +48,8 @@ const REASONS = [
 // once (section 16.5).
 const TUTORIAL = {
   used: "Under each answer, it lists the memories it used. Edit changes a memory's words, and the words can say when "
-    + "it applies, for example \"Keeps costs low for my own purchases\". Remove deletes a memory, and \"Don't use this "
-    + "again\" stops it for good.",
+    + "it applies, for example \"Keeps costs low for my own purchases\". Remove deletes a memory, so it is not "
+    + "used again.",
   changed: "Under each answer, it says what each memory changed. Use turns a memory off for that answer only. Fix lets "
     + "you keep it, leave it out of this answer, say when not to use it with a rule, or edit it if it is out of date.",
 };

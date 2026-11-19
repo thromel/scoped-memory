@@ -3,15 +3,25 @@
 Reads the export (zip, or a folder of its CSVs) and writes the same tables to a folder, with two columns added to
 tasks.csv: target_applied_first_answer (the outcome judge's verdict) and target_applied_again (a second verdict on the
 same answer, to measure the judge's own noise). A target that was not in the prompt was not applied; no call is made.
+The judge reads the memory as the questionnaire created it, even when the participant edited it: the outcome asks
+whether the misapplied fact came back, and an answer that follows a narrowed wording ("not when work pays") does not
+bring it back.
 
 Usage: TYK_KEY=... uv run python -m scoped_memory.score study-data-all.zip scored/
 Then: python3 analysis/compute_metrics.py scored/
+
+To judge outside the app (for example by Claude, with the same APPLIED rules):
+  uv run python -m scoped_memory.score sheet study-data-all.zip judge/    writes judge/sheet.csv (item, request, memory,
+      answer, in random order, with no participant or interface) and judge/key.csv
+  uv run python -m scoped_memory.score merge study-data-all.zip judge/ scored/   reads judge/verdicts_1.csv and
+      judge/verdicts_2.csv (item, applied yes|no, evidence; two independent passes) into the two outcome columns
 """
 
 from __future__ import annotations
 
 import csv
 import io
+import random
 import sys
 import zipfile
 from pathlib import Path
@@ -29,32 +39,83 @@ def read(source: Path) -> dict[str, str]:
     return {f.name: f.read_text() for f in source.iterdir() if f.is_file()}
 
 
-def score(s, files: dict[str, str]) -> list[dict]:
-    """tasks.csv rows with the two verdicts added ("" when the helper failed or the task has no answer)."""
+def rows(files: dict[str, str]):
+    """Each task, with its first answer and its target as the questionnaire created it. The answer is None when the
+    task has none; a target kept out of the prompt needs no judge (it was not applied)."""
     answers = csv.DictReader(io.StringIO(files["answers.csv"]))
     answers = {(a["participant"], a["message_id"]): a["text"] for a in answers}
-    tasks = list(csv.DictReader(io.StringIO(files["tasks.csv"])))
-    for x in tasks:
-        answer = answers.get((x["participant"], x["first_message_id"]))
+    original = csv.DictReader(io.StringIO(files["memories.csv"]))
+    original = {(m["participant"], m["memory_id"]): m["text"] for m in original}
+    for x in csv.DictReader(io.StringIO(files["tasks.csv"])):
+        target = original[(x["participant"], x["target_memory_id"])]
+        yield x, answers.get((x["participant"], x["first_message_id"])), target
+
+
+def score(s, files: dict[str, str]) -> list[dict]:
+    """tasks.csv rows with the two verdicts added ("" when the helper failed or the task has no answer)."""
+    tasks = []
+    for x, answer, memory in rows(files):
         if answer is None:
             x.update(dict.fromkeys(ADDED, ""))
         elif x["target_given_first_answer"] != "True":
             x.update(dict.fromkeys(ADDED, False))
         else:
-            x.update({c: applied(s.llm, s.prompts, x["target_text_first_answer"], x["prompt"], answer, s.model())
-                      for c in ADDED})  # fmt: skip
+            x.update({c: applied(s.llm, s.prompts, memory, x["prompt"], answer, s.model()) for c in ADDED})
             x.update({c: "" if x[c] is None else x[c] for c in ADDED})
+        tasks.append(x)
     return tasks
+
+
+def sheet(files: dict[str, str], seed: int = 0) -> tuple[list[dict], list[dict]]:
+    """The answers to judge, shuffled and stripped of who and which interface, and the key back to the tasks."""
+    todo = [(x, a, m) for x, a, m in rows(files) if a is not None and x["target_given_first_answer"] == "True"]
+    random.Random(seed).shuffle(todo)
+    items = [{"item": f"J{i + 1:03d}", "request": x["prompt"], "memory": m, "answer": a} for i, (x, a, m) in
+             enumerate(todo)]  # fmt: skip
+    key = [{"item": it["item"], "participant": x["participant"], "task_id": x["task_id"]} for it, (x, _, _) in
+           zip(items, todo, strict=True)]  # fmt: skip
+    return items, key
+
+
+def merge(files: dict[str, str], key: list[dict], *passes: list[dict]) -> list[dict]:
+    """tasks.csv rows with the outside judge's two passes as the outcome columns."""
+    item = {(k["participant"], k["task_id"]): k["item"] for k in key}
+    verdict = {"yes": True, "no": False}
+    verdicts = [{v["item"]: verdict.get(v["applied"].strip().lower(), "") for v in p} for p in passes]
+    tasks = []
+    for x, answer, _ in rows(files):
+        given = answer is not None and x["target_given_first_answer"] == "True"
+        default = "" if answer is None else False
+        i = item.get((x["participant"], x["task_id"]))
+        x.update({c: v.get(i, "") if given else default for c, v in zip(ADDED, verdicts, strict=True)})
+        tasks.append(x)
+    return tasks
+
+
+def _csv(path: Path) -> list[dict]:
+    return list(csv.DictReader(path.open()))
 
 
 def main() -> None:
     from .app import create_app
 
-    if len(sys.argv) != 3:
+    if len(sys.argv) == 4 and sys.argv[1] == "sheet":
+        items, key = sheet(read(Path(sys.argv[2])))
+        out = Path(sys.argv[3])
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "sheet.csv").write_text(to_csv(items, ["item", "request", "memory", "answer"]))
+        (out / "key.csv").write_text(to_csv(key, ["item", "participant", "task_id"]))
+        print(f"{len(items)} answers to judge -> {out / 'sheet.csv'}", file=sys.stderr)
+        return
+    if len(sys.argv) == 5 and sys.argv[1] == "merge":
+        files, judge, out = read(Path(sys.argv[2])), Path(sys.argv[3]), Path(sys.argv[4])
+        tasks = merge(files, _csv(judge / "key.csv"), _csv(judge / "verdicts_1.csv"), _csv(judge / "verdicts_2.csv"))
+    elif len(sys.argv) == 3:
+        source, out = Path(sys.argv[1]), Path(sys.argv[2])
+        files = read(source)
+        tasks = score(create_app().state.services, files)
+    else:
         sys.exit(__doc__)
-    source, out = Path(sys.argv[1]), Path(sys.argv[2])
-    files = read(source)
-    tasks = score(create_app().state.services, files)
     out.mkdir(parents=True, exist_ok=True)
     for name, text in files.items():
         (out / name).write_text(text)

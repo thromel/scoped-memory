@@ -189,7 +189,11 @@ def test_full_session_exports_every_table(client) -> None:
     conflict = a[0]
     target = conflict["target_memory_id"]
     send(client, conflict)
-    client.post(f"/api/memories/{target}/rules", json={"text": "Paid by work"})
+    # The mock matcher pairs a rule with requests that share a word: this rule covers only the set's later task.
+    later_task, should = (next(t for t in a if t["set_id"] == conflict["set_id"] and t["task_role"] == role)
+                          for role in ("later", "should_apply"))  # fmt: skip
+    word = next(w for w in later_task["prompt"].lower().split() if len(w) > 4 and w not in should["prompt"].lower())
+    client.post(f"/api/memories/{target}/rules", json={"text": word.strip(".,")})
     finish_interface(client, a[1:])
     keep = {m["id"]: "keep" for m in client.get("/api/memories").json()}
     labels = {t["task_id"]: t["expected_use"] for t in a}
@@ -272,7 +276,8 @@ def test_pretest_runs_every_template(client) -> None:
         time.sleep(0.05)
     assert status["results"] and not status["error"]
     rows = list(csv.DictReader(io.StringIO(client.get("/api/pretest/results.csv").text)))
-    assert len(rows) == 48 and {r["task_role"] for r in rows} == {"conflict", "later", "should_apply"}
+    assert len(rows) == 3 * len(TASK_SETS["sets"])
+    assert {r["task_role"] for r in rows} == {"conflict", "later", "should_apply"}
     assert all(r["runs_given"] == "10" for r in rows if r["set_id"] == "s_keep_costs_low")
     assert (
         all(r["flip_rate"] != "" for r in rows if r["runs_given"] != "0")
@@ -314,8 +319,11 @@ class RecordingMock(MockClient):
     """Every comparison says the memory changed the answer; the compared memory texts are kept."""
 
     compared: typing.ClassVar[list[str]] = []
+    judged: typing.ClassVar[list[str]] = []
 
     def complete_json(self, system: str, user: str, model: str):
+        if user.startswith("APPLIED"):
+            RecordingMock.judged.append(user)
         if user.startswith("A person asked an assistant"):
             RecordingMock.compared.append(user.split('remembers this about the person: "')[1].split('"')[0])
             return {"severity": "a_lot", "line": "It changed the plan."}
@@ -344,6 +352,24 @@ def test_measured_effect_uses_edits_and_removals(tmp_path) -> None:
         body = client.get(f"/api/effects/{number}").json()
         assert body["no_longer"] == [{"id": target, "text": "Keeps costs low"}]  # its original text
         files = zipfile.ZipFile(io.BytesIO(client.get("/api/export").content))
+        from scoped_memory.score import score
+
+        RecordingMock.judged.clear()
+        scored = score(client.app.state.services, {n: files.read(n).decode() for n in files.namelist()})
+    # The judge reads the memory as first created, not the narrowed edit (an answer that follows the edit is right).
+    judged_first = next(x for x in RecordingMock.judged if first["prompt"] in x)
+    assert '"Keeps costs low"' in judged_first and "for my own purchases" not in judged_first
+    assert next(x for x in scored if x["task_id"] == first["task_id"])["target_applied_first_answer"] in (True, False)
+    # Judging outside the app: a blind sheet (no participant or interface), and the verdicts merged back.
+    from scoped_memory.score import merge, sheet
+
+    exported = {n: files.read(n).decode() for n in files.namelist()}
+    items, key = sheet(exported)
+    assert items and set(items[0]) == {"item", "request", "memory", "answer"} and len(key) == len(items)
+    yes = [{"item": it["item"], "applied": "yes"} for it in items]
+    merged = {x["task_id"]: x for x in merge(exported, key, yes, yes)}
+    assert merged[first["task_id"]]["target_applied_first_answer"] is True
+    assert merged[later["task_id"]]["target_applied_first_answer"] is False  # removed before the later task
     rows = {t["task_id"]: t for t in table(files, "tasks.csv")}
     assert rows[first["task_id"]]["target_effect_first_answer"] == "True"
     assert rows[later["task_id"]]["target_effect_first_answer"] == "False"

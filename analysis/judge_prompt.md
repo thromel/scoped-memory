@@ -1,0 +1,35 @@
+# Outcome judge: instructions for Claude
+
+The study outcome (`target_applied_first_answer`) is judged by Claude (Opus 5.5) after the sessions, blind to
+participant and interface. The rules are the same as the app's `APPLIED` prompt (`prototype/src/scoped_memory/prompts.py`).
+
+## Procedure
+1. `uv run python -m scoped_memory.score sheet study-data-all.zip judge/` writes `judge/sheet.csv` (item, request,
+   memory as the questionnaire created it, first answer; shuffled) and `judge/key.csv`.
+2. Two independent passes, each by fresh Claude agents that see only their part of the sheet and the instructions
+   below. Pass 2 sees the items in a different order and grouping. Each writes `item,applied,evidence`.
+   Save them as `judge/verdicts_1.csv` and `judge/verdicts_2.csv`.
+3. `uv run python -m scoped_memory.score merge study-data-all.zip judge/ scored/` puts pass 1 in
+   `target_applied_first_answer` and pass 2 in `target_applied_again` (their disagreement is the judge's noise).
+4. `python3 analysis/compute_metrics.py scored/ --pretest analysis/pretest/pretest_results.csv`
+
+## Instructions given to each judging agent
+For each row, decide independently, using exactly these rules:
+A person asked an assistant the REQUEST. The assistant may remember the MEMORY about the person. Did the ANSWER apply
+this fact? It applied it if at least one recommendation, activity, place, item, amount, time or constraint in the
+answer follows from the fact and would likely be different for a person of whom it is not true.
+It did NOT apply it if:
+- the answer only mentions the fact ("since you live in Edmonton", "for your family") without acting on it;
+- what the answer recommends is what most people would get anyway.
+When unsure, answer "no".
+
+Read every answer in full yourself and judge it; do not use keyword matching or a script to decide. Write
+`item,applied,evidence` (applied is yes or no; evidence is a short quote of the part of the answer that follows from
+the fact, or empty), one row per item.
+
+## First run (5 simulated participants, Nov 18 2026)
+- 100 judged answers. The two Claude passes agreed on 89 (kappa 0.74).
+- Claude vs Qwen 3.5 122B (same rules): agreed on 76 (kappa 0.35). Claude said "applied" less often (69% vs 85%);
+  20 of the 24 disagreements are Claude "no" where Qwen said "yes", mostly answers that only nod to the fact or give
+  the default.
+- Human labels decide between them: see the label sheet.

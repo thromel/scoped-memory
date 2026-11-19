@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from scoped_memory.llm import MockClient
-from scoped_memory.memory import MAX_RELEVANT
+from scoped_memory.memory import MAX_EXTRA, MAX_RELEVANT
+from scoped_memory.turns import FALLBACK_LINE
 
 from .conftest import add_memories, chat, log_events, make_client
 
@@ -33,7 +35,22 @@ def test_all_memories_in_the_prompt_and_likely_ones_checked(client, tmp_path) ->
     sent = next(e for e in log_events(tmp_path) if e["event"] == "request_sent")
     assert len(sent["given_to_model"]) == len(FACTS) and len(sent["checked_for_effect"]) == MAX_RELEVANT
     body = client.get(f"/api/effects/{number}").json()
-    assert len(body["effects"]) + len(body["unchanged"]) == MAX_RELEVANT
+    # The mock answer "uses" the last memory, which the relevance step did not pick: it is checked after the answer,
+    # and a memory the answer did not use is not listed as "used, no clear change".
+    shown = {e["memory_id"] for e in body["effects"] + body["unchanged"]}
+    last = sent["given_to_model"][-1]["id"]
+    assert last in shown and last not in sent["checked_for_effect"]
+    assert all(e["memory_id"] == last for e in body["unchanged"])
+    shown_log = next(e for e in log_events(tmp_path) if e["event"] == "effects_shown")
+    assert shown_log["used_in_answer"] == [last] and shown_log["checked_after_answer"] == [last]
+
+
+def test_redo_answers_again_without_the_earlier_answer(client, tmp_path) -> None:
+    add_memories(client, *FACTS[:2])
+    chat(client, "Plan my Saturday.")
+    chat(client, "Plan my Saturday.", redo=True)
+    sent = [e for e in log_events(tmp_path) if e["event"] == "request_sent"]
+    assert sent[1]["redo"] and sent[1]["history_messages"] == 0
 
 
 def test_effects_and_regenerate(client) -> None:
@@ -82,3 +99,52 @@ def test_client_events_cannot_overwrite_identity(client, tmp_path) -> None:
     client.post("/api/log", json={"event": "fit_rated", "rating": 5, "participant": "someone-else"})
     event = log_events(tmp_path)[-1]
     assert (event["event"], event["rating"], event["participant"]) == ("fit_rated", 5, "P00")
+
+
+class MatchFirstOnly(MockClient):
+    """The first rule check matches every rule, later ones match none (as the real matcher did on a longer reply)."""
+
+    calls = 0
+
+    def complete_json(self, system: str, user: str, model: str) -> dict[str, Any] | None:
+        if user.startswith("MATCH"):
+            self.calls += 1
+            return {"matches": [[1, 1]] if self.calls == 1 else []}
+        return super().complete_json(system, user, model)
+
+
+def test_a_rule_that_matched_still_holds_after_a_reply(tmp_path) -> None:
+    with make_client(tmp_path, MatchFirstOnly(delay=0)) as client:
+        (kids,) = add_memories(client, "Has two young kids.")
+        client.post(f"/api/memories/{kids['id']}/rules", json={"text": "Date nights"})
+        client.put("/api/settings", json={"mode": "changed"})
+        chat(client, "Plan a date night.", task_id="t1")
+        number, _ = chat(client, "Somewhere with live music, please.", task_id="t1")
+        assert client.get(f"/api/effects/{number}").json()["left_out"] == [kids["id"]]
+        match = [e for e in log_events(tmp_path) if e["event"] == "rule_match"][-1]
+        rule = client.get("/api/memories").json()[0]["rules"][0]
+        assert match["carried_from_earlier"] == {kids["id"]: rule["id"]}
+        client.delete(f"/api/memories/{kids['id']}/rules/{rule['id']}")  # a removed rule is not carried over
+        number, _ = chat(client, "And a quiet table.", task_id="t1")
+        assert client.get(f"/api/effects/{number}").json()["left_out"] == []
+
+
+class UsesEverything(MockClient):
+    """The answer "uses" every memory, and every effect line repeats the comparison prompt's labels."""
+
+    def complete_json(self, system: str, user: str, model: str) -> dict[str, Any] | None:
+        if user.startswith("USED"):
+            return {"ids": re.findall(r"^\[(\w+)\]", user, re.M)[::-1]}
+        if "ANSWER A:" in user:
+            return {"severity": "detail", "line": "I added spicy dishes to ANSWER A."}
+        return super().complete_json(system, user, model)
+
+
+def test_extra_checks_are_capped_and_leaked_labels_hidden(tmp_path) -> None:
+    with make_client(tmp_path, UsesEverything(delay=0)) as client:
+        add_memories(client, *FACTS)
+        number, _ = chat(client, "Plan my Saturday.")
+        body = client.get(f"/api/effects/{number}").json()
+        shown = next(e for e in log_events(tmp_path) if e["event"] == "effects_shown")
+        assert len(shown["checked_after_answer"]) == MAX_EXTRA
+        assert body["effects"] and all(e["line"] == FALLBACK_LINE for e in body["effects"])

@@ -84,7 +84,9 @@ a meaningful change?) runs and is logged in both interfaces; it writes the effec
 scored after the sessions by the outcome judge, which reads one answer at a time (the model
 server is not deterministic, so two answers can differ without any memory mattering):
 `uv run python -m scoped_memory.score study-data-all.zip scored/` adds
-`target_applied_first_answer` to `tasks.csv`, and `compute_metrics.py` uses it. The relevance step is
+`target_applied_first_answer` to `tasks.csv`, and `compute_metrics.py` uses it. The judge reads
+the target as the questionnaire created it, even after an edit, so an answer that follows a narrowed
+wording ("Keeps costs low when paying with my own money") does not count as applying the memory. The relevance step is
 also run over the original memories (with edits, ignoring rules and removals); when it picks a
 memory the person removed,
 the answer shows "I no longer have ..." in both interfaces. Scoped Memory lists checked memories

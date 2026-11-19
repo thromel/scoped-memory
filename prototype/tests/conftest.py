@@ -29,9 +29,9 @@ def add_memories(client: TestClient, *texts: str) -> list[dict]:
     return [client.post("/api/memories", json={"text": t}).json() for t in texts]
 
 
-def chat(client: TestClient, text: str) -> tuple[int, str]:
+def chat(client: TestClient, text: str, **extra) -> tuple[int, str]:
     """Send a request; returns the request number and the full answer."""
-    response = client.post("/api/chat", json={"text": text})
+    response = client.post("/api/chat", json={"text": text, **extra})
     assert response.status_code == 200
     return int(response.headers["X-Request-No"]), response.text
 

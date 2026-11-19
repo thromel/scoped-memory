@@ -37,7 +37,8 @@ RELEVANT = """RELEVANT. A person asked an assistant: "{request}"
 The assistant remembers these facts about the person:
 {facts}
 
-Which facts would a thoughtful assistant actually use to answer this request well? Pick at most {k}.
+Which facts would a thoughtful assistant actually use to answer this request well? Pick a fact only if knowing it
+would change what the assistant recommends for this request. Pick at most {k}; most requests need one or two.
 Pick none for greetings, small talk or requests the facts do not bear on.
 Reply with JSON only: {{"ids": ["id", ...]}}"""
 
@@ -86,6 +87,19 @@ It did NOT apply it if:
 When unsure, answer "no".
 Reply with JSON only: {{"applied": "yes|no", "evidence": "the part of the answer that follows from the fact, or empty"}}"""
 
+# What the answer acted on or mentioned, checked after it is written: the relevance step runs before the answer and can
+# miss a memory the answer used.
+USED = """USED. A person asked an assistant: "{request}"
+The assistant remembers these facts about the person:
+{facts}
+
+ANSWER:
+{answer}
+
+Which facts did the answer use? A fact is used if the answer mentions it or recommends something because of it.
+List them with the fact that shaped the answer most first.
+Reply with JSON only: {{"ids": ["id", ...]}}"""
+
 MATCH = """MATCH. Each rule says when NOT to use a remembered fact about a person. Decide which rules cover which requests.
 A rule covers a request only if the request clearly falls in the situation the rule describes.
 
@@ -132,6 +146,9 @@ SPECS: dict[str, PromptSpec] = {
     ),
     "relevant": PromptSpec(
         "Memory retrieval", "Picks which memories go into the prompt for a request.", RELEVANT, template=True
+    ),
+    "used": PromptSpec(
+        "Memories used", "After an answer: which memories it used, so none it relied on goes unchecked.", USED, True
     ),
     "compare": PromptSpec(
         "Effect line",

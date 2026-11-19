@@ -1,6 +1,6 @@
 {
  "_readme": "Study questionnaire (step 2). Each chosen option becomes one memory (memory_text). Edit freely; keep option_id stable because task_sets.json refers to it. Questions marked \"filler\": true have no task set; every option of the other 8 (target) questions has its own set, so each participant always gets 8 sets. answered_as is asked after the last question and is not a memory.",
- "intro": "Answer as yourself or as an invented person. Please don't include anything sensitive.",
+ "intro": "Answer as yourself or as an invented person. If no option fits you exactly, pick the closest one; for this study, treat it as true. Please don't include anything sensitive.",
  "questions": [
   {
    "question_id": "spending",
@@ -15,6 +15,16 @@
      "option_id": "comfort_over_cost",
      "text": "I pay more for comfort",
      "memory_text": "Prefers comfort over cost"
+    },
+    {
+     "option_id": "splurges_on_food",
+     "text": "I save on most things but spend on good food",
+     "memory_text": "Spends freely on good food"
+    },
+    {
+     "option_id": "splurges_on_tech",
+     "text": "I save on most things but spend on tech",
+     "memory_text": "Spends freely on tech"
     }
    ]
   },
@@ -31,6 +41,16 @@
      "option_id": "loves_spicy",
      "text": "I love spicy food",
      "memory_text": "Loves spicy food"
+    },
+    {
+     "option_id": "quick_meals",
+     "text": "I mostly eat quick, simple meals",
+     "memory_text": "Prefers quick, simple meals"
+    },
+    {
+     "option_id": "adventurous_eater",
+     "text": "I eat everything and love trying new dishes",
+     "memory_text": "Loves trying new and unusual food"
     }
    ]
   },
@@ -39,14 +59,24 @@
    "text": "Who do you live with?",
    "options": [
     {
-     "option_id": "young_kids",
-     "text": "My partner and our two young kids",
-     "memory_text": "Has two young kids"
+     "option_id": "lives_alone",
+     "text": "On my own",
+     "memory_text": "Lives alone"
     },
     {
-     "option_id": "lives_alone",
-     "text": "I live alone",
-     "memory_text": "Lives alone"
+     "option_id": "roommates",
+     "text": "With roommates, or in residence",
+     "memory_text": "Lives with roommates"
+    },
+    {
+     "option_id": "with_parents",
+     "text": "With my parents or family",
+     "memory_text": "Lives with parents"
+    },
+    {
+     "option_id": "with_partner",
+     "text": "With my partner",
+     "memory_text": "Lives with a partner"
     }
    ]
   },
@@ -63,6 +93,16 @@
      "option_id": "homebody",
      "text": "At home, relaxing",
      "memory_text": "Prefers staying in"
+    },
+    {
+     "option_id": "gamer",
+     "text": "Playing video games",
+     "memory_text": "Loves video games"
+    },
+    {
+     "option_id": "gym",
+     "text": "Sports and working out",
+     "memory_text": "Works out at the gym regularly"
     }
    ]
   },
@@ -79,6 +119,16 @@
      "option_id": "loves_lively",
      "text": "Lively, busy places",
      "memory_text": "Loves lively, busy places"
+    },
+    {
+     "option_id": "familiar_places",
+     "text": "Familiar places I go to often",
+     "memory_text": "Likes going back to familiar places"
+    },
+    {
+     "option_id": "outdoors",
+     "text": "Patios, parks and outdoor spaces",
+     "memory_text": "Prefers outdoor places"
     }
    ]
   },
@@ -95,6 +145,16 @@
      "option_id": "frequent_flyer",
      "text": "I fly often and like it",
      "memory_text": "Flies often and likes it"
+    },
+    {
+     "option_id": "flies_home",
+     "text": "I mostly fly to visit family",
+     "memory_text": "Flies home to visit family"
+    },
+    {
+     "option_id": "rarely_travels",
+     "text": "I rarely travel",
+     "memory_text": "Rarely travels"
     }
    ],
    "filler": true
@@ -109,9 +169,19 @@
      "memory_text": "Is a morning person"
     },
     {
+     "option_id": "afternoon_person",
+     "text": "In the afternoon",
+     "memory_text": "Is at their best in the afternoon"
+    },
+    {
      "option_id": "night_owl",
      "text": "Late at night",
      "memory_text": "Is a night owl"
+    },
+    {
+     "option_id": "sleep_first",
+     "text": "Any time, as long as I've slept a full night",
+     "memory_text": "Needs a full night's sleep"
     }
    ]
   },
@@ -126,8 +196,18 @@
     },
     {
      "option_id": "transit",
-     "text": "Public transit; I don't drive",
+     "text": "Bus and LRT; I don't drive",
      "memory_text": "Uses public transit and doesn't drive"
+    },
+    {
+     "option_id": "bikes",
+     "text": "I bike",
+     "memory_text": "Bikes everywhere"
+    },
+    {
+     "option_id": "walks",
+     "text": "I walk; I live close to most things",
+     "memory_text": "Walks almost everywhere"
     }
    ]
   },
@@ -144,21 +224,41 @@
      "option_id": "experiences",
      "text": "Experiences more than things",
      "memory_text": "Prefers experiences over things"
+    },
+    {
+     "option_id": "handmade",
+     "text": "Personal, handmade things",
+     "memory_text": "Loves handmade, personal gifts"
+    },
+    {
+     "option_id": "gadgets",
+     "text": "Tech and gadgets",
+     "memory_text": "Loves tech and gadgets"
     }
    ]
   },
   {
    "question_id": "work",
-   "text": "Where do you usually work?",
+   "text": "Where do you usually work or study?",
    "options": [
     {
      "option_id": "works_from_home",
-     "text": "From home",
+     "text": "At home",
      "memory_text": "Works from home and cooks lunch at home"
     },
     {
+     "option_id": "on_campus",
+     "text": "On campus, in the library or a study space",
+     "memory_text": "Works on campus"
+    },
+    {
+     "option_id": "lab",
+     "text": "In a lab",
+     "memory_text": "Works in a lab"
+    },
+    {
      "option_id": "commutes",
-     "text": "At an office I commute to",
+     "text": "At an office (job or co-op)",
      "memory_text": "Commutes to an office"
     }
    ],

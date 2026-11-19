@@ -24,14 +24,14 @@ export function showAnswer(turn, text, highlight = false) {
 }
 
 /** Stream one answer into the turn. Retries once, then shows the error state. Returns the text or null. */
-async function ask(text, turn, retried = false) {
+async function ask(text, turn, redo, retried = false) {
   const status = turn.querySelector(".status");
   status.textContent = "Writing your answer";
   status.hidden = false;
   turn.querySelector(".error")?.remove();
   let raw = "";
   try {
-    const body = { text, task_id: state.taskId || null };  // the study task this message belongs to
+    const body = { text, task_id: state.taskId || null, redo };  // the study task this message belongs to
     const response = await request("/api/chat", { method: "POST", body: JSON.stringify(body) });
     if (!response.ok) throw new Error(String(response.status));
     turn.rn = Number(response.headers.get("X-Request-No"));
@@ -48,12 +48,12 @@ async function ask(text, turn, retried = false) {
     turn.shown = raw;
     return raw;
   } catch (err) {
-    if (!retried) return ask(text, turn, true);
+    if (!retried) return ask(text, turn, redo, true);
     status.hidden = true;
     const again = el("button", { textContent: "Try again" });
     again.onclick = () => {
       logEvent({ event: "error_shown", type: "model_call_failed", recovery_used: "try_again" });
-      run(text, turn);
+      run(text, turn, redo);
     };
     turn.append(el("div", { className: "error" },
       el("span", { textContent: "Something went wrong while writing your answer. Your request is saved." }), again));
@@ -73,13 +73,13 @@ export function autosize() {
   updateSend();
 }
 
-async function run(text, turn) {
+async function run(text, turn, redo = false) {
   state.onTurnStart?.(turn);
   state.busy = true;
   updateSend();
   $("#input").placeholder = "Please wait while I write the answer";
   const mode = state.mode;  // the version in force when the request was sent
-  const answer = await ask(text, turn);
+  const answer = await ask(text, turn, redo);
   state.busy = false;
   updateSend();
   $("#input").placeholder = "Ask anything";
@@ -110,12 +110,28 @@ function addTools(turn) {
   turn.querySelector(".tools").replaceChildren(copy);
 }
 
+/** After a memory change: offer to answer the last message again, so the change shows without typing a reply. */
+export function offerRedo() {
+  const last = [...$("#chat").querySelectorAll(".turn")].at(-1);
+  if (!last || last.rn === undefined || state.busy || state.studyLock || last.querySelector(".redo")) return;
+  const redo = el("button", { className: "redo", textContent: "Answer again with your changes" });
+  redo.onclick = () => {
+    redo.remove();
+    if (!state.busy && !state.studyLock) run(last.text, newTurn(last.text), true);
+  };
+  last.querySelector(".tools").append(redo);
+}
+
 function send(event) {
   event.preventDefault();
   const text = $("#input").value.trim();
   if (!text || state.busy || state.studyLock) return;
   $("#input").value = "";
   autosize();
+  run(text, newTurn(text));
+}
+
+function newTurn(text) {
   $("main").classList.remove("empty");
   const turn = el("section", { className: "turn" },
     el("div", { className: "user", textContent: text }),
@@ -128,7 +144,7 @@ function send(event) {
   turn.taskId = state.taskId;  // the study task it was sent for
   $("#chat").append(turn);
   turn.scrollIntoView({ block: "start" });
-  run(text, turn);
+  return turn;
 }
 
 /** Empty the conversation and show the start screen. */

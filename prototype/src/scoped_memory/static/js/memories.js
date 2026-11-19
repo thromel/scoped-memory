@@ -2,6 +2,7 @@
 
 import { del, getJSON, post, put } from "./api.js";
 import { $, el, iconButton, lowerFirst, quote, toast } from "./dom.js";
+import { offerRedo } from "./chat.js";
 import { state } from "./state.js";
 
 export function setSidebar(open) {
@@ -55,6 +56,7 @@ export function editMemory(memory) {
     if (!text || text === memory.text) return renderMemories();
     await put(`/api/memories/${memory.id}`, { text });
     await renderMemories();
+    offerRedo();
     toast("Memory updated. Changes apply from the next answer.", async () => {
       await put(`/api/memories/${memory.id}`, { text: memory.text });
       renderMemories();
@@ -71,17 +73,8 @@ export async function removeMemory(memory) {
   if (count && state.mode === "changed" && !confirm(`Remove ${quote(memory.text)} and its ${rules}?`)) return;
   const removed = await del(`/api/memories/${memory.id}`);
   await renderMemories();
+  offerRedo();
   toast(`Removed ${quote(memory.text)}.`, async () => {
-    await post("/api/memories/restore", removed);
-    renderMemories();
-  });
-}
-
-/** Memory List's "Don't use this again": the same effect as Remove, logged as its own action. */
-export async function dontUseAgain(memory) {
-  const removed = await post(`/api/memories/${memory.id}/dont-use`);
-  await renderMemories();
-  toast(`I won't use ${quote(memory.text)} again.`, async () => {
     await post("/api/memories/restore", removed);
     renderMemories();
   });

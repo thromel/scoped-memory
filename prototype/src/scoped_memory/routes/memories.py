@@ -70,12 +70,6 @@ def remove_memory(memory_id: str, s: ServicesDep) -> Memory:
     return _remove(memory_id, s, "memory_removed")
 
 
-@router.post("/{memory_id}/dont-use")
-def dont_use_again(memory_id: str, s: ServicesDep) -> Memory:
-    """Memory List's "Don't use this again": the same effect as Remove, logged as its own action."""
-    return _remove(memory_id, s, "dont_use_again")
-
-
 @router.post("/restore")
 def restore_memory(body: RestoreIn, s: ServicesDep) -> Memory:
     """Undo a removal: put the memory back with its id and rules."""
