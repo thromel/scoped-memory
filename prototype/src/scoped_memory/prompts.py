@@ -70,9 +70,24 @@ If it changed something, write one line for the person saying what the memory ma
 - Describe ANSWER A, not ANSWER B. Never blame the person: write "I planned", not "you said".
 If there was no meaningful change, the line is "no_meaningful_change".
 
-Reply with JSON only: {{"a_has": "what A recommends that B does not, because of the memory, or empty", "severity": "a_lot|detail|no_meaningful_change", "line": "..."}}"""
+If it changed something, also copy the words from ANSWER A that show the change into "a_quote" (exact words, at most
+15); otherwise "a_quote" is empty.
+
+Reply with JSON only: {{"a_quote": "...", "severity": "a_lot|detail|no_meaningful_change", "line": "..."}}"""
 
 # The study outcome (section 16.1): one answer at a time, so it does not depend on a second, randomly different answer.
+# Two answers differ by chance even with nothing removed, and the comparison credits the memory with things the answer
+# without it also has (pilot noise check, Nov 19: 35 of 113 "changed" with no memory removed). So each change it finds
+# is checked: does the answer without the memory have it too?
+VERIFY = """VERIFY. Here is an answer an assistant wrote:
+
+{without}
+
+Another answer recommended this: "{quote}"
+Does the answer above recommend the same thing, or something equivalent, in any words and anywhere in the answer?
+Only what is recommended counts, not the reasons given for it.
+Reply with JSON only: {{"has": "yes|no"}}"""
+
 APPLIED = """APPLIED. A person asked an assistant: "{request}"
 The assistant may remember this about the person: "{memory}"
 
@@ -154,6 +169,12 @@ SPECS: dict[str, PromptSpec] = {
         "Effect line",
         "Compares the answer with and without one memory and writes the effect line.",
         COMPARE,
+        template=True,
+    ),
+    "verify": PromptSpec(
+        "Effect check",
+        "Checks that the answer without the memory does not have what the effect line credits to it.",
+        VERIFY,
         template=True,
     ),
     "applied": PromptSpec(

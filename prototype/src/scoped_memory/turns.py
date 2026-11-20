@@ -105,6 +105,14 @@ def compare_one(llm: ChatClient, prompts: Prompts, turn: Turn, memory: Memory) -
     )
     severity = (out or {}).get("severity")
     severity = severity if severity in ("a_lot", "detail") else "no_meaningful_change"
+    quote = str((out or {}).get("a_quote") or "").strip()
+    check = None
+    if severity != "no_meaningful_change":  # a change only counts if the answer without the memory lacks it
+        check = quote and llm.complete_json(
+            prompts.get("json_system"), prompts.get("verify").format(without=without, quote=quote), turn.model
+        )
+        if not check or check.get("has") != "no":
+            severity = "no_meaningful_change"
     line = ((out or {}).get("line") or "").strip()
     # "ANSWER A/B" are the comparison prompt's own labels; a line that repeats them gets the fallback line.
     line_ok = severity != "no_meaningful_change" and 0 < len(line.split()) <= MAX_LINE_WORDS and "ANSWER" not in line
@@ -116,6 +124,7 @@ def compare_one(llm: ChatClient, prompts: Prompts, turn: Turn, memory: Memory) -
         "line_ok": line_ok,
         "parsed": out is not None,
         "raw": out,  # the comparison output as returned, for the log
+        "verify": check,  # whether the answer without the memory has it too; None if nothing was flagged
         "without": without,
     }
 

@@ -20,7 +20,9 @@ from ..turns import Turn, compare_one, shown_effects, unchanged_effects
 router = APIRouter(prefix="/api", tags=["chat"])
 
 # The prompts an answer and its effect lines depend on, logged by version with each request.
-ANSWER_PROMPTS = ("system", "memory_header", "memory_guide", "length_nudge", "relevant", "match", "used", "compare")
+ANSWER_PROMPTS = (
+    "system", "memory_header", "memory_guide", "length_nudge", "relevant", "match", "used", "compare", "verify"
+)  # fmt: skip
 
 
 def _retrieve(s, memories: list[Memory], text: str, model: str) -> list[Memory]:
@@ -213,6 +215,7 @@ def record_effects(s, turn: Turn) -> None:
             memory_text=e["memory_text"],
             answer_without=e["without"],
             comparison=e["raw"],
+            verify=e["verify"],
             effect_text_or_none=e["line"] if e["line_ok"] else "no_meaningful_change",
             severity=e["severity"],
             temperature=ANSWER_TEMPERATURE,

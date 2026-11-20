@@ -167,5 +167,7 @@ class MockClient(ChatClient):
             rules = re.findall(r"^(\d+)\. (.*)$", user, re.M)
             requests = re.findall(r"^R(\d+)\. (.*)$", user, re.M)
             return {"matches": [[int(i), int(j)] for i, q in requests for j, r in rules if words(q) & words(r)]}
+        if user.startswith("VERIFY"):
+            return {"has": "no"}
         severity = self.random.choice(["a_lot", "detail", "no_meaningful_change"])
-        return {"severity": severity, "line": "I planned around this memory."}
+        return {"a_quote": "mock", "severity": severity, "line": "I planned around this memory."}

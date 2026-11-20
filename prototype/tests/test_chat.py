@@ -136,7 +136,7 @@ class UsesEverything(MockClient):
         if user.startswith("USED"):
             return {"ids": re.findall(r"^\[(\w+)\]", user, re.M)[::-1]}
         if "ANSWER A:" in user:
-            return {"severity": "detail", "line": "I added spicy dishes to ANSWER A."}
+            return {"a_quote": "spicy dishes", "severity": "detail", "line": "I added spicy dishes to ANSWER A."}
         return super().complete_json(system, user, model)
 
 
@@ -148,3 +148,25 @@ def test_extra_checks_are_capped_and_leaked_labels_hidden(tmp_path) -> None:
         shown = next(e for e in log_events(tmp_path) if e["event"] == "effects_shown")
         assert len(shown["checked_after_answer"]) == MAX_EXTRA
         assert body["effects"] and all(e["line"] == FALLBACK_LINE for e in body["effects"])
+
+
+class AlsoWithout(MockClient):
+    """Every comparison finds a change, but the answer without the memory has the same thing."""
+
+    def complete_json(self, system: str, user: str, model: str) -> dict[str, Any] | None:
+        if user.startswith("VERIFY"):
+            return {"has": "yes"}
+        if "ANSWER A:" in user:
+            return {"a_quote": "a quiet cafe", "severity": "a_lot", "line": "I planned dinner at a quiet cafe."}
+        return super().complete_json(system, user, model)
+
+
+def test_a_change_the_answer_without_the_memory_also_has_is_not_shown(tmp_path) -> None:
+    with make_client(tmp_path, AlsoWithout(delay=0)) as client:
+        add_memories(client, *FACTS)
+        number, _ = chat(client, "Plan my Saturday.")
+        body = client.get(f"/api/effects/{number}").json()
+        computed = [e for e in log_events(tmp_path) if e["event"] == "effect_computed"]
+        assert body["effects"] == [] and body["unchanged"]
+        assert computed and all(e["verify"] == {"has": "yes"} for e in computed)
+        assert all(e["severity"] == "no_meaningful_change" for e in computed)
