@@ -30,7 +30,6 @@ class Turn:
     history: list[Message]  # the conversation before this message
     without: dict[str, Future[str]]  # memory id -> the answer written without that memory
     again: dict[str, Callable[[], str]] = field(default_factory=dict)  # writes another answer without that memory
-    second: Future[str] | None = None  # a second answer with every memory, to tell a memory's effect from chance
     task_id: str | None = None  # the study task this message belongs to
     turn_index: int = 1  # 1 for the request itself, 2+ for messages typed after its first answer
     prompt_versions: dict[str, str] = field(default_factory=dict)
@@ -112,20 +111,29 @@ def compare_one(llm: ChatClient, prompts: Prompts, turn: Turn, memory: Memory) -
     check = None
     if severity != "no_meaningful_change":
         # Two answers to the same request differ by chance, so one comparison is not evidence (noise check, Nov 19:
-        # with nothing removed it still found a change in 106 of 131 checks). A change counts only if it holds up:
-        # the answer without the memory lacks it, a second answer with the memory has it too, and a second answer
-        # without the memory lacks it too (5 of 131 by chance). Cheapest first; the first failure stops.
+        # with nothing removed it still found a change in 106 of 131 checks). A change counts only if the answer
+        # without the memory lacks it, it follows from the memory, and a second answer without the memory lacks it
+        # too. Cheapest first; the first failure stops. (Until Nov 20 the middle step asked whether a second answer
+        # with the memory had the same detail; that hid about half of the real effects.)
+        def has(other: str) -> str | None:
+            asked = prompts.get("verify").format(without=other, quote=quote)
+            return (llm.complete_json(prompts.get("json_system"), asked, turn.model) or {}).get("has")
+
+        def follows() -> str | None:
+            asked = prompts.get("follows").format(request=turn.context, memory=memory["text"], quote=quote)
+            return (llm.complete_json(prompts.get("json_system"), asked, turn.model) or {}).get("follows")
+
+        again = turn.again.get(memory["id"])
         steps = (
-            ("without", lambda: without, "no"),
-            ("with_again", turn.second.result if turn.second else None, "yes"),
-            ("without_again", turn.again.get(memory["id"]), "no"),
+            ("without", lambda: has(without), "no"),
+            ("follows", follows, "yes"),
+            ("without_again", (lambda: has(again())) if again else None, "no"),
         )
         check, held = {}, bool(quote)
-        for name, other, want in steps if quote else ():
-            if other is None:
+        for name, ask, want in steps if quote else ():
+            if ask is None:
                 continue
-            asked = prompts.get("verify").format(without=other(), quote=quote)
-            check[name] = (llm.complete_json(prompts.get("json_system"), asked, turn.model) or {}).get("has")
+            check[name] = ask()
             if check[name] != want:
                 held = False
                 break

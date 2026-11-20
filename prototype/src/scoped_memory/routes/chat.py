@@ -22,7 +22,8 @@ router = APIRouter(prefix="/api", tags=["chat"])
 
 # The prompts an answer and its effect lines depend on, logged by version with each request.
 ANSWER_PROMPTS = (
-    "system", "memory_header", "memory_guide", "length_nudge", "relevant", "match", "used", "compare", "verify"
+    "system", "memory_header", "memory_guide", "length_nudge", "relevant", "match", "used", "compare", "verify",
+    "follows",
 )  # fmt: skip
 
 
@@ -183,8 +184,6 @@ def _check(s, turn: Turn, memories: list[Memory]) -> list:
             history=turn.history,
         )
 
-    if memories and turn.second is None:
-        turn.second = s.pool.submit(writer(turn.memories))
     for m in memories:
         write = writer([x for x in turn.memories if x is not m])
         turn.without[m["id"]] = s.pool.submit(write)

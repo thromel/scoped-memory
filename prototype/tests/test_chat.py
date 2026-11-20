@@ -173,24 +173,26 @@ def test_a_change_the_answer_without_the_memory_also_has_is_not_shown(tmp_path) 
 
 
 class ByChance(MockClient):
-    """Every comparison finds a change that no other answer has: not the one without the memory, and not a second
-    answer with it either."""
+    """Every comparison finds a change that the answer without the memory lacks, but it has nothing to do with the
+    memory."""
 
     def complete_json(self, system: str, user: str, model: str) -> dict[str, Any] | None:
         if user.startswith("VERIFY"):
             return {"has": "no"}
+        if user.startswith("FOLLOWS"):
+            return {"follows": "no"}
         if "ANSWER A:" in user:
             return {"a_quote": "a quiet cafe", "severity": "a_lot", "line": "I planned dinner at a quiet cafe."}
         return super().complete_json(system, user, model)
 
 
-def test_a_change_a_second_answer_with_the_memory_lacks_is_not_shown(tmp_path) -> None:
+def test_a_change_that_does_not_follow_from_the_memory_is_not_shown(tmp_path) -> None:
     with make_client(tmp_path, ByChance(delay=0)) as client:
         add_memories(client, *FACTS)
         number, _ = chat(client, "Plan my Saturday.")
         assert client.get(f"/api/effects/{number}").json()["effects"] == []
         computed = [e for e in log_events(tmp_path) if e["event"] == "effect_computed"]
-        assert computed and all(e["verify"] == {"without": "no", "with_again": "no"} for e in computed)
+        assert computed and all(e["verify"] == {"without": "no", "follows": "no"} for e in computed)
 
 
 def test_a_change_that_holds_up_is_shown(tmp_path) -> None:
@@ -198,5 +200,5 @@ def test_a_change_that_holds_up_is_shown(tmp_path) -> None:
         add_memories(client, *FACTS)
         number, _ = chat(client, "Plan my Saturday.")
         assert client.get(f"/api/effects/{number}").json()["effects"]
-        held = {"without": "no", "with_again": "yes", "without_again": "no"}
+        held = {"without": "no", "follows": "yes", "without_again": "no"}
         assert all(e["verify"] == held for e in log_events(tmp_path) if e["event"] == "effect_computed")

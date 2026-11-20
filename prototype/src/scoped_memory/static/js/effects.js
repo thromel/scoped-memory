@@ -57,7 +57,7 @@ export async function showEffects(turn, original, mode) {
   if (mode === "used") renderUsed(turn, box, note);
   else renderChanged(turn, box, note);
   const label = mode === "used" ? `${plural(count, "memory")} used`
-    : count ? `${plural(count, "memory")} changed this answer` : "Your memories didn't change this answer";
+    : count ? `${plural(count, "memory")} changed this answer` : "No clear change from your memories";
   pill.replaceChildren(svg("memory"), el("span", { textContent: label }), chevron());
   pill.disabled = false;
   pill.onclick = () => setDetails(turn, pill, pill.getAttribute("aria-expanded") !== "true");
@@ -87,7 +87,7 @@ function renderChanged(turn, box, note) {
       ...turn.unchanged.map(effect => effectLine(turn, effect)))
     : "";
   if (!turn.effects.length) {
-    box.replaceChildren(el("p", { className: "label", textContent: "Your memories didn't change this answer." }), unchanged, note);
+    box.replaceChildren(el("p", { className: "label", textContent: "I found no clear change from your memories in this answer." }), unchanged, note);
     return;
   }
   const lines = turn.effects.map(effect => effectLine(turn, effect));

@@ -124,10 +124,15 @@ model and system prompt at temperature 0, and the comparison counts only a diffe
 recommendation, plan, amount or constraint. The server gives a different answer to the same
 request even at temperature 0, so one comparison is not evidence: with nothing removed it still
 found a "change" in most checks. A change is shown only if it holds up three ways: the answer
-without the memory lacks it, a second answer with the memory has it too, and a second answer
-without the memory lacks it too. On the real model this left 4 false alarms in 180 checks
-(Nov 19). Each comparison is logged with the answer without the memory, the raw comparison
-output, the three checks (`verify`) and the version of each prompt.
+without the memory lacks it, it follows from the memory (a separate check on the quoted part), and
+a second answer without the memory lacks it too. On logged checks (Nov 19-20) this kept 78 of 95
+real changes; when nothing was removed, it still showed a line in 18 of 131 checks, each for a
+part of the answer that does follow from the memory. An earlier, stricter version (a second answer
+with the memory had to have the same detail) cut that to 5 of 131 but hid about half of the target
+memory's real effects in the pre-pilot (shown on 15 of 32 conflict tasks; 25 of 32 with the current
+check), so it was dropped. Each comparison is logged with the
+answer without the memory, the raw comparison output, the checks (`verify`) and the version of
+each prompt.
 
 "Prompts" in the same panel shows every prompt the app sends (assistant instructions, memory
 guidance, retrieval, effect lines, rule matching, suggestions and rewording). Edits are checked
@@ -144,8 +149,8 @@ For each request the server:
    streams the answer.
 3. Picks at most four likely relevant memories, plus the target on study tasks (deterministically:
    the same text and memories always give the same pick). After the answer, writes it again
-   without each of those, compares each pair, and checks each change it finds against a second
-   answer with all memories and a second answer without that memory. These run in the background,
+   without each of those, compares each pair, and checks each change it finds: does it follow from the
+   memory, and does a second answer without that memory lack it too. These run in the background,
    after calls a participant is waiting on. This runs in every version so answers arrive at the
    same speed.
 

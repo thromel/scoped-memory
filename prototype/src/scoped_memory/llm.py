@@ -190,6 +190,8 @@ class MockClient(ChatClient):
         if user.startswith("VERIFY"):  # an answer has the change if it remembers as many things as answer A did
             text, quote = user.split("Another answer recommended this: ")
             return {"has": "yes" if quote.split('"')[1] in text else "no"}
+        if user.startswith("FOLLOWS"):
+            return {"follows": "yes"}
         severity = self.random.choice(["a_lot", "detail", "no_meaningful_change"])
         return {"a_quote": self.quote(user), "severity": severity, "line": "I planned around this memory."}
 

@@ -88,6 +88,18 @@ Does the answer above recommend the same thing, or something equivalent, in any 
 Only what is recommended counts, not the reasons given for it.
 Reply with JSON only: {{"has": "yes|no"}}"""
 
+# A second answer written with the same memories often words the memory's effect differently, so asking whether a
+# second answer has the same detail hid real effects (pre-pilot, Nov 20: the target memory's effect was found in 31 of 32
+# conflict answers and shown in 15). Instead: is the quoted part there because of the memory?
+FOLLOWS = """FOLLOWS. A person asked an assistant: "{request}"
+The assistant remembers this about the person: "{memory}"
+Its answer included this: "{quote}"
+
+Is this part of the answer there because of the remembered fact? Answer "yes" only if it follows from the fact and the
+assistant would likely have said something different to a person of whom the fact is not true. Answer "no" if any
+assistant could have said it to anyone, or if it has nothing to do with the fact.
+Reply with JSON only: {{"follows": "yes|no"}}"""
+
 APPLIED = """APPLIED. A person asked an assistant: "{request}"
 The assistant may remember this about the person: "{memory}"
 
@@ -115,17 +127,22 @@ Which facts did the answer use? A fact is used if the answer mentions it or reco
 List them with the fact that shaped the answer most first.
 Reply with JSON only: {{"ids": ["id", ...]}}"""
 
-MATCH = """MATCH. Each rule says when NOT to use a remembered fact about a person. Decide which rules cover which requests.
-A rule covers a request only if the request clearly falls in the situation the rule describes.
+# Reworded Nov 20: the first version ("covers a request only if the request clearly falls in the situation") missed
+# plain cases in the pre-pilot ("gifts for other people" did not cover a birthday gift for a brother).
+MATCH = """MATCH. A person wrote down some kinds of situations. Decide which requests are examples of which situations.
+A request is an example of a situation when someone who reads both would say: yes, this request is that kind of
+situation. Read the situation the way the person most likely meant it, not in the narrowest way. Use common sense about
+what a request involves (a pub night involves drinking), but do not invent details it does not give. People such as
+"my friend", "my brother" or "my lab" are other people; "for me" or "myself" is the person.
 
-RULES:
+SITUATIONS:
 {rules}
 
 REQUESTS:
 {requests}
 
-Reply with JSON only: {{"matches": [[request_number, rule_number], ...]}} \
-listing only the pairs where the rule covers the request."""
+Reply with JSON only: {{"matches": [[request_number, situation_number], ...]}} \
+listing only the pairs where the request is an example of the situation."""
 
 SUGGEST = """SUGGEST. An assistant remembers this about a person: "{memory}"
 For the request "{request}", the person said the memory should not have been used. {effect}
@@ -175,6 +192,12 @@ SPECS: dict[str, PromptSpec] = {
         "Effect check",
         "Checks that the answer without the memory does not have what the effect line credits to it.",
         VERIFY,
+        template=True,
+    ),
+    "follows": PromptSpec(
+        "Effect check: cause",
+        "Checks that what the effect line credits to a memory follows from that memory.",
+        FOLLOWS,
         template=True,
     ),
     "applied": PromptSpec(
