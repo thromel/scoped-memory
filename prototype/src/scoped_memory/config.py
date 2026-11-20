@@ -45,7 +45,8 @@ class Config:
     host: str = "127.0.0.1"
     port: int = 8000
     researcher_password: str = ""  # set when participants reach the server from other devices
-    model_calls: int = 6  # model calls running at once, across all participants
+    model_calls: int = 14  # model calls running at once, across all participants
+    model_rate: float = 4  # model calls started per second, across all participants
 
     @classmethod
     def from_env(cls) -> Config:
@@ -62,7 +63,8 @@ class Config:
             host=env.get("HOST", "127.0.0.1"),
             port=int(env.get("PORT", "8000")),
             researcher_password=env.get("RESEARCHER_PASSWORD", ""),
-            model_calls=int(env.get("MODEL_CALLS", "6")),
+            model_calls=int(env.get("MODEL_CALLS", "14")),
+            model_rate=float(env.get("MODEL_RATE", "4")),
         )
 
     def validate(self) -> None:

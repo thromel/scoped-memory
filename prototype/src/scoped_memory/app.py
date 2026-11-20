@@ -53,7 +53,11 @@ def create_app(config: Config | None = None, llm: ChatClient | None = None) -> F
     store = Store(config.data_dir, config.default_model)
     if llm is None:
         llm = (
-            MockClient() if config.mock else AlephClient(config.base_url, config.api_key, max_calls=config.model_calls)
+            MockClient()
+            if config.mock
+            else AlephClient(
+                config.base_url, config.api_key, max_calls=config.model_calls, per_second=config.model_rate
+            )
         )
     services = Services(config=config, store=store, prompts=Prompts(store), llm=llm)
 

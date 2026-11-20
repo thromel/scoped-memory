@@ -5,6 +5,7 @@ from __future__ import annotations
 import threading
 import time
 from collections.abc import Iterator
+from functools import partial
 
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
@@ -170,15 +171,24 @@ def new_chat(s: ServicesDep) -> dict:
 
 def _check(s, turn: Turn, memories: list[Memory]) -> list:
     """Start writing the answer without each memory, and comparing it with the answer."""
-    for m in memories:
-        turn.without[m["id"]] = s.pool.submit(
+
+    def writer(given: list[Memory]) -> partial:
+        user = with_length_nudge(s.prompts, turn.text)
+        return partial(
             s.llm.complete,
-            system_prompt(s.prompts, [x for x in turn.memories if x is not m]),
-            with_length_nudge(s.prompts, turn.text),
+            system_prompt(s.prompts, given),
+            user,
             turn.model,
             temperature=ANSWER_TEMPERATURE,
             history=turn.history,
         )
+
+    if memories and turn.second is None:
+        turn.second = s.pool.submit(writer(turn.memories))
+    for m in memories:
+        write = writer([x for x in turn.memories if x is not m])
+        turn.without[m["id"]] = s.pool.submit(write)
+        turn.again[m["id"]] = write  # written only if the comparison finds a change (see compare_one)
     return [s.pool.submit(compare_one, s.llm, s.prompts, turn, m) for m in memories]
 
 

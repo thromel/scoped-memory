@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import random
 import re
@@ -14,6 +15,13 @@ from typing import Any
 
 Message = dict[str, str]  # {"role": "user" | "assistant", "content": ...}
 JSON_OBJECT = re.compile(r"\{.*\}", re.S)
+_thread = threading.local()
+
+
+def mark_background() -> None:
+    """Mark this thread's model calls as background work (effect checks), which leaves room for calls a participant
+    is waiting on: their answer and the steps before it."""
+    _thread.background = True
 
 
 def parse_json_object(raw: str) -> dict[str, Any] | None:
@@ -62,15 +70,29 @@ class AlephClient(ChatClient):
     """Calls to the Aleph server, at most max_calls at once across all participants. Until Nov 16 calls ran one at a
     time, because the server batched concurrent requests and batching changed temperature-0 answers. Since Nov 17 the
     server gives different answers to the same request anyway, so the outcome is judged on one answer (score.py) and
-    calls can overlap; the limit keeps a group session from flooding the shared server."""
+    calls can overlap; the limit and the pacing keep a group session from flooding the shared server."""
 
-    def __init__(self, base_url: str, api_key: str, timeout: float = 120, max_calls: int = 6) -> None:
+    def __init__(
+        self, base_url: str, api_key: str, timeout: float = 120, max_calls: int = 14, per_second: float = 4
+    ) -> None:
         self._lock = threading.BoundedSemaphore(max_calls)
+        self._background = threading.BoundedSemaphore(max(1, max_calls - 2))  # two calls stay free for answers
+        self._pace = threading.Lock()
+        self._next = 0.0  # when the next call may start
+        self.interval = 1 / per_second  # the gateway answers 429 to bursts; 4 calls a second ran clean (Nov 19)
         self.url = base_url.rstrip("/") + "/chat/completions"
         self.api_key = api_key
         self.timeout = timeout
 
+    def _wait_for_turn(self) -> None:
+        """Space the starts of calls evenly, across all participants."""
+        with self._pace:
+            start = max(self._next, time.monotonic())
+            self._next = start + self.interval
+        time.sleep(max(0.0, start - time.monotonic()))
+
     def _open(self, model, system, user, *, stream: bool, temperature: float, max_tokens: int, history):
+        self._wait_for_turn()
         body = {
             "model": model,
             "stream": stream,
@@ -86,13 +108,24 @@ class AlephClient(ChatClient):
         )
         return urllib.request.urlopen(req, timeout=self.timeout)
 
+    @staticmethod
+    def _retrying(call):
+        """Run a request, retried up to 4 times (2, 4, 8, 16 s apart) when the connection drops, the server fails
+        (5xx) or it says to slow down (429: the gateway limits bursts); other client errors are raised."""
+        for attempt in range(5):
+            try:
+                return call()
+            except OSError as e:  # URLError, HTTPError, connection resets and timeouts are all OSErrors
+                fatal = isinstance(e, urllib.error.HTTPError) and e.code < 500 and e.code != 429
+                if attempt == 4 or fatal:
+                    raise
+                time.sleep(2 ** (attempt + 1))
+        raise AssertionError("unreachable")
+
     def stream(self, system, user, model, *, temperature=0.7, history=()) -> Iterator[str]:
-        with (
-            self._lock,
-            self._open(
-                model, system, user, stream=True, temperature=temperature, max_tokens=2048, history=history
-            ) as resp,
-        ):
+        """The reply as it is written. Starting it is retried; once words have arrived, a failure is raised."""
+        kwargs = {"stream": True, "temperature": temperature, "max_tokens": 2048, "history": history}
+        with self._lock, self._retrying(lambda: self._open(model, system, user, **kwargs)) as resp:
             for raw in resp:  # server-sent events: "data: {...}"
                 line = raw.decode().strip()
                 if not line.startswith("data: ") or line == "data: [DONE]":
@@ -107,28 +140,15 @@ class AlephClient(ChatClient):
                     yield delta
 
     def complete(self, system, user, model, *, temperature=0.7, max_tokens=2048, history=()) -> str:
-        """One reply, retried up to 4 times (2, 4, 8, 16 s apart) when the connection drops or the server fails (5xx);
-        client errors are raised."""
-        for attempt in range(5):
-            try:
-                with (
-                    self._lock,
-                    self._open(
-                        model,
-                        system,
-                        user,
-                        stream=False,
-                        temperature=temperature,
-                        max_tokens=max_tokens,
-                        history=history,
-                    ) as resp,
-                ):
-                    return json.loads(resp.read())["choices"][0]["message"]["content"] or ""
-            except OSError as e:  # URLError, HTTPError, connection resets and timeouts are all OSErrors
-                if attempt == 4 or (isinstance(e, urllib.error.HTTPError) and e.code < 500):
-                    raise
-                time.sleep(2 ** (attempt + 1))
-        raise AssertionError("unreachable")
+        """One reply, retried as _retrying describes."""
+        kwargs = {"stream": False, "temperature": temperature, "max_tokens": max_tokens, "history": history}
+
+        def call() -> str:
+            waiting = self._background if getattr(_thread, "background", False) else contextlib.nullcontext()
+            with waiting, self._lock, self._open(model, system, user, **kwargs) as resp:
+                return json.loads(resp.read())["choices"][0]["message"]["content"] or ""
+
+        return self._retrying(call)
 
 
 class MockClient(ChatClient):
@@ -167,7 +187,14 @@ class MockClient(ChatClient):
             rules = re.findall(r"^(\d+)\. (.*)$", user, re.M)
             requests = re.findall(r"^R(\d+)\. (.*)$", user, re.M)
             return {"matches": [[int(i), int(j)] for i, q in requests for j, r in rules if words(q) & words(r)]}
-        if user.startswith("VERIFY"):
-            return {"has": "no"}
+        if user.startswith("VERIFY"):  # an answer has the change if it remembers as many things as answer A did
+            text, quote = user.split("Another answer recommended this: ")
+            return {"has": "yes" if quote.split('"')[1] in text else "no"}
         severity = self.random.choice(["a_lot", "detail", "no_meaningful_change"])
-        return {"a_quote": "mock", "severity": severity, "line": "I planned around this memory."}
+        return {"a_quote": self.quote(user), "severity": severity, "line": "I planned around this memory."}
+
+    @staticmethod
+    def quote(compare_prompt: str) -> str:
+        """What answer A has that an answer without one memory lacks: how many things it remembers."""
+        found = re.search(r"I remember \d+ things", compare_prompt)
+        return found.group() if found else "mock"

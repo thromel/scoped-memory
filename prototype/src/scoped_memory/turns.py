@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import threading
+from collections.abc import Callable
 from concurrent.futures import Future
 from dataclasses import dataclass, field
 from typing import Any
@@ -28,6 +29,8 @@ class Turn:
     model: str
     history: list[Message]  # the conversation before this message
     without: dict[str, Future[str]]  # memory id -> the answer written without that memory
+    again: dict[str, Callable[[], str]] = field(default_factory=dict)  # writes another answer without that memory
+    second: Future[str] | None = None  # a second answer with every memory, to tell a memory's effect from chance
     task_id: str | None = None  # the study task this message belongs to
     turn_index: int = 1  # 1 for the request itself, 2+ for messages typed after its first answer
     prompt_versions: dict[str, str] = field(default_factory=dict)
@@ -107,11 +110,26 @@ def compare_one(llm: ChatClient, prompts: Prompts, turn: Turn, memory: Memory) -
     severity = severity if severity in ("a_lot", "detail") else "no_meaningful_change"
     quote = str((out or {}).get("a_quote") or "").strip()
     check = None
-    if severity != "no_meaningful_change":  # a change only counts if the answer without the memory lacks it
-        check = quote and llm.complete_json(
-            prompts.get("json_system"), prompts.get("verify").format(without=without, quote=quote), turn.model
+    if severity != "no_meaningful_change":
+        # Two answers to the same request differ by chance, so one comparison is not evidence (noise check, Nov 19:
+        # with nothing removed it still found a change in 106 of 131 checks). A change counts only if it holds up:
+        # the answer without the memory lacks it, a second answer with the memory has it too, and a second answer
+        # without the memory lacks it too (5 of 131 by chance). Cheapest first; the first failure stops.
+        steps = (
+            ("without", lambda: without, "no"),
+            ("with_again", turn.second.result if turn.second else None, "yes"),
+            ("without_again", turn.again.get(memory["id"]), "no"),
         )
-        if not check or check.get("has") != "no":
+        check, held = {}, bool(quote)
+        for name, other, want in steps if quote else ():
+            if other is None:
+                continue
+            asked = prompts.get("verify").format(without=other(), quote=quote)
+            check[name] = (llm.complete_json(prompts.get("json_system"), asked, turn.model) or {}).get("has")
+            if check[name] != want:
+                held = False
+                break
+        if not held:
             severity = "no_meaningful_change"
     line = ((out or {}).get("line") or "").strip()
     # "ANSWER A/B" are the comparison prompt's own labels; a line that repeats them gets the fallback line.
@@ -124,7 +142,7 @@ def compare_one(llm: ChatClient, prompts: Prompts, turn: Turn, memory: Memory) -
         "line_ok": line_ok,
         "parsed": out is not None,
         "raw": out,  # the comparison output as returned, for the log
-        "verify": check,  # whether the answer without the memory has it too; None if nothing was flagged
+        "verify": check,  # which other answers have the change too (see above); None if no change was found
         "without": without,
     }
 

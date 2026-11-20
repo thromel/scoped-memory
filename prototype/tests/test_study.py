@@ -326,7 +326,7 @@ class RecordingMock(MockClient):
             RecordingMock.judged.append(user)
         if user.startswith("A person asked an assistant"):
             RecordingMock.compared.append(user.split('remembers this about the person: "')[1].split('"')[0])
-            return {"a_quote": "the plan", "severity": "a_lot", "line": "It changed the plan."}
+            return {"a_quote": self.quote(user), "severity": "a_lot", "line": "It changed the plan."}
         return super().complete_json(system, user, model)
 
 

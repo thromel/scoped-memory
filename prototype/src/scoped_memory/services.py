@@ -14,7 +14,7 @@ from typing import Annotated, Any
 from fastapi import Depends, HTTPException, Request
 
 from .config import INTERFACES, Config
-from .llm import ChatClient
+from .llm import ChatClient, mark_background
 from .prompts import Prompts
 from .store import Store
 from .turns import Turns
@@ -28,7 +28,9 @@ class Services:
     llm: ChatClient
     turns: Turns = field(default_factory=Turns)
     # Answers without each memory and their comparisons run here, in parallel with the main answer.
-    pool: ThreadPoolExecutor = field(default_factory=lambda: ThreadPoolExecutor(max_workers=32))
+    pool: ThreadPoolExecutor = field(
+        default_factory=lambda: ThreadPoolExecutor(max_workers=32, initializer=mark_background)
+    )
 
     def model(self) -> str:
         return self.store.settings()["model"]

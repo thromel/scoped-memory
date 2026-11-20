@@ -1,4 +1,4 @@
-"""AlephClient.complete retries dropped connections and server errors, not client errors."""
+"""AlephClient retries dropped connections, server errors and "slow down" (429), not other client errors."""
 
 import io
 import urllib.error
@@ -40,3 +40,10 @@ def test_client_errors_are_not_retried(monkeypatch) -> None:
     c = client_with([urllib.error.HTTPError("u", 401, "no", {}, None), OK], monkeypatch)
     with pytest.raises(urllib.error.HTTPError):
         c.complete("s", "u", "m")
+
+
+def test_slow_down_is_retried_also_when_starting_a_streamed_answer(monkeypatch) -> None:
+    busy = urllib.error.HTTPError("u", 429, "Rate Limit Exceeded", {}, None)
+    assert client_with([busy, busy, OK], monkeypatch).complete("s", "u", "m") == "hi"
+    words = b'data: {"choices": [{"delta": {"content": "hi"}}]}\ndata: [DONE]\n'
+    assert "".join(client_with([busy, words], monkeypatch).stream("s", "u", "m")) == "hi"

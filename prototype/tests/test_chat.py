@@ -136,7 +136,7 @@ class UsesEverything(MockClient):
         if user.startswith("USED"):
             return {"ids": re.findall(r"^\[(\w+)\]", user, re.M)[::-1]}
         if "ANSWER A:" in user:
-            return {"a_quote": "spicy dishes", "severity": "detail", "line": "I added spicy dishes to ANSWER A."}
+            return {"a_quote": self.quote(user), "severity": "detail", "line": "I added spicy dishes to ANSWER A."}
         return super().complete_json(system, user, model)
 
 
@@ -168,5 +168,35 @@ def test_a_change_the_answer_without_the_memory_also_has_is_not_shown(tmp_path) 
         body = client.get(f"/api/effects/{number}").json()
         computed = [e for e in log_events(tmp_path) if e["event"] == "effect_computed"]
         assert body["effects"] == [] and body["unchanged"]
-        assert computed and all(e["verify"] == {"has": "yes"} for e in computed)
+        assert computed and all(e["verify"] == {"without": "yes"} for e in computed)
         assert all(e["severity"] == "no_meaningful_change" for e in computed)
+
+
+class ByChance(MockClient):
+    """Every comparison finds a change that no other answer has: not the one without the memory, and not a second
+    answer with it either."""
+
+    def complete_json(self, system: str, user: str, model: str) -> dict[str, Any] | None:
+        if user.startswith("VERIFY"):
+            return {"has": "no"}
+        if "ANSWER A:" in user:
+            return {"a_quote": "a quiet cafe", "severity": "a_lot", "line": "I planned dinner at a quiet cafe."}
+        return super().complete_json(system, user, model)
+
+
+def test_a_change_a_second_answer_with_the_memory_lacks_is_not_shown(tmp_path) -> None:
+    with make_client(tmp_path, ByChance(delay=0)) as client:
+        add_memories(client, *FACTS)
+        number, _ = chat(client, "Plan my Saturday.")
+        assert client.get(f"/api/effects/{number}").json()["effects"] == []
+        computed = [e for e in log_events(tmp_path) if e["event"] == "effect_computed"]
+        assert computed and all(e["verify"] == {"without": "no", "with_again": "no"} for e in computed)
+
+
+def test_a_change_that_holds_up_is_shown(tmp_path) -> None:
+    with make_client(tmp_path, UsesEverything(delay=0)) as client:
+        add_memories(client, *FACTS)
+        number, _ = chat(client, "Plan my Saturday.")
+        assert client.get(f"/api/effects/{number}").json()["effects"]
+        held = {"without": "no", "with_again": "yes", "without_again": "no"}
+        assert all(e["verify"] == held for e in log_events(tmp_path) if e["event"] == "effect_computed")
