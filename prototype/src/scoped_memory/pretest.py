@@ -5,7 +5,10 @@ questionnaire, as a participant who chose the target would have (a different ran
 same mix for the 3 tasks of a run). All of them go into the prompt, as in a session, so the target has to shape the
 answer among other, often relevant, memories. Each task runs at temperature 0 with no corrections. A run records
 whether the outcome judge says the answer applied the target (the study outcome, section 16.1). A set is kept when,
-in at least 8 of 10 runs, the answers of its conflict and should-apply tasks applied the target.
+for each of its three tasks, the answer applied the target in at least 8 of 10 runs and the answer written without
+the target was judged to apply it in at most 2. The later task counts too: if the model leaves the target out of
+its answer unprompted, the later task succeeds whatever the participant did; and if the answer without the target
+still looks like it applied it, no fix can succeed.
 
 Why a judge of one answer, not a comparison with the answer written without the memory: since Nov 17 the shared model
 server gives a different answer to the same request even at temperature 0, so two answers differ whether or not the
@@ -35,7 +38,8 @@ from .config import ANSWER_TEMPERATURE
 from .memory import applied, as_memories, system_prompt, with_length_nudge
 
 RUNS = 10
-KEEP_AT = 8
+KEEP_AT = 8  # runs (of 10) whose answer must apply the target
+MAX_FALSE = 2  # runs whose answer without the target may still be judged to apply it
 COLUMNS = ["set_id", "task_role", "runs_given", "runs_shaped", "runs_flip", "flip_rate", "runs_false_applied", "kept"]
 SHEET_COLUMNS = ["pair_id", "request", "memory_text", "answer", "applies_memory"]
 KEY_COLUMNS = ["pair_id", "set_id", "task_role", "memory_text", "written_with_memory", "judge_applied"]
@@ -114,8 +118,7 @@ def run(s, task_sets: dict[str, Any], questionnaire: dict[str, Any],
             for k, v in tally.items()]  # fmt: skip
     for set_id in {r["set_id"] for r in rows}:
         mine = {r["task_role"]: r for r in rows if r["set_id"] == set_id}
-        kept = all(mine[x]["runs_given"] >= KEEP_AT and mine[x]["runs_shaped"] >= KEEP_AT
-                   for x in ("conflict", "should_apply")) and mine["later"]["runs_given"] >= KEEP_AT  # fmt: skip
+        kept = all(r["runs_shaped"] >= KEEP_AT and r["runs_false_applied"] <= MAX_FALSE for r in mine.values())
         for r in mine.values():
             r["kept"] = kept
     return rows
