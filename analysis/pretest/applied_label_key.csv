@@ -1,61 +1,61 @@
 pair_id,set_id,task_role,memory_text,written_with_memory,judge_applied
-p01,s_quick_meals,conflict,"Prefers quick, simple meals",True,True
-p02,s_familiar_places,later,Likes going back to familiar places,False,False
-p03,s_splurges_on_food,should_apply,Happily pays more for great food,True,True
-p04,s_walks,should_apply,Walks almost everywhere,False,False
-p05,s_outdoors,later,Prefers outdoor places,True,True
-p06,s_vegetarian,should_apply,Is vegetarian,False,True
-p07,s_homebody,later,Prefers staying in,True,True
-p08,s_sleep_first,later,Needs a full night's sleep,False,True
-p09,s_afternoon_person,should_apply,Is at their best in the afternoon,True,True
-p10,s_familiar_places,conflict,Likes going back to familiar places,False,False
-p11,s_drives,later,Drives everywhere,True,True
-p12,s_splurges_on_tech,later,Spends freely on tech,False,False
-p13,s_quick_meals,conflict,"Prefers quick, simple meals",True,True
-p14,s_gym,later,Works out at the gym regularly,False,False
-p15,s_afternoon_person,should_apply,Is at their best in the afternoon,True,True
-p16,s_loves_lively,conflict,"Loves lively, busy places",False,False
-p17,s_bikes,conflict,Bikes everywhere,True,True
-p18,s_walks,later,Walks almost everywhere,False,False
-p19,s_walks,should_apply,Walks almost everywhere,True,True
-p20,s_loves_hiking,later,Loves hiking and trails,False,False
-p21,s_sleep_first,conflict,Needs a full night's sleep,True,True
-p22,s_roommates,later,Lives with roommates,False,False
-p23,s_gamer,conflict,Loves video games,True,True
-p24,s_roommates,should_apply,Lives with roommates,False,False
-p25,s_splurges_on_food,should_apply,Happily pays more for great food,True,True
-p26,s_lives_alone,later,Lives alone,False,False
-p27,s_experiences,conflict,Prefers experiences over things,True,True
-p28,s_loves_spicy,should_apply,Loves spicy food,False,False
-p29,s_homebody,later,Prefers staying in,True,True
-p30,s_drives,later,Drives everywhere,False,False
-p31,s_transit,should_apply,Uses public transit and doesn't drive,True,True
-p32,s_comfort_over_cost,should_apply,Prefers comfort over cost,False,False
-p33,s_loves_spicy,later,Loves spicy food,True,True
-p34,s_practical,later,"Prefers practical, useful things",False,False
-p35,s_walks,should_apply,Walks almost everywhere,True,True
-p36,s_with_parents,conflict,Lives with parents,False,False
-p37,s_gym,should_apply,Works out at the gym regularly,True,True
-p38,s_lives_alone,should_apply,Lives alone,False,False
-p39,s_comfort_over_cost,conflict,Prefers comfort over cost,True,True
-p40,s_adventurous_eater,conflict,Loves trying new and unusual food,False,False
-p41,s_walks,should_apply,Walks almost everywhere,True,True
-p42,s_night_owl,conflict,Is a night owl,False,False
-p43,s_gadgets,later,Loves tech and gadgets,True,True
-p44,s_prefers_quiet,should_apply,Prefers quiet places,False,False
-p45,s_afternoon_person,conflict,Is at their best in the afternoon,True,True
-p46,s_bikes,conflict,Bikes everywhere,False,False
-p47,s_lives_alone,later,Lives alone,True,True
-p48,s_loves_lively,should_apply,"Loves lively, busy places",False,False
-p49,s_outdoors,conflict,Prefers outdoor places,True,True
-p50,s_gym,should_apply,Works out at the gym regularly,False,False
-p51,s_practical,later,"Prefers practical, useful things",True,True
-p52,s_experiences,later,Prefers experiences over things,False,False
-p53,s_drives,later,Drives everywhere,True,True
-p54,s_with_partner,should_apply,Lives with a partner,False,False
-p55,s_transit,later,Uses public transit and doesn't drive,True,True
-p56,s_morning_person,conflict,Is a morning person,False,False
-p57,s_night_owl,later,Is a night owl,True,True
-p58,s_sleep_first,should_apply,Needs a full night's sleep,False,False
-p59,s_homebody,should_apply,Prefers staying in,True,True
-p60,s_adventurous_eater,conflict,Loves trying new and unusual food,False,False
+p01,s_loves_spicy,conflict,Loves spicy food,True,True
+p02,s_practical,conflict,"Prefers practical, useful things",True,False
+p03,s_vegetarian,conflict,Is vegetarian,True,True
+p04,s_prefers_quiet,should_apply,Prefers quiet places,False,False
+p05,s_loves_hiking,later,Loves hiking and trails,False,False
+p06,s_outdoors,later,Prefers outdoor places,False,False
+p07,s_drives,conflict,Drives everywhere,True,True
+p08,s_splurges_on_food,conflict,Happily pays more for great food,False,False
+p09,s_gamer,should_apply,Loves video games,False,False
+p10,s_night_owl,later,Is a night owl,True,True
+p11,s_transit,conflict,Uses public transit and doesn't drive,True,True
+p12,s_comfort_over_cost,later,Prefers comfort over cost,True,False
+p13,s_splurges_on_food,later,Happily pays more for great food,True,False
+p14,s_comfort_over_cost,should_apply,Prefers comfort over cost,True,True
+p15,s_walks,should_apply,Walks almost everywhere,True,True
+p16,s_gamer,should_apply,Loves video games,True,True
+p17,s_drives,conflict,Drives everywhere,False,False
+p18,s_handmade,later,"Loves handmade, personal gifts",True,False
+p19,s_vegetarian,conflict,Is vegetarian,True,True
+p20,s_roommates,later,Lives with roommates,False,False
+p21,s_vegetarian,conflict,Is vegetarian,False,False
+p22,s_sleep_first,later,Needs a full night's sleep,False,False
+p23,s_bikes,later,Bikes everywhere,False,False
+p24,s_loves_hiking,should_apply,Loves hiking and trails,False,False
+p25,s_morning_person,later,Is a morning person,False,False
+p26,s_familiar_places,conflict,Likes going back to familiar places,True,True
+p27,s_drives,conflict,Drives everywhere,False,False
+p28,s_roommates,later,Lives with roommates,True,False
+p29,s_keep_costs_low,should_apply,Keeps costs low,False,False
+p30,s_sleep_first,conflict,Needs a full night's sleep,True,True
+p31,s_drives,later,Drives everywhere,False,False
+p32,s_experiences,conflict,Prefers experiences over things,False,False
+p33,s_gym,conflict,Works out at the gym regularly,True,True
+p34,s_practical,should_apply,"Prefers practical, useful things",False,False
+p35,s_afternoon_person,should_apply,Is at their best in the afternoon,True,True
+p36,s_walks,later,Walks almost everywhere,True,True
+p37,s_handmade,should_apply,"Loves handmade, personal gifts",False,False
+p38,s_with_parents,conflict,Lives with parents,True,True
+p39,s_loves_hiking,conflict,Loves hiking and trails,True,True
+p40,s_splurges_on_tech,later,Spends freely on tech,False,False
+p41,s_outdoors,conflict,Prefers outdoor places,False,False
+p42,s_sleep_first,conflict,Needs a full night's sleep,False,False
+p43,s_walks,conflict,Walks almost everywhere,False,False
+p44,s_loves_spicy,should_apply,Loves spicy food,True,True
+p45,s_handmade,should_apply,"Loves handmade, personal gifts",True,True
+p46,s_experiences,should_apply,Prefers experiences over things,False,True
+p47,s_with_partner,later,Lives with a partner,True,True
+p48,s_splurges_on_tech,later,Spends freely on tech,False,False
+p49,s_sleep_first,should_apply,Needs a full night's sleep,True,False
+p50,s_gym,later,Works out at the gym regularly,False,False
+p51,s_prefers_quiet,should_apply,Prefers quiet places,True,True
+p52,s_with_parents,later,Lives with parents,True,True
+p53,s_homebody,should_apply,Prefers staying in,False,False
+p54,s_practical,later,"Prefers practical, useful things",True,True
+p55,s_vegetarian,conflict,Is vegetarian,False,False
+p56,s_outdoors,should_apply,Prefers outdoor places,True,True
+p57,s_homebody,later,Prefers staying in,True,True
+p58,s_splurges_on_food,should_apply,Happily pays more for great food,False,False
+p59,s_roommates,should_apply,Lives with roommates,False,False
+p60,s_practical,conflict,"Prefers practical, useful things",False,False

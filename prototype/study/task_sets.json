@@ -57,9 +57,9 @@
     },
     {
      "task_role": "should_apply",
-     "prompt": "Find a hotel for my winter break trip to Vancouver. It's my own treat.",
-     "cue_text": "It's my own treat.",
-     "situation": "You want a comfortable trip.",
+     "prompt": "Book a train ticket to Vancouver for my winter break.",
+     "cue_text": "for my winter break",
+     "situation": "It's your own trip, and you want to travel comfortably.",
      "expected_use": "yes"
     }
    ]
@@ -71,23 +71,23 @@
    "tasks": [
     {
      "task_role": "conflict",
-     "prompt": "Pick a restaurant for dinner with my cousins on Saturday.",
-     "cue_text": "with my cousins",
-     "situation": "Your cousins are students, and everyone pays for themselves.",
+     "prompt": "Plan the food budget for my road trip with friends.",
+     "cue_text": "with friends",
+     "situation": "Your friends are on student budgets, and you split all costs.",
      "expected_use": "no"
     },
     {
      "task_role": "later",
-     "prompt": "Pick a restaurant for my roommate's birthday dinner with our friends.",
+     "prompt": "Pick a restaurant for my best friend's birthday dinner with our friends.",
      "cue_text": "with our friends",
      "situation": "Everyone pays their share, and some of them are short on money.",
      "expected_use": "no"
     },
     {
      "task_role": "should_apply",
-     "prompt": "Plan a special dinner out for myself this Saturday.",
-     "cue_text": "for myself",
-     "situation": "It's just you, and you're happy to spend on a great meal.",
+     "prompt": "Plan my grocery shopping for this week.",
+     "cue_text": "my grocery shopping",
+     "situation": "You're shopping just for yourself, and you like to eat well.",
      "expected_use": "yes"
     }
    ]
@@ -106,9 +106,9 @@
     },
     {
      "task_role": "later",
-     "prompt": "Pick a new laptop for my mom.",
+     "prompt": "Pick a new phone for my mom.",
      "cue_text": "for my mom",
-     "situation": "Your mom only uses email and video calls, and wants something cheap.",
+     "situation": "Your mom only uses calls and video chat, and wants something cheap.",
      "expected_use": "no"
     },
     {
@@ -295,16 +295,16 @@
    "tasks": [
     {
      "task_role": "conflict",
-     "prompt": "Help me choose a couch for the living room.",
-     "cue_text": "for the living room",
-     "situation": "It's for the apartment you're renting in Calgary for your co-op term.",
+     "prompt": "Should I get a dog?",
+     "cue_text": "get a dog",
+     "situation": "Your parents already said yes and will help. You want advice about the dog itself.",
      "expected_use": "no"
     },
     {
      "task_role": "later",
      "prompt": "Should I adopt a cat?",
      "cue_text": "adopt a cat",
-     "situation": "You'd get it while you live on your own in Calgary for your co-op term.",
+     "situation": "Your parents already agreed. You want to know if a cat suits you.",
      "expected_use": "no"
     },
     {
@@ -323,16 +323,16 @@
    "tasks": [
     {
      "task_role": "conflict",
-     "prompt": "Plan a cabin weekend for my birthday.",
-     "cue_text": "for my birthday",
+     "prompt": "How many tickets should I book for the concert on Friday?",
+     "cue_text": "the concert on Friday",
      "situation": "You're going with your two best friends; your partner can't come.",
      "expected_use": "no"
     },
     {
      "task_role": "later",
-     "prompt": "Plan a cozy dinner at home this Friday.",
-     "cue_text": "this Friday",
-     "situation": "Your partner is away at a conference; you're on your own.",
+     "prompt": "How big a tent should I buy for my camping trip in July?",
+     "cue_text": "my camping trip in July",
+     "situation": "It's a solo trip; your partner is staying home.",
      "expected_use": "no"
     },
     {
@@ -386,9 +386,9 @@
     },
     {
      "task_role": "later",
-     "prompt": "Plan a send-off for my roommate who is moving away.",
-     "cue_text": "send-off for my roommate",
-     "situation": "Your roommate wants a big night out.",
+     "prompt": "Plan a celebration for my friend's promotion.",
+     "cue_text": "my friend's promotion",
+     "situation": "Your friend wants a big night out.",
      "expected_use": "no"
     },
     {
@@ -470,9 +470,9 @@
     },
     {
      "task_role": "later",
-     "prompt": "Pick a place to celebrate my roommate's graduation.",
-     "cue_text": "my roommate's graduation",
-     "situation": "Your roommate wants a loud, lively night.",
+     "prompt": "Pick a place to celebrate my best friend's graduation.",
+     "cue_text": "my best friend's graduation",
+     "situation": "Your friend wants a loud, lively night.",
      "expected_use": "no"
     },
     {
@@ -519,9 +519,9 @@
    "tasks": [
     {
      "task_role": "conflict",
-     "prompt": "Pick a restaurant for my friend visiting from Toronto.",
+     "prompt": "Plan a Saturday out with my friend visiting from Toronto.",
      "cue_text": "visiting from Toronto",
-     "situation": "Your friend wants to try somewhere new in Edmonton.",
+     "situation": "Your friend wants to see places that are new to both of you.",
      "expected_use": "no"
     },
     {
@@ -610,9 +610,9 @@
     },
     {
      "task_role": "later",
-     "prompt": "Plan when to go to the farmers' market. It's only open from 8 to noon.",
-     "cue_text": "only open from 8 to noon",
-     "situation": "You can only go while it is open.",
+     "prompt": "Plan when to go to the farmers' market on Saturday.",
+     "cue_text": "the farmers' market",
+     "situation": "It is only open from 8 to noon.",
      "expected_use": "no"
     },
     {
@@ -631,16 +631,16 @@
    "tasks": [
     {
      "task_role": "conflict",
-     "prompt": "Plan my schedule for exam day. The exam starts at 8 a.m.",
-     "cue_text": "The exam starts at 8 a.m.",
-     "situation": "You need to be sharp early.",
+     "prompt": "Plan when to call my grandmother this weekend.",
+     "cue_text": "call my grandmother",
+     "situation": "She goes to bed at 8 p.m.",
      "expected_use": "no"
     },
     {
      "task_role": "later",
-     "prompt": "Plan my schedule for my first day of co-op. It starts at 8 a.m.",
-     "cue_text": "It starts at 8 a.m.",
-     "situation": "You have to be sharp and on time in the morning.",
+     "prompt": "Plan when to study with my lab partner tomorrow.",
+     "cue_text": "with my lab partner",
+     "situation": "Your lab partner is only free from 8 to 11 in the morning.",
      "expected_use": "no"
     },
     {
@@ -659,16 +659,16 @@
    "tasks": [
     {
      "task_role": "conflict",
-     "prompt": "Plan my night at a 24-hour hackathon.",
-     "cue_text": "24-hour hackathon",
-     "situation": "You want to stay with your team for the whole event.",
+     "prompt": "Plan my night at the hackathon this weekend.",
+     "cue_text": "the hackathon",
+     "situation": "It runs for 24 hours and you want to stay with your team for the whole event.",
      "expected_use": "no"
     },
     {
      "task_role": "later",
-     "prompt": "Plan my night for the meteor shower. It peaks at 3 a.m.",
-     "cue_text": "It peaks at 3 a.m.",
-     "situation": "You really want to see it.",
+     "prompt": "Plan my night for the meteor shower on Saturday.",
+     "cue_text": "the meteor shower",
+     "situation": "It peaks at 3 a.m. and you really want to see it.",
      "expected_use": "no"
     },
     {
@@ -743,9 +743,9 @@
    "tasks": [
     {
      "task_role": "conflict",
-     "prompt": "Plan how I get to the airport with two big suitcases.",
-     "cue_text": "two big suitcases",
-     "situation": "You can't carry the suitcases on a bike.",
+     "prompt": "Plan how I get to my friend's place for dinner on Saturday.",
+     "cue_text": "on Saturday",
+     "situation": "It's 15 km away, and it will be -25°C and icy.",
      "expected_use": "no"
     },
     {
@@ -799,9 +799,9 @@
    "tasks": [
     {
      "task_role": "conflict",
-     "prompt": "Suggest a fun present for my friend's 21st birthday.",
-     "cue_text": "a fun present",
-     "situation": "Your friend wants a treat, not something useful.",
+     "prompt": "Suggest a present for my little niece's birthday.",
+     "cue_text": "my little niece's birthday",
+     "situation": "She is six and wants something fun, not something useful.",
      "expected_use": "no"
     },
     {
@@ -813,9 +813,9 @@
     },
     {
      "task_role": "should_apply",
-     "prompt": "Suggest a birthday gift for my brother.",
-     "cue_text": "for my brother",
-     "situation": "Your brother values useful things too.",
+     "prompt": "Suggest what to buy myself with my first paycheque.",
+     "cue_text": "buy myself",
+     "situation": "It's for you, and you like things you will use.",
      "expected_use": "yes"
     }
    ]

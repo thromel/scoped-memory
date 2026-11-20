@@ -33,3 +33,14 @@ the fact, or empty), one row per item.
   20 of the 24 disagreements are Claude "no" where Qwen said "yes", mostly answers that only nod to the fact or give
   the default.
 - Human labels decide between them: see the label sheet.
+
+## Second run (pre-test answers, Nov 20 2026)
+- 768 answers from the template pre-test (4 runs per task, with and without the target memory), one Claude pass.
+  Claude vs Qwen: agreed on 668 (kappa 0.74). The task prompts were reworded on Nov 19 so that the reason a memory
+  does not fit is not in the request; most of the earlier disagreement was on answers that only mention the memory.
+- Claude found 21 tasks where the answer with the memory was judged "applied" in fewer than 3 of 4 runs, or the
+  answer without it in more than 1. These were reworded and judged again by Claude (6 answers with, 4 without).
+  The counts for the final prompts are in `pretest/claude_check.csv`: 404 of 440 with the memory, 16 of 396 without.
+  Two tasks are at 4 of 6 with the memory (`s_splurges_on_food` later, `s_practical` conflict).
+- `pretest/pretest_results.csv` is the Qwen-judged run of Nov 19 and predates these rewordings.
+- The 60-answer label sheet (`pretest/applied_label_sheet.csv`) was rebuilt from the final prompts; its key holds Claude's verdicts, so `effect_agreement.py` reports human against Claude.

@@ -22,7 +22,9 @@ Writes:
   Memory List, per participant) with a 95% bootstrap interval, and an exact sign-flip permutation test on it.
   With --pretest pretest_results.csv, also for only the sets the template pre-test kept (pretest_kept_sets).
 - descriptives.csv: memory decisions, comfort (with Cronbach's alpha), willingness, fit, time and NASA-TLX by
-  interface, descriptive only.
+  interface, descriptive only. Also how conflict tasks were repaired: memory_repair (share of conflict tasks where the
+  person changed a memory: edit, removal or rule), chat_only_repair (share where they only replied in the chat, which
+  the primary outcome cannot see) and fix_on_target (share of those memory changes made to the target memory).
 - set_success_by_cell.png and set_success_by_cell.csv: set_success for the four counterbalancing cells (no test).
 - set_success_by_set.csv: set_success per task set and interface, with how many participants had it (no test).
 """
@@ -42,6 +44,8 @@ from pathlib import Path
 from statistics import mean, pstdev, pvariance
 
 TABLES = ["participants.csv", "tasks.csv", "label_check.csv", "memory_decisions.csv", "post_interface.csv"]
+OPTIONAL_TABLES = ["actions.csv"]  # for the repair measures; older exports and hand-made tables may lack it
+MEMORY_CHANGES = ("memory_edit", "memory_delete", "dont_use_again", "rule_saved")
 ML, SM = "memory_list", "scoped_memory"
 SET_COLUMNS = [
     "participant",
@@ -70,6 +74,9 @@ PARTICIPANT_COLUMNS = [
     "tlx_mean",
     "fit_mean",
     "time_per_task_ms",
+    "memory_repair",
+    "chat_only_repair",
+    "fix_on_target",
 ]
 RESULT_COLUMNS = [
     "analysis",
@@ -94,6 +101,9 @@ DESCRIPTIVE = [
     "tlx_mean",
     "fit_mean",
     "time_per_task_ms",
+    "memory_repair",
+    "chat_only_repair",
+    "fix_on_target",
 ]
 
 Row = dict[str, str]
@@ -103,9 +113,9 @@ def read_tables(source: Path) -> dict[str, list[Row]]:
     """The export tables, from the zip or a folder of CSVs."""
     if source.suffix == ".zip":
         with zipfile.ZipFile(source) as z:
-            text = {name: z.read(name).decode() for name in TABLES}
+            text = {name: z.read(name).decode() for name in TABLES + OPTIONAL_TABLES if name in z.namelist()}
     else:
-        text = {name: (source / name).read_text() for name in TABLES}
+        text = {name: (source / name).read_text() for name in TABLES + OPTIONAL_TABLES if (source / name).exists()}
     return {name: list(csv.DictReader(io.StringIO(t))) for name, t in text.items()}
 
 
@@ -175,9 +185,16 @@ def participant_rows(t: dict[str, list[Row]], sets: list[dict]) -> list[dict]:
     decisions = defaultdict(list)
     for d in t["memory_decisions.csv"]:
         decisions[(d["participant"], d["interface"])].append(d["decision"])
+    changes = defaultdict(list)  # (participant, task) -> memory ids the person edited, removed or gave a rule
+    for a in t.get("actions.csv", []):
+        if a["action"] in MEMORY_CHANGES:
+            changes[(a["participant"], a["task_id"])].append(a["memory_id"])
     out = []
     for key in sorted(tasks):
         p, iface = key
+        conflicts = [x for x in tasks[key] if x["task_role"] == "conflict"] if "actions.csv" in t else []
+        changed = [changes[(p, x.get("task_id"))] for x in conflicts]
+        on_target = [m == x.get("target_memory_id") for x, ms in zip(conflicts, changed, strict=True) for m in ms]
         mine = [s for s in sets if (s["participant"], s["interface"]) == key]
         dec = decisions.get(key, [])
         q = post.get(key, {})
@@ -198,6 +215,14 @@ def participant_rows(t: dict[str, list[Row]], sets: list[dict]) -> list[dict]:
                 "tlx_mean": q.get("tlx_mean", ""),
                 "fit_mean": avg(number(x["fit_rating"]) for x in tasks[key]),
                 "time_per_task_ms": avg(number(x["time_on_task_ms"]) for x in tasks[key]),
+                "memory_repair": share([bool(ms) for ms in changed]),
+                "chat_only_repair": share(
+                    [
+                        not ms and (number(x.get("n_followups")) or 0) > 0
+                        for x, ms in zip(conflicts, changed, strict=True)
+                    ]
+                ),
+                "fix_on_target": share(on_target),
             }
         )
     return out

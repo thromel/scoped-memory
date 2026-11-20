@@ -132,6 +132,22 @@ def test_statistics() -> None:
     assert cronbach_alpha([[1, 1, 1]]) == ""
 
 
+def test_repair_measures() -> None:
+    """P1 ML has two conflict tasks: on one P1 removed the target (m1) and edited another memory (m2); on the other
+    P1 only replied in the chat."""
+    tasks = [
+        {**x, "task_id": f"{x['set_id']}:{x['task_role']}", "target_memory_id": "m1",
+         "n_followups": "1" if x["set_id"] == "b" else "0"}
+        for x in TABLES["tasks.csv"]
+    ]  # fmt: skip
+    act = [{"participant": "P1", "task_id": "a:conflict", "action": a, "memory_id": m}
+           for a, m in (("memory_delete", "m1"), ("memory_edit", "m2"), ("fix_open", "m1"))]  # fmt: skip
+    t = {**TABLES, "tasks.csv": tasks, "actions.csv": act}
+    row = {(r["participant"], r["interface"]): r for r in participant_rows(t, set_rows(t))}[("P1", ML)]
+    assert (row["memory_repair"], row["chat_only_repair"], row["fix_on_target"]) == (0.5, 0.5, 0.5)
+    assert participant_rows(TABLES, set_rows(TABLES))[0]["memory_repair"] == ""  # no actions table: left empty
+
+
 if __name__ == "__main__":
     for name, test in list(globals().items()):
         if name.startswith("test_"):
