@@ -215,7 +215,7 @@ dialog input[type="text"] { min-height: 40px; border: 1px solid var(--line); bor
 #toast { position: fixed; bottom: 110px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg);
          padding: 8px 8px 8px 16px; border-radius: 12px; display: flex; gap: 12px; align-items: center; max-width: 90vw; z-index: 5; }
 #toast button { border-color: transparent; color: var(--bg); text-decoration: underline; background: none; }
-#studybar .situation { flex-basis: 100%; display: flex; flex-direction: column; gap: 2px; background: var(--accent-soft);
+#studybar .situation { order: 1; flex-basis: 100%; display: flex; flex-direction: column; gap: 2px; background: var(--accent-soft);
                        border-radius: 10px; padding: 8px 12px; }
 #studybar .situation span { font-size: 15px; }
 .rating.agreement { display: flex; flex-direction: column; gap: 10px; }
@@ -223,3 +223,27 @@ dialog input[type="text"] { min-height: 40px; border: 1px solid var(--line); bor
 .rating fieldset.ticks legend { font-weight: 600; margin-bottom: 4px; }
 .rating fieldset.ticks label { display: flex; gap: 8px; align-items: center; min-height: 36px; }
 body.study .hero { display: none; }  /* task cards and practice: the situation, not a greeting */
+
+/* Live memory effects: one colour per memory, shared by its chip, its highlight in the answer and its line. */
+.c0 { --c: #2f6fd0; } .c1 { --c: #c2571a; } .c2 { --c: #1a8a5a; } .c3 { --c: #a13fb5; } .c4 { --c: #b8860b; } .c5 { --c: #c0392b; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 10px; border-radius: 999px;
+        font-size: 13px; border: 1px solid var(--line); background: none; color: var(--text); }
+.chip i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
+.chip.checking { color: var(--muted); border-style: dashed; }
+.chip.changed { border-color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); }
+.chip.same { color: var(--muted); }
+.chip.same i { background: var(--muted); }
+mark.mem { background: color-mix(in srgb, var(--c) 22%, transparent); color: inherit; border-bottom: 2px solid var(--c);
+           border-radius: 3px; padding: 0 1px; cursor: pointer; }
+.effect[class*=" c"] { border-left-color: var(--c); }
+.effect[class*=" c"] .what strong { color: var(--c); }
+.unchanged .effect { border-left-color: var(--line); }
+.flash { outline: 2px solid var(--c); outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  .chip.checking i { animation: pulse 1s ease-in-out infinite; }
+  mark.mem, .chip, .effect { transition: background-color .4s, border-color .4s, outline-color .4s; }
+  mark.mem { animation: appear .5s ease-out; }
+}
+@keyframes pulse { 50% { transform: scale(1.7); opacity: .35; } }
+@keyframes appear { from { background: color-mix(in srgb, var(--c) 60%, transparent); } }

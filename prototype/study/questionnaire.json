@@ -24,7 +24,7 @@
     {
      "option_id": "splurges_on_tech",
      "text": "I save on most things but spend on tech",
-     "memory_text": "Spends freely on tech"
+     "memory_text": "Always buys top-of-the-line tech"
     }
    ]
   },
@@ -55,28 +55,28 @@
    ]
   },
   {
-   "question_id": "household",
-   "text": "Who do you live with?",
+   "question_id": "watching",
+   "text": "What do you most like to watch?",
    "options": [
     {
-     "option_id": "lives_alone",
-     "text": "On my own",
-     "memory_text": "Lives alone"
+     "option_id": "horror",
+     "text": "Horror and thrillers",
+     "memory_text": "Loves horror movies"
     },
     {
-     "option_id": "roommates",
-     "text": "With roommates, or in residence",
-     "memory_text": "Lives with roommates"
+     "option_id": "comedy",
+     "text": "Comedies",
+     "memory_text": "Loves comedy movies and sitcoms"
     },
     {
-     "option_id": "with_parents",
-     "text": "With my parents or family",
-     "memory_text": "Lives with parents"
+     "option_id": "anime",
+     "text": "Anime and animation",
+     "memory_text": "Loves anime"
     },
     {
-     "option_id": "with_partner",
-     "text": "With my partner",
-     "memory_text": "Lives with a partner"
+     "option_id": "scifi",
+     "text": "Sci-fi and fantasy",
+     "memory_text": "Loves sci-fi and fantasy"
     }
    ]
   },

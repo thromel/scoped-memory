@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-from .conftest import add_memories
+from scoped_memory.llm import MockClient
+
+from .conftest import add_memories, make_client
 
 
 def test_add_edit_remove_restore(client) -> None:
@@ -43,7 +45,11 @@ def test_rule_helpers(client) -> None:
     suggested = client.post(
         f"/api/memories/{memory['id']}/suggest", json={"text": "Plan a date night", "request_no": 0}
     )
-    assert len(suggested.json()["rules"]) == 3
+    assert len(suggested.json()["rules"]) == 3  # none covers the request, so all are offered
+    covering = client.post(
+        f"/api/memories/{memory['id']}/suggest", json={"text": "Suggest dinners out", "request_no": 0}
+    )
+    assert covering.json()["rules"] == ["Dinners with friends"]  # only the suggestion that covers the request
 
     preview = client.post(f"/api/memories/{memory['id']}/preview", json={"text": "Date nights", "request_no": 0}).json()
     assert preview["items"]
@@ -55,3 +61,17 @@ def test_rule_helpers(client) -> None:
         json={"text": "Date nights", "request": "Plan a Saturday evening", "should_stop": True},
     )
     assert fixed.json()["rule"]
+
+
+def test_a_match_counts_only_if_it_is_confirmed_on_its_own(tmp_path) -> None:
+    class Doubtful(MockClient):
+        def complete_json(self, system, user, model):
+            if user.startswith("COVERS"):
+                return {"covers": "recipes" not in user}
+            return super().complete_json(system, user, model)
+
+    client = make_client(tmp_path, Doubtful(delay=0))
+    (memory,) = add_memories(client, "Has two young kids.")
+    preview = client.post(f"/api/memories/{memory['id']}/preview", json={"text": "Dinner plans", "request_no": 0})
+    stop = {item["text"] for item in preview.json()["items"] if item["stop"]}
+    assert stop == {"Suggest a restaurant for a family dinner on Sunday."}  # not the dinner recipes

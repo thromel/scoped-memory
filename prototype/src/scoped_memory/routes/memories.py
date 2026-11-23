@@ -7,23 +7,13 @@ import uuid
 from fastapi import APIRouter, HTTPException
 
 from ..config import INTERFACES
-from ..memory import find_memory, match, new_memory
+from ..memory import EXAMPLE_REQUESTS, covers, find_memory, left_out_by_rules, match, new_memory
 from ..schemas import RestoreIn, RuleCheckIn, RuleFixIn, TextIn
 from ..services import Services, ServicesDep
 from ..store import Memory
 from ..study import completed_tasks
 
 router = APIRouter(prefix="/api/memories", tags=["memories"])
-
-# Typical requests for the rule preview, marked "example" on screen.
-EXAMPLE_REQUESTS = [
-    "Plan a Saturday evening for me this weekend.",
-    "Suggest a restaurant for a family dinner on Sunday.",
-    "Give me three dinner recipes for this week.",
-    "Give me a weekend getaway idea.",
-    "Suggest a birthday gift for a friend.",
-    "Help me plan my week.",
-]
 
 
 def _find(memories: list[Memory], memory_id: str) -> Memory:
@@ -41,8 +31,11 @@ def list_memories(s: ServicesDep) -> list[Memory]:
 
 @router.post("")
 def add_memory(body: TextIn, s: ServicesDep) -> Memory:
-    memory = new_memory(body.text)
-    s.store.save_memories([*s.store.memories(), memory])
+    memory, current = new_memory(body.text), s.store.memories()
+    # Typing a removed questionnaire memory back in restores it under its own id, so the study still knows it.
+    same = (m for m in (s.store.study() or {}).get("original_memories", []) if m["text"].lower() == body.text.lower())
+    memory["id"] = next((m["id"] for m in same if find_memory(current, m["id"]) is None), memory["id"])
+    s.store.save_memories([*current, memory])
     s.log("memory_added", memory_id=memory["id"], new_text=body.text)
     return memory
 
@@ -111,14 +104,19 @@ def suggest_rules(memory_id: str, body: RuleCheckIn, s: ServicesDep) -> dict:
     memory = _find(s.store.memories(), memory_id)
     turn = s.turns.get(body.request_no)
     line = next((e["line"] for e in (turn.effects or []) if e["memory_id"] == memory_id), "") if turn else ""
+    request = turn.text if turn else body.text
     prompt = s.prompts.get("suggest").format(
-        memory=memory["text"],
-        request=turn.text if turn else body.text,
-        effect=f'What it changed: "{line}"' if line else "",
+        memory=memory["text"], request=request, effect=f'What it changed: "{line}"' if line else ""
     )
     out = s.llm.complete_json(s.prompts.get("json_system"), prompt, s.model())
-    rules = [r.strip() for r in (out or {}).get("rules", []) if isinstance(r, str) and r.strip()][:3]
-    s.log("rule_suggested", memory_id=memory_id, rule_text=rules)
+    written = [r.strip() for r in (out or {}).get("rules", []) if isinstance(r, str) and r.strip()][:3]
+    # 19 of 45 suggestions did not cover the request they were written for, by the matcher's own verdict (controlled
+    # pass 5, Nov 23): they name the hidden reason ("friends who don't play games"). Only those that cover it are
+    # offered, checked as an answer would check them; all of them if none does.
+    as_rules = [{"id": r, "rules": [{"id": r, "text": r}]} for r in written]
+    covering = left_out_by_rules(s.llm, s.prompts, as_rules, request, s.model())
+    rules = [r for r in written if r in covering] or written
+    s.log("rule_suggested", memory_id=memory_id, rule_text=rules, written=written)
     return {"rules": rules}
 
 
@@ -133,9 +131,20 @@ def preview_rule(memory_id: str, body: RuleCheckIn, s: ServicesDep) -> dict:
         own, shown_ids = list(dict.fromkeys(t["prompt"] for t in done)), [t["task_id"] for t in done]
     else:
         own, shown_ids = s.turns.texts(), []
+    # The request the rule is being written for comes first: the person wants to see that the rule covers it.
+    turn = s.turns.get(body.request_no)
+    now = (s.turns.of_task(turn.task_id)[0].text if turn.task_id else turn.text) if turn else None
+    if turn and turn.task_id and turn.task_id not in shown_ids:
+        shown_ids = [*shown_ids, turn.task_id]
+    own = list(dict.fromkeys([*([now] if now else []), *own]))
     examples = [q for q in EXAMPLE_REQUESTS if q not in own][:6]
-    items = [{"text": q, "example": False} for q in own] + [{"text": q, "example": True} for q in examples]
-    hits = {i for i, _ in match(s.llm, s.prompts, [body.text], [x["text"] for x in items], s.model())}
+    items = [{"text": q, "example": False, "current": q == now} for q in own]
+    items += [{"text": q, "example": True, "current": False} for q in examples]
+    # The person's other rules are matched in the same call, as they are when an answer is written (see
+    # left_out_by_rules): a rule matched on its own is matched too readily.
+    others = [r["text"] for m in s.store.memories() for r in m.get("rules", []) if r["text"] != body.text]
+    pairs = match(s.llm, s.prompts, [body.text, *others], [x["text"] for x in items], s.model())
+    hits = {i for i, j in pairs if j == 0 and covers(s.llm, s.prompts, body.text, items[i]["text"], s.model())}
     for i, item in enumerate(items):
         item["stop"] = i in hits
     s.log(

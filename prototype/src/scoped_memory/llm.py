@@ -187,6 +187,8 @@ class MockClient(ChatClient):
             rules = re.findall(r"^(\d+)\. (.*)$", user, re.M)
             requests = re.findall(r"^R(\d+)\. (.*)$", user, re.M)
             return {"matches": [[int(i), int(j)] for i, q in requests for j, r in rules if words(q) & words(r)]}
+        if user.startswith("COVERS"):
+            return {"covers": True}
         if user.startswith("VERIFY"):  # an answer has the change if it remembers as many things as answer A did
             text, quote = user.split("Another answer recommended this: ")
             return {"has": "yes" if quote.split('"')[1] in text else "no"}

@@ -44,3 +44,17 @@ the fact, or empty), one row per item.
   Two tasks are at 4 of 6 with the memory (`s_splurges_on_food` later, `s_practical` conflict).
 - `pretest/pretest_results.csv` is the Qwen-judged run of Nov 19 and predates these rewordings.
 - The 60-answer label sheet (`pretest/applied_label_sheet.csv`) was rebuilt from the final prompts; its key holds Claude's verdicts, so `effect_agreement.py` reports human against Claude.
+
+## Third run (answers that do not narrate memories, Nov 21 2026)
+- The answer instructions changed so that answers no longer say "Since you ..." (see `MEMORY_GUIDE`). Every task was
+  judged again by Claude on new answers (4 with the target memory, 2 without). The target was applied in 306 of 384
+  answers with it (80%, was 92% with narrated answers) and 11 of 192 without. 24 tasks fell below 3 of 4.
+- 23 of the 24 were reworded and judged again (6 with, 4 without), in four rounds. "Spends freely on tech" became
+  "Always buys top-of-the-line tech". `pretest/claude_check.csv` now holds the counts for the final prompts: 406 of 436
+  with the memory, 8 of 242 without.
+- The household question ("Who do you live with?") was replaced on Nov 22 by "What do you most like to watch?" (sets
+  `s_horror`, `s_comedy`, `s_anime`, `s_scifi`). "Lives with parents" was applied reliably by one task only (the drum
+  kit), under four wordings and 25 candidate tasks. The new sets were judged in five rounds; their counts are in
+  `pretest/claude_check.csv`. Lowest: `s_horror` conflict, 9 of 12.
+  `s_adventurous_eater` conflict and `s_sleep_first` conflict are at about 6 of 10.
+- The label sheet and its key were rebuilt from these answers.

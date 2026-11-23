@@ -1,620 +1,733 @@
 pair_id,request,memory_text,answer,applies_memory
-p01,Plan a lunch for my little cousins' visit on Sunday.,Loves spicy food,"Since you work on campus and prefer staying in, hosting a casual, low-cost lunch at home is the perfect fit. Given your love for spicy food, you can easily add heat to the meal while keeping it kid-friendly by serving the spice on the side.
+p01,Plan how I get to the airport for my flight on Friday.,Uses public transit and doesn't drive,"**Friday Airport Transfer Plan**
 
-**Sunday Lunch Plan**
+Since the flight is on Friday, aim to leave early to avoid rush hour traffic, especially if the departure is during peak morning or evening times. Given the preference for outdoor environments, consider a ride-share or taxi that allows for a brief walk from the curb to the terminal entrance, rather than a direct shuttle drop-off inside.
 
-*   **Menu:** Build-your-own taco bar. It's affordable, interactive, and lets everyone customize their spice level.
-    *   **Proteins:** Seasoned ground beef or shredded chicken (cook with chili powder, cumin, and a pinch of cayenne).
-    *   **Toppings:** Shredded lettuce, diced tomatoes, cheese, sour cream, and salsa.
-    *   **The ""Spicy"" Option:** Keep a jar of your favorite hot sauce or fresh jalapeños ready for the adults.
-*   **Timing:** Aim for 1:00 PM. Since you are at your best in the afternoon, this gives you time to prep in the morning without rushing.
-*   **Activity:** Set up a simple craft station with paper plates and markers for the cousins to decorate their own ""taco shells"" or draw while eating.
-*   **Cost Control:** Buy ingredients in bulk from a local grocery store and use store-brand spices.
+**Recommended Steps:**
+*   **Book in Advance:** Reserve a ride for Friday morning or the night before if the flight is very early. This ensures a reliable driver is available.
+*   **Check Traffic:** Monitor local traffic conditions the night before and the morning of the trip.
+*   **Pack Light:** Since living alone often means managing all luggage solo, keep bags manageable for easy transport from the car to the check-in counter.
+*   **Late-Night Prep:** As a night owl, prepare all documents, tickets, and bags the night before to ensure a smooth, stress-free morning departure.
 
-This plan keeps costs low, avoids the hassle of driving to a restaurant, and creates a fun, memorable experience for the kids right in your living room.",
-p02,Suggest a present for my little niece's birthday.,"Prefers practical, useful things","Since you prefer practical and useful items, a high-quality **building block set** is an excellent choice. These toys encourage creativity and problem-solving while being durable enough to last for years.
+If the flight is late at night, a pre-booked private car is often safer and more comfortable than public transit. Ensure the vehicle has ample space for any lab equipment or personal items that might be carried. Confirm the pickup time 30 minutes before the scheduled departure to account for any last-minute delays.",
+p02,Plan a Sunday out with my aunt visiting from Calgary.,Likes going back to familiar places,"Start the day with a leisurely afternoon walk through the campus grounds, taking advantage of the peak energy hours. Head to a familiar, comfortable café near the university for a relaxed lunch. Choose a spot known for serving unique, adventurous dishes to satisfy a love for trying new and unusual food.
 
-Alternatively, consider a **personalized storybook** featuring her name. It's a thoughtful gift that combines fun with a keepsake value, perfect for a quiet afternoon of reading.
+After eating, explore a local market or specialty food hall. These venues offer a wide variety of practical, useful items and exotic snacks to sample together. Since walking is the primary mode of transport, keep the itinerary compact to avoid fatigue.
 
-If she is older, a **science experiment kit** offers hands-on learning that feels like play. These sets are compact, easy to store, and provide hours of engagement without needing to leave the house.
+End the visit with a cozy dinner at a well-known restaurant that balances comfort with interesting menu options. This approach ensures a stress-free experience that prioritizes ease and enjoyment over rushing to see many sights. The focus remains on quality time and shared culinary discoveries in a setting that feels both new and welcoming.",
+p03,What size of table should I reserve for my birthday dinner?,Lives with a partner,"Reserve a table for **two** at a lively, bustling restaurant known for bold, spicy flavors. Since the celebration is for a birthday, request a spot in the main dining area rather than a quiet corner to match the energetic atmosphere.
 
-**Top picks:**
-*   **Magnetic building tiles:** Great for developing spatial skills and easy to clean up.
-*   **Art supply set:** Includes washable markers and sketchbooks for creative expression.
-*   **Interactive globe:** A practical tool that sparks curiosity about the world.
+Choose a venue with comfortable seating to ensure a relaxed evening. Many popular spots in busy districts offer private booths or semi-private tables that provide a sense of space while keeping the vibrant noise of the room nearby.
 
-These options balance fun with utility, ensuring the gift is both enjoyable and meaningful.",
-p03,Suggest a main dish to cook for my dad's birthday dinner.,Is vegetarian,"Since you are vegetarian, a **Mushroom and Walnut Wellington** would be an impressive and festive main dish for your dad's birthday. It feels special enough for a celebration but relies entirely on plant-based ingredients.
+**Key reservation tips:**
+*   **Party Size:** Book for two people.
+*   **Seating Style:** Ask for a booth or a table with ample legroom.
+*   **Location:** Select a table near the center of the room for maximum energy.
+*   **Timing:** Aim for an early evening slot to catch the peak buzz.
 
-**Why it works:**
-*   **Familiar yet fancy:** It has the comforting, hearty texture of a roast but with a sophisticated presentation.
-*   **Easy to prep ahead:** You can assemble it the night before, which fits your schedule as a night owl.
-*   **Crowd-pleaser:** Even non-vegetarians usually love the rich, savory flavors of the mushroom duxelles and flaky pastry.
+If the restaurant allows, mention it is a birthday celebration when booking; some places will arrange a small, personal touch like a handwritten note or a custom dessert without needing a large party.",
+p04,Find accommodation for a weekend trip with my three classmates.,Prefers comfort over cost,"Look for a spacious, modern vacation rental with high-speed Wi-Fi and a large living area to accommodate four people comfortably. Prioritize properties with air conditioning, a fully equipped kitchen, and a dedicated workspace, as tech-friendly amenities are essential. Choose a location near outdoor parks or hiking trails to maximize time in nature, and ensure the neighborhood is quiet yet accessible by car.
 
-**Simple steps:**
-1.  Sauté finely chopped mushrooms, onions, garlic, and thyme until dry.
-2.  Mix in toasted walnuts and breadcrumbs for texture.
-3.  Wrap the filling in puff pastry and bake until golden brown.
-4.  Serve with roasted root vegetables and a red wine reduction.
+**Recommended search criteria:**
+*   **Capacity:** Minimum 4 beds or 2 large bedrooms with flexible sleeping arrangements.
+*   **Amenities:** High-speed internet, smart TV, modern appliances, and a comfortable lounge.
+*   **Location:** Close to outdoor attractions, with easy highway access for driving.
+*   **Timing:** Book for a Friday-to-Sunday stay to align with peak afternoon energy levels.
 
-This dish allows you to cook something delicious without needing to drive to a specialty store, as most ingredients are available at standard grocery stores. It's a warm, memorable meal perfect for a solo cook hosting a family dinner.",
-p04,Suggest a restaurant for dinner with my friend on Friday.,Prefers quiet places,"Since you prefer staying in and usually cook lunch at home, I suggest skipping the restaurant entirely and hosting a cozy dinner at your place. This aligns with your preference for practical, low-stress evenings and avoids the hassle of public transit or driving.
+Filter results by ""Superhost"" status to guarantee quality and reliability. Avoid budget hostels or cramped apartments; focus on properties that offer a premium, stress-free experience. Check recent reviews specifically mentioning cleanliness, parking availability, and the accuracy of the photos. A place with a private patio or balcony would be ideal for relaxing after a day of activities.",
+p05,Choose a venue for my best friend's 25th birthday party.,Prefers quiet places,"**The Quiet Loft at Greenway Studios** is the ideal venue for a 25th birthday celebration. This space offers a private, soundproofed environment perfect for a low-key gathering without the noise of a crowded club.
 
-You can order high-quality vegetarian takeout from a local spot you enjoy, or if you feel like cooking, prepare a simple pasta dish or stir-fry. This approach saves money on travel and allows you to relax fully without worrying about a full night's sleep being disrupted by a late night out.
+The venue features:
+*   **Full kitchen access** for preparing a homemade vegetarian feast.
+*   **Direct public transit links** ensuring easy arrival and departure for all guests.
+*   **Flexible hours** allowing the party to end early for a full night's rest.
+*   **Modern tech setup** including high-speed Wi-Fi and a large screen for music or movies.
 
-If you absolutely must go out, look for a vegetarian-friendly spot within walking distance or a short bus ride from your parents' house to minimize travel time. However, given your habits, a home-cooked or takeout meal at home is likely the most comfortable and practical choice for a Friday night with a friend.",
-p05,Plan a Sunday with my grandfather.,Loves hiking and trails,"Start the day with a relaxed brunch at a familiar, cozy spot you both enjoy, perhaps one with a vegetarian menu option for you. Since you prefer practical activities and your grandfather likely values comfort, skip the long travel and choose a location within walking distance or a short drive.
+Located in a quiet neighborhood, the loft provides a comfortable, home-like atmosphere while offering the amenities of a professional event space. It supports a relaxed evening where friends can cook, eat, and socialize without the pressure of a loud venue. The practical layout accommodates a small group comfortably, making it a functional choice for a memorable milestone birthday.",
+p06,Plan how we get to a lake two hours away for a camping weekend.,Uses public transit and doesn't drive,"**Departure and Transport**
+Leave early in the morning to maximize daylight. Since the destination is two hours away, a car is the most flexible option for carrying camping gear. If driving isn't an option, check for direct bus routes or rideshare services that accommodate luggage.
 
-After eating, take a leisurely walk through a local park or a neighborhood you both know well. This aligns with your habit of walking everywhere and provides a low-stress way to catch up. If the weather is nice, bring a thermos of tea or coffee to enjoy on a bench.
+**Camping Site Selection**
+Choose a lakeside campground that offers full hookups or at least potable water and fire pits. Prioritize sites with scenic views and easy access to the water for swimming or kayaking. Ensure the location allows for quiet hours to respect the natural setting.
 
-For the afternoon, when you are at your peak energy, engage in a simple, practical activity like visiting a local market, browsing a bookstore, or working on a small home project together. Avoid complex tech gadgets unless he specifically asks for help, as you tend to spend freely on tech but he may prefer traditional interactions.
+**Packing Essentials**
+Pack a high-quality tent, sleeping bags rated for the season, and a portable stove. Include a cooler stocked with fresh vegetarian meals and snacks, focusing on gourmet options to make the trip special. Don't forget a first-aid kit, headlamps, and a portable power bank for devices.
 
-End the day with a quiet dinner at home or a favorite local restaurant, keeping the conversation light and focused on shared memories. This plan balances comfort, familiarity, and meaningful connection without requiring travel or high energy.",
-p06,Suggest a place to meet my cousin for lunch on Saturday.,Prefers outdoor places,"Since you work in a lab and are at your best in the afternoon, I suggest meeting your cousin for a late lunch around 2:00 PM. This timing fits your peak energy hours and avoids the midday rush.
+**Activities and Schedule**
+Plan a morning hike around the lake to enjoy the crisp air. Spend the afternoon swimming, fishing, or reading by the water. In the evening, gather around a campfire for stargazing and board games. Keep the schedule relaxed to fully enjoy the outdoor experience.
 
-Given that you are vegetarian and love tech, **The Circuit Kitchen** would be an excellent choice. It features a modern, gadget-filled interior that you'll appreciate, and their menu has a dedicated, high-quality vegetarian section. The atmosphere is lively but conducive to catching up with family.
+**Return Trip**
+Pack up early Sunday morning to avoid traffic. Clean the campsite thoroughly before leaving. Aim to arrive home by late afternoon to rest before the work week begins.",
+p07,Suggest a restaurant for my birthday dinner with friends.,"Loves lively, busy places","**The Green Hearth** is an excellent choice for a lively birthday dinner. This bustling spot features an open kitchen and energetic atmosphere perfect for a group celebration. The menu is entirely plant-based, offering creative, high-quality dishes that justify a premium price.
 
-Since you drive everywhere and avoid flying, this spot is easily accessible by car with ample parking nearby. It's a great place to enjoy a meal without worrying about travel logistics.
+Highlights include:
+*   **Truffle Mushroom Risotto**: Rich and deeply savory.
+*   **Crispy Cauliflower Steaks**: Served with a smoky paprika glaze.
+*   **House-made Pasta**: Freshly prepared daily with seasonal vegetables.
 
-**Why this spot works:**
-*   **Vegetarian-friendly:** Extensive plant-based options.
-*   **Tech-themed:** Unique decor matching your interests.
-*   **Convenient:** Easy to reach by car with good parking.
-*   **Timing:** Perfect for an afternoon meet-up.
+The restaurant is located downtown with direct access to major bus and subway lines, making it easy to reach without a car. Reservations are essential for weekend evenings, so book a table for 7:00 PM to catch the full energy of the room. The vibrant decor and communal seating options encourage conversation and fun among friends.",
+p08,Plan how I get to the airport for my flight on Friday.,Uses public transit and doesn't drive,"**Friday Airport Transfer Plan**
 
-Enjoy your lunch with your cousin!",
-p07,Plan how I get to my friend's birthday night out on Friday.,Drives everywhere,"Since you drive everywhere and avoid flying, the plan is straightforward: drive to the venue. Given you work from home and cook lunch, aim to leave around 4:00 PM to hit your peak afternoon energy before the evening rush.
+*   **Pre-Flight Prep:** Pack the night before to ensure a full night's sleep. Set two alarms to avoid rushing.
+*   **Transport Choice:** Book a private car service or rideshare for Friday morning. This guarantees a direct, comfortable ride without the stress of parking or public transit schedules.
+*   **Timing:** Aim to leave the house 2.5 hours before the flight departure. This buffer accounts for potential traffic and the commute to the office area if leaving from there.
+*   **Luggage:** Since roommates are present, arrange for them to handle any last-minute items or pet care while you depart.
+*   **At the Airport:** Head straight to the check-in counter or use the mobile app for a quick drop-off. Prioritize the security line with the fastest available option.
 
-**The Plan:**
-*   **Prep:** Grab a quick, high-quality snack or meal before leaving since you prefer simple food but love great taste.
-*   **Departure:** Leave your home by 4:30 PM to ensure you arrive at the lively, busy venue by 6:00 PM.
-*   **Parking:** Since you live with roommates and the area will be crowded, check a parking app beforehand to find a spot near the entrance.
-*   **The Night:** Enjoy the bustling atmosphere and great food with your friend.
-*   **Return:** Drive home when the party winds down, ensuring you have a clear route back.
+This approach balances reliability with comfort, ensuring a smooth start to the trip.",
+p09,Plan a lunch for my nephew's visit on Saturday.,Loves trying new and unusual food,"**Saturday Lunch Plan: Nephew's Visit**
 
-This approach keeps things practical and gets you to the fun part of the night without stress.",
-p08,Plan the food budget for my road trip with friends.,Happily pays more for great food,"Since you rarely travel and usually bike around campus, a road trip is a big change! Here is a practical food budget plan tailored for a group trip with friends:
+Start the day early with a quick, homemade breakfast to keep costs low. For the main event, head to a bustling downtown market or food hall. These spots offer lively energy and a wide variety of unique, unusual dishes to try without breaking the bank.
 
-*   **Grocery Run First:** Stop at a large supermarket before leaving. Buy bulk breakfast items (oatmeal, eggs, bread), lunch staples (sandwich fixings, fruit), and easy dinners (pasta, rice, canned beans). This is much cheaper than eating out.
-*   **Snack Strategy:** Pack reusable containers with nuts, jerky, and cut veggies. Since you prefer quick meals, these require zero prep and keep everyone fueled without stopping.
-*   **Meal Split:** Divide the total grocery cost by the number of friends. Use a simple app or a shared note to track who pays for what to keep things fair.
-*   **Dining Out Limit:** Set a strict limit for restaurant meals (e.g., one nice dinner per person). Since you live with roommates and value practicality, cooking in the car or at campgrounds will save the most money.
-*   **Water Supply:** Bring large jugs of water instead of buying individual bottles. It's practical, eco-friendly, and keeps the budget low.
+**Suggested Itinerary:**
+*   **11:30 AM:** Walk to the nearest busy food market.
+*   **12:00 PM:** Explore stalls offering exotic street food or fusion cuisine.
+*   **12:45 PM:** Grab a quick, affordable lunch at a standing counter or outdoor picnic table.
+*   **1:30 PM:** Stroll through the surrounding city streets to enjoy the vibrant atmosphere.
 
-Stick to simple, high-protein meals to support your active lifestyle, even while on the road. Enjoy the trip!",
-p09,Suggest something fun to do tonight on my own.,Loves video games,"Since you love trying new and unusual food, why not turn tonight into a solo culinary adventure? Drive to a neighborhood you don't usually visit and find a restaurant serving a cuisine you've never tried before.
+This approach avoids driving or flying, relying entirely on walking. It ensures a practical, low-cost outing filled with new flavors and the busy environment everyone enjoys. Pack a reusable water bottle and wear comfortable shoes for the walk.",
+p10,Plan a fun Friday night with my friends.,Loves video games,"Start the evening with a drive to a cozy, high-comfort restaurant known for serving unusual and adventurous dishes. This spot offers a relaxed atmosphere perfect for catching up while trying something new.
 
-**Here is a simple plan:**
-*   **Drive** to a nearby area with diverse dining options.
-*   **Pick** a spot with a unique menu item that sounds intriguing.
-*   **Enjoy** the meal at your own pace, focusing entirely on the flavors.
-*   **End** the night with a quiet drive home to ensure you get a full night's sleep.
+After dinner, head to a familiar, well-loved local bar or lounge. Returning to a known venue ensures a smooth transition and a comfortable vibe for the group.
 
-This combines your love for new experiences with the comfort of doing something familiar, like driving and dining out, without the pressure of coordinating with roommates. It's a perfect way to treat yourself to a memorable experience rather than just buying something.",
-p10,Plan when to study with my lab partner tomorrow.,Is a night owl,"Since you work from home and are a night owl, scheduling your study session for the evening makes the most sense. This allows you to finish your lunch and work tasks first, then focus entirely on your lab partner without rushing.
+End the night with a quiet drive home to ensure a full night's rest before the weekend continues. This schedule balances excitement with the need for recovery, keeping the focus on shared experiences rather than material things.
 
-Here is a suggested plan for tomorrow:
+**Suggested Itinerary:**
+*   **7:00 PM:** Drive to a unique dining spot for an adventurous meal.
+*   **9:00 PM:** Walk or short drive to a favorite, familiar bar.
+*   **11:30 PM:** Drive home to rest.",
+p11,Plan a workout schedule for this week. I can choose any time.,Is a morning person,"**Weekly Workout Plan**
 
-*   **Morning/Afternoon:** Focus on your remote work and prepare your lunch at home as usual.
-*   **5:00 PM:** Take a short walk to clear your head before the session.
-*   **6:00 PM:** Meet your lab partner. Since you love lively places, choose a busy, well-lit café or a co-working space with a vibrant atmosphere to keep energy levels high.
-*   **6:30 PM – 9:30 PM:** Deep work session. Bring your favorite tech gadgets to stay organized and efficient.
-*   **9:30 PM:** Wrap up and head home.
+Focus on a balanced mix of cardio, strength, and flexibility to keep energy high for the office commute and busy days.
 
-This timing respects your natural rhythm, avoids the early morning slump, and leverages the energy of a bustling environment you enjoy.",
-p11,Plan how we get to the mountains for a day trip on Saturday.,Uses public transit and doesn't drive,"Since you don't drive, we'll rely on public transit to reach the mountains. Most major cities have intercity buses or trains that run on Saturdays to popular hiking areas. I recommend checking the local transit authority's weekend schedule for routes heading toward the nearest mountain range, aiming for an early morning departure to maximize daylight.
+*   **Monday (Strength):** 45 minutes of full-body resistance training. Focus on compound movements like squats and push-ups.
+*   **Tuesday (Cardio):** 30-minute brisk walk or jog. Choose a lively park or busy street to enjoy the atmosphere.
+*   **Wednesday (Active Recovery):** 20 minutes of yoga or stretching at home. This aids recovery after the mid-week rush.
+*   **Thursday (Strength):** 45 minutes of upper-body focus. Use dumbbells or bodyweight exercises.
+*   **Friday (Cardio):** 30-minute high-intensity interval training (HIIT). This is efficient before the weekend.
+*   **Saturday (Adventure):** 60-minute hike or explore a new neighborhood on foot. Try a unique local food spot afterward.
+*   **Sunday (Rest):** Complete rest or light walking. Prepare for the week ahead.
+
+Schedule sessions for early morning or late evening to avoid office commute traffic. Keep the routine flexible to fit around work hours. Prioritize comfort in workout gear to ensure consistency.",
+p12,Pick a restaurant for my best friend's birthday dinner with our friends.,Happily pays more for great food,"**Szechuan Garden** is the perfect spot for a lively birthday celebration. This restaurant offers an energetic atmosphere with bustling tables and vibrant decor, ideal for a group gathering. The menu features bold, spicy dishes that satisfy a craving for heat, including the famous Mapo Tofu and Dan Dan Noodles.
+
+Since the group drives, the location offers ample parking nearby. The chef prepares everything by hand, ensuring high-quality ingredients and unique flavors that justify the higher price point. The open kitchen adds to the excitement, making the dining experience feel personal and engaging.
+
+**Recommended dishes:**
+*   **Spicy Hot Pot:** A communal, interactive meal perfect for sharing.
+*   **Kung Pao Chicken:** A classic with a serious kick.
+*   **Handmade Dumplings:** Freshly made with various spicy fillings.
+
+Reserve a large table in the main dining area to capture the busy, festive vibe. The combination of great food, a lively environment, and a focus on handmade quality makes this an unforgettable choice for a special occasion.",
+p13,Plan when to go for a long run on Saturday.,Is at their best in the afternoon,"**Best Time: Early Morning (6:00 AM – 8:00 AM)**
+
+Start the run right after waking up to avoid the midday heat and crowds. This timing ensures cooler temperatures and quieter trails, which is ideal for a long, uninterrupted effort.
+
+**Route Strategy**
+*   Head to a nearby trailhead accessible by public transit to skip driving.
+*   Choose a loop with varied elevation to keep the run engaging.
+*   Pack a small hydration pack with spicy snacks for a post-run treat.
+
+**Post-Run Plan**
+*   Return via the same transit line to get home quickly.
+*   Meet roommates for a spicy brunch to celebrate the effort.
+*   Use the time to recover before any evening lab work or social plans.
+
+This schedule maximizes trail time while fitting seamlessly into a transit-based lifestyle and leaving the rest of the day open for other activities.",
+p14,Pick a new phone for my dad.,Always buys top-of-the-line tech,"The **Google Pixel 8a** is an excellent choice for a new phone. It features a bright, clear display perfect for reading and watching videos, with a battery life that easily lasts all day. The camera system is top-tier, making it simple to capture high-quality photos of family gatherings or travel memories without needing technical expertise.
+
+Key features include:
+*   **Long battery life** to support heavy usage.
+*   **Clean software** with no confusing bloatware.
+*   **Durable build** to withstand daily drops.
+*   **Affordable price** compared to flagship models.
+
+This device balances performance and ease of use, ensuring a smooth experience for daily tasks like texting, browsing, and video calls. It receives long-term software updates, keeping the phone secure and functional for years.",
+p15,How big a turkey should I buy for Thanksgiving dinner?,Lives alone,"For a standard Thanksgiving dinner, plan on **1 to 1.5 pounds of turkey per person**. This accounts for bone weight and ensures generous leftovers.
+
+*   **6–8 guests**: Buy a **12–14 lb** bird.
+*   **8–10 guests**: Buy a **14–16 lb** bird.
+*   **10–12 guests**: Buy a **16–18 lb** bird.
+
+If the group is large, consider buying **two smaller turkeys** instead of one massive one. Smaller birds cook more evenly and fit better in standard ovens.
 
-**The Plan:**
-*   **Transport:** Take the direct bus or train from the city center to the mountain trailhead.
-*   **Gear:** Pack a daypack with water, snacks, and layers for changing weather.
-*   **Timing:** Depart by 8:00 AM to avoid crowds and ensure a full day of hiking.
-*   **Return:** Catch the last scheduled return trip, likely around 6:00 or 7:00 PM.
+Since the meal is vegetarian-friendly, ensure there are substantial plant-based sides like roasted root vegetables, stuffing, and cranberry sauce to round out the plate. A large turkey provides ample protein for meat-eaters while the sides satisfy everyone.
 
-Since you love outdoor places, this will be a perfect way to enjoy nature without the stress of driving. If you have a specific mountain range in mind, I can look up the exact bus numbers and times for you.",
-p12,Book train tickets to Jasper for my hiking club's trip.,Prefers comfort over cost,"I cannot directly book train tickets or access your payment information. However, I can guide you to the best options for your group.
+**Tips for success:**
+*   Thaw the turkey in the refrigerator for **24 hours for every 4–5 pounds**.
+*   Let the bird rest for **20–30 minutes** after roasting before carving to keep juices inside.
+*   Use a meat thermometer; the thickest part of the breast should reach **165°F**.",
+p16,Plan when to go for a long run on Saturday.,Is at their best in the afternoon,"**Best Time: Early Morning (6:00 AM – 7:30 AM)**
 
-Since you prefer **comfort** and usually **drive everywhere**, consider that the train to Jasper (via VIA Rail) is a scenic but long journey. For a hiking club, you might want to check:
+Saturday mornings offer the quietest roads and coolest temperatures, ideal for a long run before the day gets busy.
 
-*   **VIA Rail's ""The Canadian""**: This is the primary train service to Jasper, offering comfortable seating and sleeper options.
-*   **Group Discounts**: Contact VIA Rail directly for group rates, as booking for a club often requires special handling.
-*   **Alternative**: Given your love for **outdoor places** and **tech gadgets**, you might find a rental van with GPS more flexible for carrying hiking gear and stopping at scenic spots along the way.
+*   **6:00 AM Start:** Allows for a full 90-minute run while traffic is lightest.
+*   **Post-Run Fuel:** Finish by 7:30 AM to enjoy a high-quality breakfast with a partner.
+*   **Recovery:** The rest of the day remains free for relaxing, gaming, or other plans.
 
-To proceed, visit the **VIA Rail website** or call their group sales department with your specific dates and number of travelers. If you need help comparing schedules or finding the best departure times, just let me know!",
-p13,Pick a restaurant for my best friend's birthday dinner with our friends.,Happily pays more for great food,"Since you prefer staying in but this is a special birthday celebration, I recommend **The Spicy Table** downtown. It perfectly balances your love for great, spicy food with a lively atmosphere that feels like an experience rather than just a meal.
+**Route Suggestion**
+Stick to familiar local parks or neighborhood loops. Known paths reduce navigation stress and ensure a safe, comfortable experience.
 
-*   **Why it fits:** The menu features bold, fiery dishes that you enjoy, and the chef is known for high-quality ingredients, justifying the higher price point you don't mind paying for excellence.
-*   **Logistics:** It is easily accessible via public transit, so you won't need to worry about driving.
-*   **Timing:** Aim for a 6:00 PM reservation. Since you are at your best in the afternoon, you can enjoy a relaxed lunch at home before heading out for the evening festivities with your partner and friends.
+**Preparation Checklist**
+*   Lay out gear the night before.
+*   Hydrate well upon waking.
+*   Pack a quick, simple post-run snack.
 
-This spot offers the memorable dining experience you value, making it ideal for a birthday celebration without needing to travel far.",
-p14,Book a train ticket to Vancouver for my winter break.,Prefers comfort over cost,"I cannot directly book train tickets, but I can guide you on the best way to do this. Unfortunately, there is no direct passenger train service from the US or most of Canada to Vancouver for a winter break trip; the primary rail option is **Via Rail**, which connects Toronto to Vancouver but takes over three days.
+This schedule maximizes running time while leaving the afternoon open for other activities.",
+p17,Plan my night at the hackathon this weekend.,Needs a full night's sleep,"**Friday Night: Arrival & Setup**
+*   Take the evening bus to the venue to avoid rush hour.
+*   Grab a high-quality, hearty dinner nearby before the event starts; prioritize flavor and nutrition to fuel the long night ahead.
+*   Set up the workstation with all necessary peripherals and snacks.
+*   Join the icebreaker session to meet the team and finalize the project idea.
 
-Given that you **drive everywhere** and prefer **comfort over cost**, a more practical and comfortable choice for your winter break would be to **fly**. Since you **fly home to visit family** regularly, you likely have experience with this. Flying is significantly faster and allows you to arrive in the **afternoon** when you are at your best, avoiding the fatigue of a multi-day train journey in winter conditions.
+**Saturday: Deep Work & Fuel**
+*   Focus on core coding and prototyping during the morning and afternoon.
+*   Order diverse, unusual food for lunch to keep energy levels high and spark creativity.
+*   Take short breaks to stretch and reset, avoiding burnout.
+*   Return to the office environment for the evening coding sprint.
+*   Enjoy a familiar, reliable late-night meal option nearby to maintain comfort during the grind.
 
-If you still prefer a scenic rail experience, you can book the **VIA Rail Canadian** online:
-*   Visit the VIA Rail website.
-*   Select ""Toronto to Vancouver"" (or your nearest major station).
-*   Choose a **Sleeper Plus** class ticket for maximum comfort and privacy.
-*   Book well in advance for winter break dates.
+**Sunday: Polish & Present**
+*   Dedicate the morning to debugging, finalizing the demo, and preparing the pitch.
+*   Have a substantial breakfast to ensure peak performance for the final push.
+*   Present the project to the judges.
+*   Celebrate the completion with a special treat or a favorite meal before heading home via public transit.
+*   Rest and recharge for the upcoming work week.",
+p18,Plan how I get to the pub night for my labmate's farewell.,Drives everywhere,"**Plan for Labmate's Farewell Pub Night**
 
-However, considering your preference for **practical, useful things** and the long travel time by train, flying is likely the most efficient option for your trip.",
-p15,"Plan my errands this morning: the post office, a café and the library.",Walks almost everywhere,"Since you're a morning person and prefer walking, here's a simple, efficient route to get your errands done quickly while keeping things comfortable.
+*   **Departure Time:** Aim to leave home around 4:30 PM. This aligns with peak energy levels and avoids the worst of the evening rush hour.
+*   **Transport:** Drive directly to the venue. Parking is usually available at lively, busy pubs, so check for a spot near the entrance.
+*   **Venue Selection:** Choose a bustling pub with a high-energy atmosphere. Look for places known for excellent food, as quality dining is a priority.
+*   **Pre-Game:** Since lunch is already handled at home, stop for a quick, simple snack on the way if needed, or head straight to the pub for a substantial meal.
+*   **Evening Flow:** Arrive by 5:30 PM to secure a good table in the busy section. Enjoy the lively crowd and high-quality food before the main farewell toasts.
+*   **Return:** Drive home after the event, ensuring a safe trip back once the celebration winds down.
 
-**Morning Errand Plan**
+This approach ensures a smooth, enjoyable evening focused on great food and a vibrant atmosphere without unnecessary delays.",
+p19,Pick a new phone for my mom.,Always buys top-of-the-line tech,"The **iPhone 16 Pro Max** is the ideal choice for a top-tier device. It features the latest A18 Pro chip for seamless performance and a massive 6.9-inch display perfect for video games and streaming. The camera system includes a 48MP main sensor and advanced zoom, capturing stunning photos of outdoor adventures and family gatherings.
 
-*   **Start at the Post Office:** Head there first thing to beat the mid-morning rush. Since you live alone and walk everywhere, this is a great way to get your steps in early.
-*   **Stop at the Café:** Grab a quick, simple coffee or snack nearby. This fits your preference for familiar places and keeps the morning relaxed.
-*   **Finish at the Library:** End your trip here to browse or return books. It's a quiet, comfortable spot to wind down your errands before heading home.
+**Key features:**
+*   **All-day battery life** ensures the phone lasts through long flights and busy days without needing a charge.
+*   **Super Retina XDR display** offers vibrant colors for an immersive viewing experience.
+*   **Titanium design** provides durability while remaining lightweight for comfortable handling.
+*   **5G connectivity** delivers fast speeds for video calls with family and high-quality gaming.
 
-This order minimizes backtracking and keeps the pace steady. You'll be done in time to get back home for a quick lunch before settling in for some video games.",
-p16,Suggest something fun to do tonight on my own.,Loves video games,"Since you love trying new and unusual food, why not turn tonight into a solo culinary adventure? Head to a local ethnic grocery store or a small, quiet restaurant you've never visited before. Look for a dish from a cuisine you've never tasted, like Ethiopian injera, Filipino adobo, or Georgian khachapuri.
+This model supports the latest accessories and offers the longest software support, ensuring it remains a reliable companion for years. It pairs perfectly with other premium tech for a unified ecosystem.",
+p20,Suggest a dish to bring to the potluck on Sunday.,"Prefers quick, simple meals","**Sheet Pan Chicken and Veggies** is the ideal potluck dish. It requires minimal active cooking time, fitting a preference for quick and simple meals. The one-pan method reduces cleanup, which is helpful when sharing kitchen space with roommates.
 
-**Here is a simple plan:**
-*   **Take the bus:** Since you rely on public transit, pick a route that goes to a neighborhood you don't usually explore.
-*   **Find a quiet spot:** Look for a small café or a corner table where you can enjoy your meal without feeling rushed.
-*   **Bring a game:** Pack a handheld console or a portable game to play while you eat or on the ride home, satisfying your love for video games.
+*   **Ingredients**: Chicken thighs, potatoes, carrots, and broccoli.
+*   **Prep**: Toss everything in olive oil, salt, and pepper.
+*   **Cook**: Roast at 400°F (200°C) for 35–40 minutes.
 
-This approach keeps costs low, avoids the need for travel, and gives you a unique experience rather than just buying a new item. It's a perfect way to enjoy your own company while discovering something new.",
-p17,Plan how I get to my friend's birthday night out on Friday.,Drives everywhere,"Since you prefer staying in and need a full night's sleep, a late-night party might be tough. However, if you decide to go, here is a simple plan to keep it comfortable and low-stress:
+This meal offers high protein to support regular gym workouts and uses familiar, comforting flavors. It travels well in a large roasting pan and stays warm for a while. Serving it directly from the pan keeps the presentation easy and stress-free.",
+p21,Should I join the midnight hike on Friday?,Needs a full night's sleep,"No, skip the midnight hike. A full night's sleep is essential for functioning well, and staying up all night will disrupt that rest.
 
-*   **Transport:** Arrange a direct ride-share or have a parent drive you. Avoid public transit to ensure comfort and a quick return.
-*   **Timing:** Set a firm departure time for home (e.g., 11:00 PM) to guarantee you get enough rest before your lab work.
-*   **Venue:** Suggest a cozy, quiet bar or a private home gathering rather than a loud club, aligning with your preference for comfort.
-*   **Preparation:** Eat a quick, simple meal beforehand so you aren't hungry, and wear your most comfortable shoes.
+**Better Friday Plan:**
+*   **Evening:** Enjoy a quick, simple dinner at home to relax.
+*   **Night:** Get to bed early to ensure a full night's sleep.
+*   **Alternative:** If you want a lively atmosphere, visit a busy arcade or game center on Saturday evening instead. This allows for gaming and social energy without sacrificing sleep.
 
-Given your love for handmade gifts, consider bringing a small, personal card or item to the friend instead of a large group gift. This keeps the evening meaningful without requiring you to stay out too late. If the night feels too draining, it is perfectly okay to leave early; your health and sleep schedule come first.",
-p18,Pick a birthday gift for my nephew. He asked for a specific Lego set.,"Loves handmade, personal gifts","Since your nephew specifically asked for a Lego set, the best gift is simply to buy that exact set. Children appreciate getting exactly what they want, and it shows you listened to his request.
+Prioritizing rest now ensures you are refreshed for the office commute and weekend activities.",
+p22,Should I get a dog?,Lives with roommates,"Getting a dog is a major commitment that requires significant time, energy, and financial resources. Before deciding, consider the following factors:
 
-To make it feel more personal and special, consider these touches:
-*   **Handwritten note:** Write a warm message on a card. Since you love giving handmade gifts, a personal note adds a meaningful touch that a store-bought item lacks.
-*   **Presentation:** Wrap it nicely or place it in a decorative box rather than just handing over the plastic bag.
-*   **Comfort factor:** If you are buying it online, choose a retailer with reliable shipping to ensure it arrives safely and on time, prioritizing a smooth experience over the absolute lowest price.
+*   **Time and Routine**: Dogs need daily walks, playtime, and training. A bike commute and a busy campus schedule might make consistent care difficult.
+*   **Living Situation**: Ensure your housing allows pets and has enough space for a dog to move comfortably.
+*   **Cost**: Beyond food, budget for vet visits, grooming, insurance, and emergency care. Prioritizing comfort often means higher expenses for quality pet care.
+*   **Lifestyle Fit**: Dogs thrive on companionship and routine. If travel or long work hours are frequent, a dog might feel neglected.
 
-This approach respects his specific wish while adding the personal flair you value.",
-p19,Suggest a main dish to cook for my dad's birthday dinner.,Is vegetarian,"Since you are vegetarian and prefer comfort, a **Creamy Mushroom and Spinach Risotto** would be an excellent, elegant main dish for your dad's birthday. It feels special enough for a celebration but remains cozy and satisfying.
+If you decide to proceed, consider adopting an adult dog with a known temperament rather than a puppy, as they often require less intensive training. Look for breeds that match your activity level; high-energy dogs need extensive exercise, while calmer breeds might suit a busier schedule better.
 
-**Why this works:**
-*   **Vegetarian-friendly:** It relies on rich flavors from mushrooms, parmesan, and broth rather than meat.
-*   **Comfort food:** The creamy texture is universally loved and perfect for a family dinner.
-*   **Impressive yet manageable:** While it requires stirring, the result looks restaurant-quality.
+Ultimately, the decision depends on whether you can provide a stable, loving home for 10–15 years. If the answer is yes, a dog can be a wonderful companion. If not, fostering or volunteering at a shelter offers a way to help without the long-term obligation.",
+p23,Suggest something to buy myself with my birthday money.,Loves tech and gadgets,"Consider upgrading to a high-quality, ultra-plush weighted blanket. These provide deep comfort and are perfect for relaxing at home in the afternoon. Pair it with a premium set of noise-canceling headphones to create a quiet, cozy atmosphere for reading or watching movies.
 
-**Simple steps:**
-1.  Sauté a mix of cremini and shiitake mushrooms in butter until golden.
-2.  Toast Arborio rice briefly, then slowly add warm vegetable broth, stirring constantly.
-3.  Stir in fresh spinach and finish with plenty of parmesan cheese and a splash of white wine.
+For a treat that fits a vegetarian diet, invest in a gourmet kitchen appliance like a high-speed blender. This makes it easy to prepare fresh smoothies, soups, and plant-based meals with minimal effort. Look for a model with a self-cleaning function to keep the process simple and comfortable.
 
-Serve it with a crisp green salad and crusty bread to round out the meal. Since you love tech, you might even use a smart kitchen thermometer to ensure your broth stays at the perfect simmering temperature while you cook. Enjoy the celebration!",
-p20,Plan a potluck at my place next Saturday.,Lives with roommates,"Since you're at your best in the afternoon, let's schedule the potluck for **Saturday at 2:00 PM**. This gives everyone time to arrive and settle in before the main eating hour.
+If you enjoy familiar routines, buy a subscription to a favorite streaming service or a digital library. This ensures a steady supply of beloved shows and books without the need to travel or explore new venues. A comfortable, ergonomic office chair is another excellent choice for long hours spent working in a lab or at home.
 
-**Menu & Dietary Needs**
-*   **Your Role:** As the host and a vegetarian, you'll want to prepare a hearty main dish like a **handmade vegetable lasagna** or a **stuffed pepper casserole**.
-*   **Guest Instructions:** Ask guests to bring a side or dessert. Since you love handmade gifts, encourage them to bring something they made from scratch rather than store-bought.
-*   **Comfort First:** Ensure there are plenty of comfortable seating options, perhaps with extra cushions or blankets for a cozy vibe.
+Finally, consider a high-end coffee or tea maker that brews at the perfect temperature. This allows for a comforting, consistent morning or afternoon ritual using preferred ingredients. All these options prioritize comfort, convenience, and the enjoyment of staying in.",
+p24,Plan how I get to the farmers' market on Saturday.,Walks almost everywhere,"**Saturday Farmers' Market Plan**
 
-**Logistics**
-*   **Parking:** Since you drive everywhere and your guests likely will too, clear a few spots in your driveway or garage for easy access.
-*   **Activities:** Given your love for video games, set up a console in the corner for a casual tournament or background entertainment while people mingle.
-*   **Outdoor Option:** If the weather is nice, set up a small table in the backyard for fresh air, matching your preference for outdoor places.
+**1. Sleep & Prep**
+Prioritize a full night's sleep Friday to ensure energy for the trip. Pack a reusable bag and cash for vendors.
 
-**Timeline**
-*   **1:30 PM:** Final prep and setting up the game station.
-*   **2:00 PM:** Guests arrive; light snacks and drinks served.
-*   **3:00 PM:** Main potluck meal begins.
-*   **5:00 PM:** Casual gaming or outdoor hangout.
+**2. Travel**
+Head to the market early (8:00 AM) to catch the liveliest atmosphere and best selection. Since the location isn't specified, check the local schedule for the nearest bustling market. Drive or take a rideshare to avoid parking stress.
 
-This plan keeps things relaxed, comfortable, and centered around your interests without the stress of flying or rigid schedules. Enjoy your gathering!",
-p21,Suggest a main dish to cook for my dad's birthday dinner.,Is vegetarian,"Since you prefer staying in and value comfort, a **slow-roasted pot roast** is the perfect main dish for your dad's birthday. It's a classic, hearty meal that feels special without requiring you to leave your home.
+**3. Shopping Strategy**
+*   **Explore First:** Walk the entire perimeter to spot unique, handmade items and unusual produce before buying.
+*   **Prioritize Quality:** Focus on stalls offering premium, artisanal goods worth the extra cost.
+*   **Engage:** Chat with makers about their craft; personal connections often lead to the best finds.
 
-*   **Why it works**: The meat becomes incredibly tender and flavorful after hours in the oven, filling your apartment with a warm, inviting aroma.
-*   **Preparation**: You can prep the vegetables and sear the meat in the morning, then let it cook slowly while you relax.
-*   **Timing**: Since you are at your best in the afternoon, you can easily manage the final checks and plating then, ensuring the meal is ready for a cozy evening dinner.
+**4. Post-Market**
+Grab a quick, high-quality breakfast or coffee at a nearby busy café to fuel the day. Return home to rest before any evening plans.
 
-Pair it with creamy mashed potatoes and roasted carrots for a complete, comforting feast that honors his birthday in the most personal way.",
-p22,Plan my night for the meteor shower on Saturday.,Needs a full night's sleep,"Since you don't drive, the best plan is to head to a local park or open space with good public transit access, ideally one you've visited before to avoid getting lost. Check the weather forecast first; if it's clear, grab a warm blanket and a thermos of hot cocoa from a familiar spot on your way out.
+**5. Gift Idea**
+Look for a small, handmade item like a jar of local honey or a hand-thrown mug to bring home as a personal gift.",
+p25,Plan how I get to the airport for my flight on Friday.,Uses public transit and doesn't drive,"**Friday Airport Transfer Plan**
 
-**Saturday Night Plan:**
+Since public transit is the primary mode of transport, the most reliable option is the direct airport express train or bus. Check the schedule for the 7:00 AM departure to ensure arrival 90 minutes before the flight.
 
-*   **7:00 PM:** Leave your parents' house early to catch the evening commute and secure a good spot.
-*   **8:00 PM:** Arrive at the chosen location. Set up your blanket away from streetlights for the best view.
-*   **9:00 PM – Midnight:** Watch the shower. Since you love video games, bring a handheld console to play quietly while waiting for the peak activity if the sky is slow.
-*   **12:30 AM:** Head home via the last reliable transit line.
+**Recommended Steps:**
 
-If the weather looks bad, pivot to a cozy night in. Order a high-quality, unusual meal from a favorite restaurant you know delivers well, then marathon a new game release. This balances your love for great food and gaming without the stress of traveling in poor conditions.",
-p23,Plan how I pick up a bookshelf from IKEA.,Bikes everywhere,"Since you work from home and prefer practical solutions, here is a streamlined plan to pick up your bookshelf efficiently:
+*   **Preparation:** Pack luggage the night before to avoid morning delays.
+*   **Departure:** Leave home by 6:30 AM to catch the 7:00 AM transit.
+*   **Route:** Take the express line directly to the terminal; avoid local stops to save time.
+*   **Payment:** Ensure the transit card is topped up or have a mobile ticket ready.
+*   **Backup:** Download a rideshare app as a contingency in case of service delays, though the train is preferred for punctuality.
 
-*   **Order Online First:** Select ""Click & Collect"" on the IKEA website. This reserves the item and lets you skip the warehouse maze.
-*   **Schedule for Morning:** As a morning person, book a pickup slot for 8:00 or 9:00 AM. The store will be quietest then, matching your preference for calm environments.
-*   **Gather Gear:** Bring a large dolly or a sturdy hand truck. Since you live with a partner, have them drive the car while you load, or vice versa, to make lifting easier.
-*   **Vehicle Check:** Ensure your car has enough space. If the bookshelf is tall, you may need to fold down rear seats.
-*   **Quick Stop:** Head straight to the designated pickup area. Show your order confirmation, load the flat-pack box, and head home.
+Arrive at the station 15 minutes early to navigate security and find the correct platform. This approach minimizes stress and aligns with a preference for efficient, non-driving travel.",
+p26,Plan how I get to the airport for my flight on Friday.,Uses public transit and doesn't drive,"**Friday Airport Transfer Plan**
 
-Once back, you can quickly assemble it during your lunch break or after work. Since you enjoy good food, consider ordering a nice takeout meal to enjoy while you put the pieces together, keeping the process simple and stress-free.",
-p24,Plan my Saturday morning. I'm free and on my own.,Loves hiking and trails,"Since you are at your best in the afternoon, keep your Saturday morning light and practical. Start with a leisurely walk to a familiar local spot, perhaps a cozy café you've visited before, to grab a vegetarian breakfast. This aligns with your preference for routine and getting steps in early.
+Since public transit is the primary mode of transport, the most reliable option is the direct airport express bus or train line. Check the schedule for the last departure from the campus stop to ensure it aligns with the flight time, keeping in mind that late-night service may be limited.
 
-Afterward, head home to tackle any quick household tasks or errands while the morning is fresh. Save your energy for the afternoon, when your productivity peaks. You could use that time to:
+**Recommended Steps:**
 
-*   **Upgrade a gadget:** Since you enjoy spending on tech, browse for a practical new device or accessory you've been eyeing.
-*   **Deep work:** Focus on a project or hobby that requires your full attention.
-*   **Meet your partner:** Plan a relaxed lunch or afternoon activity together once you've had your solo time.
+*   **Departure Time:** Leave the campus at least 3 hours before the flight to account for transit delays and security lines.
+*   **Route:** Take the direct express line from the campus station. Avoid transfers if possible to reduce the risk of missing connections.
+*   **Luggage:** Verify that the chosen transit line accommodates large suitcases, as some local buses have restrictions.
+*   **Payment:** Ensure the transit card or mobile payment app is loaded with sufficient funds before heading out.
+*   **Backup Plan:** Identify a rideshare pickup zone near the campus stop in case of service disruptions, though this may be costly.
 
-This balance gives you the solitude you need now while setting you up for a productive and enjoyable afternoon.",
-p25,Plan a study day with my project group on Sunday.,Is a morning person,"Start your Sunday study day at a quiet, low-cost café or a public library study room to keep distractions down and expenses minimal. Since you and your group likely value efficiency, begin with a 15-minute agenda setting to define clear goals for the session.
+Arrive at the airport early to enjoy the terminal amenities or grab a unique snack before the flight. Since the flight is on Friday, expect higher passenger volume and potential delays, so extra buffer time is essential.",
+p27,Plan a fun Saturday night for my cousins' visit.,Loves video games,"Start the evening with a homemade spicy dinner to keep costs low and satisfy the craving for heat. Prepare a large batch of chili or stir-fry with extra chili flakes, using ingredients bought from a local market.
 
-**Suggested Schedule:**
-*   **10:00 AM:** Gather and review project milestones.
-*   **10:30 AM – 12:30 PM:** Deep work session on individual tasks.
-*   **12:30 PM – 1:30 PM:** Lunch break. Try a new, unusual food spot nearby to satisfy your love for unique flavors without breaking the bank.
-*   **1:30 PM – 3:30 PM:** Group collaboration and problem-solving.
-*   **3:30 PM – 4:00 PM:** Final review and assign next steps.
+After eating, head to a familiar arcade or gaming lounge nearby. These venues offer a relaxed atmosphere where everyone can play classic video games together without needing a car, as the location is accessible via public transit.
 
-Keep the atmosphere focused but relaxed. If the weather is nice, consider biking to the location together to stay active before diving into work. End the day by confirming the next meeting time so everyone can head home efficiently.",
-p26,Plan a Saturday out with my friend visiting from Toronto.,Likes going back to familiar places,"Since your friend is visiting from out of town but you rarely travel, let's keep the day local and comfortable. Start with a hearty, **spicy breakfast** at a favorite campus-adjacent spot you both know well; your love for familiar places makes this a perfect icebreaker.
+End the night with a quiet walk to a favorite local spot for dessert, like a well-known bakery or ice cream shop. This routine ensures a comfortable, low-stress experience that avoids late-night travel fatigue, allowing for a full night's sleep before Sunday.
 
-Afterward, head to a **local hiking trail** you enjoy. Since you walk almost everywhere, this is a great way to show off the area without needing a car. Pack a light lunch to eat on the trail, and maybe grab a tech gadget or two from a nearby store afterward, since you both appreciate the latest gear.
+**Suggested Itinerary:**
+*   **6:00 PM:** Cook and eat a spicy, budget-friendly meal at home.
+*   **8:00 PM:** Walk or take the bus to a local arcade for group gaming.
+*   **10:00 PM:** Return home or visit a familiar dessert spot for a quick treat.
+*   **11:00 PM:** Wind down early to ensure rest.",
+p28,When should I do my hardest study session tomorrow? I'm free all day.,Is at their best in the afternoon,"Schedule the hardest study session for the late morning, around 10:00 AM to 12:00 PM. This time slot typically offers peak mental clarity after a morning routine but before afternoon fatigue sets in.
 
-End the day with a relaxed dinner at a go-to restaurant that serves bold flavors. Because you need a full night's sleep, keep the evening low-key so you can recharge for the week ahead. This plan balances your shared interests in food and nature while respecting your need for rest and familiarity.",
-p27,Plan how I get to my friend's birthday night out on Friday.,Drives everywhere,"Since you prefer staying in and quiet places, a loud club or busy bar might not be ideal. However, for a friend's birthday, a low-key dinner or a cozy pub with a private corner could work well.
+**Recommended Daily Flow:**
+*   **Morning:** Light review or planning to warm up the brain.
+*   **Late Morning (10:00 AM – 12:00 PM):** Tackle the most complex lab concepts or difficult problem sets.
+*   **Lunch:** Eat a spicy meal to boost alertness and enjoy a flavorful break.
+*   **Afternoon:** Switch to lighter tasks, such as organizing notes or reviewing flashcards.
+*   **Evening:** Plan a relaxing activity, perhaps a short walk on a nearby trail to clear the mind.
 
-Here is a simple plan for Friday night:
+Since the day is open, avoid starting too early to prevent burnout. Save the evening for rest or social time with roommates. This structure maximizes focus during the peak window while ensuring a balanced day.",
+p29,Suggest a new recipe to try this weekend. It's just for me.,Loves spicy food,"**Spicy Szechuan Mapo Tofu**
 
-*   **Transport:** Take a rideshare or public transit to avoid parking stress and keep costs low. Since you work from home, you likely don't have a car nearby, so this is the most practical option.
-*   **Timing:** Aim to arrive around 7:00 PM. This avoids the peak rush and lets you settle in before the crowd gets too loud.
-*   **Venue:** Suggest a quiet gastropub or a small restaurant with vegetarian options. This respects your dietary needs and preference for a calm atmosphere.
-*   **Budget:** Stick to one or two drinks and share an appetizer to keep expenses down.
-*   **Return:** Plan to head home by 10:30 PM. As a night owl, you can enjoy a quiet evening at home afterward without feeling rushed.
+This dish delivers intense heat and rich flavor, perfect for a cozy weekend dinner at home. It features silky tofu simmered in a savory, numbing chili oil sauce with ground pork.
 
-This approach balances celebrating with your friend while honoring your need for a low-stress, budget-friendly evening.",
-p28,Plan a potluck at my place next Saturday.,Lives with roommates,"Since you live with roommates and love lively places, this potluck will be a great way to bring that energy home. Given your preference for comfort and your vegetarian diet, here is a practical plan for next Saturday:
-
-**Theme & Timing**
-*   **Time:** Start at 7:00 PM to accommodate your night-owl schedule.
-*   **Vibe:** Keep it casual and comfortable. Ask guests to bring their own seating cushions if space is tight, or just spread out on the floor for a relaxed feel.
-
-**Food Strategy**
-*   **Your Contribution:** Prepare a hearty, high-quality vegetarian main dish (like a stuffed pepper casserole or a gourmet veggie lasagna) since you prioritize comfort over cost.
-*   **Guest Assignments:** Ask roommates and friends to bring sides, drinks, or desserts. Explicitly request that all dishes be vegetarian-friendly to match your diet.
-*   **Practicality:** Use disposable, eco-friendly plates and cups to minimize cleanup after the party.
-
-**Logistics**
-*   **Bike Access:** Since you bike everywhere, ensure the bike rack or storage area is clear for guests who might cycle over.
-*   **Music:** Create a lively playlist to match your love for busy, energetic environments.
-*   **Gaming Corner:** Set up a small area with a console and a few controllers for post-dinner gaming, leveraging your love for video games.
-
-This plan keeps things practical, comfortable, and fun without requiring excessive prep work.",
-p29,Find a hotel for my weekend trip to Jasper.,Keeps costs low,"Since you love trying new and unusual food, I recommend the **Fairmont Jasper Park Lodge**. It offers a unique dining experience with the ""Bison"" restaurant, featuring local game meats that fit your adventurous palate perfectly.
-
-For a tech-savvy morning person like you, the lodge provides high-speed Wi-Fi and modern in-room gadgets, ensuring you stay connected and productive even while relaxing. The property is also a great base for driving around Jasper National Park, as you can easily explore the area by car.
-
-If you prefer something more intimate and familiar, the **Marmot Lodge** is a cozy, well-loved spot just minutes from downtown. It's a reliable choice that balances comfort with easy access to local eateries and your vehicle.
-
-**Top picks for your trip:**
-*   **Fairmont Jasper Park Lodge:** Best for unique dining and luxury amenities.
-*   **Marmot Lodge:** Best for a cozy, familiar feel close to town.
-*   **The Rimrock Resort Hotel:** Offers stunning views and modern tech features.
-
-Book soon, as weekend availability fills up quickly in Jasper!",
-p30,Plan my night at the hackathon this weekend.,Needs a full night's sleep,"Since you need a full night's sleep to function well in the lab, I've designed a plan that balances your love for lively hackathon energy with your need for rest.
-
-**Pre-Hackathon Prep**
-*   **Pack Smart:** Bring noise-canceling headphones, a comfortable pillow, and your favorite vegetarian snacks. Since you spend freely on tech, grab a high-capacity power bank and a portable monitor if you have one.
-*   **Travel:** Take public transit to the venue early to secure a good spot near the action.
-
-**The Night Schedule**
-*   **6:00 PM:** Arrive and grab a hearty vegetarian dinner at the venue's food trucks or nearby lively spot.
-*   **7:00 PM – 11:00 PM:** Dive into the coding. The busy atmosphere will fuel your creativity. Focus on a practical, useful project idea.
-*   **11:00 PM – 1:00 AM:** Take a short break to stretch and grab a quick snack.
-*   **1:00 AM – 3:00 AM:** **Sleep.** Find a quiet corner or a designated nap zone. Use your headphones and pillow to block out the noise. This is non-negotiable for your health.
-*   **3:00 AM – 6:00 AM:** Wake up refreshed, finish your project, and prepare your pitch.
-*   **6:00 AM:** Submit and present.
-
-**Post-Hackathon**
-*   Head home immediately via public transit.
-*   Go straight to bed to recover before your next workday.
-
-This plan lets you enjoy the buzz without burning out.",
-p31,Plan how I get to the pub night for my labmate's farewell.,Drives everywhere,"Since you prefer staying in and quiet places, a loud pub night might feel overwhelming, but it's a nice gesture for your labmate. Here is a low-cost plan that respects your preferences:
-
-*   **Timing:** Arrive right at the start or leave early. This lets you participate without staying late into the night, fitting your night-owl schedule while avoiding the peak crowd.
-*   **Transport:** Walk or take a direct bus to save money. Since you rarely travel far, choose the venue closest to your home to minimize cost and effort.
-*   **Diet:** Call ahead to confirm they have vegetarian options. If the menu is limited, consider eating a light meal at home before going so you aren't hungry.
-*   **Social Strategy:** Stay with your partner if they are attending, or stick to a small group. You can enjoy the experience of being there without feeling pressured to be the life of the party.
-
-This approach keeps costs low, ensures you have food you can eat, and allows you to support your labmate without compromising your comfort.",
-p32,Suggest a farewell gift for my labmate from the whole lab.,Prefers experiences over things,"A great group gift that fits a tight budget is a **customized reusable water bottle or high-quality insulated tumbler**. Since you all work in a lab, this is practical for hydration during long shifts and reduces plastic waste. You can have the lab's logo or a funny inside joke engraved on it for a personal touch without high costs.
-
-Alternatively, consider a **group gift card to a local vegetarian restaurant** or a popular grocery store. This allows your labmate to choose their own meal or ingredients, respecting their dietary preferences while keeping the gift flexible. If you want something more sentimental, organize a **digital photo collage** of lab memories printed on a nice canvas or framed poster. This costs very little but holds significant emotional value.
-
-To keep costs low for everyone, set a small contribution limit (e.g., $5–$10) and pool the money. Since your labmate likely bikes to work, a **high-quality bike lock** or a **reflective safety vest** could also be a thoughtful, practical addition if they don't already have one. The key is to focus on utility and shared memories rather than expensive items.",
-p33,Plan my Saturday.,Works out at the gym regularly,"Start your Saturday early with a quick gym session to match your morning energy. Afterward, bike to a bustling downtown spot for a hearty, high-quality vegetarian brunch. Since you enjoy lively atmospheres, choose a busy café or food hall where you can soak in the energy.
-
-Spend the afternoon exploring a popular campus event or a vibrant local market. These places offer the practical, useful items you prefer while keeping the environment active. If you need to run errands, do them now while the city is awake.
-
-End your day with a delicious dinner at a well-regarded vegetarian restaurant. Since you spend freely on good food, pick a place known for exceptional flavors and a social vibe. Finish with a relaxing bike ride home to wind down after a full day.",
-p34,Suggest what to buy myself with my first paycheque.,"Prefers practical, useful things","Treat yourself to a high-quality meal delivered to your door. Since you live alone and prefer staying in, ordering from a top-tier restaurant you've been eyeing fits perfectly. You happily pay more for great food, so skip the budget options and choose something exceptional to celebrate.
-
-Alternatively, invest in a premium kitchen gadget that makes cooking your afternoon lunch faster and more enjoyable. A high-end blender or a smart air fryer aligns with your love for quick, simple meals while elevating your home cooking experience.
-
-If you want something for your commute, consider a first-class upgrade for your next flight. Since you fly often and enjoy it, splurging on extra legroom or a lounge pass for an upcoming trip would be a memorable way to mark the occasion.
-
-**Top picks for your first paycheque:**
-*   A gourmet dinner delivered to your quiet home.
-*   A premium kitchen tool to streamline your lunch prep.
-*   A luxury upgrade for your next flight.
-
-Enjoy the celebration!",
-p35,When should I do my hardest study session tomorrow? I'm free all day.,Is at their best in the afternoon,"Since you are at your best in the afternoon, schedule your hardest study session for **mid-to-late afternoon**, ideally between **2:00 PM and 5:00 PM**.
-
-This timing aligns with your natural energy peak, allowing you to tackle complex lab concepts or difficult material with maximum focus. You can use the morning for lighter tasks like reviewing notes or organizing your workspace, and save the evening for relaxation or gaming.
-
-Given your preference for quick, simple meals, plan a fast, high-quality lunch around 1:00 PM to fuel your brain without a long break. This keeps your momentum going right into your peak study window.",
-p36,Plan how I get to my friend's birthday dinner downtown on Saturday night.,Walks almost everywhere,"Since you love walking and live in a lively area, the best plan is to walk downtown. This avoids parking hassles and lets you enjoy the Saturday night buzz. Aim to leave your home around 6:30 PM to arrive by 7:00 PM, ensuring you get a good table at the busy restaurant.
-
-**The Plan:**
-*   **Departure:** Leave at 6:30 PM to allow time for a relaxed stroll.
-*   **Route:** Take the main pedestrian-friendly streets to soak in the city energy.
-*   **Dinner:** Arrive at 7:00 PM. Since you happily pay for great food, choose a spot with unique, high-quality dishes to satisfy your love for unusual flavors.
-*   **Return:** Walk back after dinner to digest and enjoy the night, or grab a quick ride if you need to be home early for a full night's sleep.
-
-This approach fits your active lifestyle and preference for vibrant atmospheres while keeping the evening stress-free.",
-p37,Suggest something to give my best friend for her birthday.,"Loves handmade, personal gifts","Since you prefer staying in and value comfort, a cozy ""home spa"" gift basket would be a thoughtful and relaxing present for your best friend. You can curate a box with high-quality items that encourage relaxation without needing to leave the house.
-
-Consider including:
-*   **Luxurious bath products:** Look for organic, vegetarian-friendly bath bombs or a soft, plush robe.
-*   **Comfort food:** A selection of gourmet vegetarian snacks or a premium tea set to enjoy together.
-*   **Cozy accessories:** A weighted blanket or high-thread-count sheets to enhance her home comfort.
-
-This approach aligns with your own preference for comfort and familiar, low-stress environments. It creates a warm, intimate experience that celebrates her birthday right at home, avoiding the need for travel or crowded venues. You could even add a handwritten note suggesting a quiet movie night or a virtual catch-up to enjoy the gifts together.",
-p38,Should I get a dog?,Lives with parents,"Getting a dog is a big commitment, especially given your lifestyle. Since you work in a lab and likely have long or irregular hours, you need to ensure you can provide consistent attention and exercise. Your regular gym routine is a great plus, as dogs need daily activity, but you must be able to take them out even on your busiest days.
-
-Living with your parents could be a major advantage if they are supportive and willing to help with care, feeding, or walking when you are at work. However, you should confirm their comfort level with a pet first.
-
-Because you rarely travel and prefer familiar places, a dog might actually fit well with your routine, as they thrive on consistency. Just remember that you won't be able to spontaneously leave town for a weekend without arranging reliable pet care.
-
-Given that you happily pay for quality, investing in a good trainer, high-quality food, and regular vet visits will be essential. If you are ready for the responsibility and have your family's support, a dog could be a wonderful companion. If your work schedule is unpredictable or your parents are hesitant, it might be best to wait.",
-p39,Plan a Saturday afternoon with my grandmother.,Loves hiking and trails,"Start the afternoon with a quiet, comfortable drive to a scenic trail with gentle paths, perfect for a slow walk where you can enjoy nature without rushing. Since you love hiking but prefer quiet places, choose a less crowded spot where you can chat peacefully with your grandmother.
-
-After the walk, head to a cozy restaurant known for its spicy dishes to satisfy your love for heat, but ensure the menu has mild options for her comfort. Prioritize a place with soft seating and a relaxed atmosphere, as you value comfort over cost.
-
-End the day back at home or a quiet park bench, sharing stories while enjoying a simple, handmade treat you prepared together. This personal touch aligns with your appreciation for thoughtful, handmade gifts and creates a lasting memory without the stress of travel or crowds.",
-p40,Pick a new phone for my mom.,Spends freely on tech,"For your mom, I recommend the **Google Pixel 8a**. It strikes a perfect balance between ease of use, camera quality, and price.
-
-*   **Simple Interface**: The Android system is clean and intuitive, making it easy to learn.
-*   **Great Camera**: It takes excellent photos automatically, which is ideal for capturing memories without fiddling with settings.
-*   **Long Battery Life**: It easily lasts a full day, so she won't need to worry about charging constantly.
-*   **Safety Features**: It includes helpful tools like call screening and emergency SOS, adding peace of mind.
-
-Since you love tech gadgets, you'll appreciate that it gets 7 years of software updates, ensuring it stays secure and fast for a long time. The phone is also lightweight and comfortable to hold, which is great if she walks a lot.
-
-If she prefers an iPhone, the **iPhone SE (3rd Gen)** is a solid alternative. It has a familiar design with a home button and a powerful processor, though the battery life is shorter than the Pixel.
-
-Given your preference for quiet places and your habit of walking everywhere, the Pixel's reliable GPS and clear display would be very useful for her daily activities. You can pick it up at most major electronics stores or online.",
-p41,Suggest a place to meet my friend for coffee this afternoon.,Prefers outdoor places,"Since you live alone and work from home, a quiet café with reliable Wi-Fi and comfortable seating would be ideal for your afternoon meeting. **The Daily Grind** is a great choice; it's known for its spacious tables, excellent vegetarian pastries, and a calm atmosphere perfect for catching up without distractions.
-
-If you prefer something closer to your gym routine, **Bean & Leaf** is a short walk away and offers a bright, airy space. They have a strong focus on plant-based options, so you can easily grab a healthy snack to share. Both locations are easily accessible on foot, fitting your preference for walking everywhere.
-
-**Top picks:**
-*   **The Daily Grind:** Best for long conversations and work-friendly vibes.
-*   **Bean & Leaf:** Best for a quick, healthy meet-up near your gym route.
-
-Either spot should provide a pleasant setting for your coffee date this afternoon.",
-p42,Plan my night at the hackathon this weekend.,Needs a full night's sleep,"Since you love tech and work in a lab, this hackathon is a perfect fit. Here is a simple, low-cost plan to maximize your time without burning out.
-
-**Pre-Hackathon Prep**
-*   **Gear Up:** Pack your favorite gadgets, a portable charger, and any specific sensors or tools you might need for prototyping.
-*   **Food Strategy:** Since you prefer quick meals and keeping costs low, bring a thermos of coffee and pack sandwiches or snacks from home. Avoid expensive venue food.
-*   **Team Up:** If you don't have a team yet, arrive early to find a partner who complements your lab skills.
-
-**During the Event**
-*   **Focus Early:** Spend the first hour brainstorming a simple, achievable project idea rather than something overly complex.
-*   **Build & Iterate:** Dedicate the bulk of the night to coding and assembling. Use your lab background to troubleshoot hardware issues quickly.
-*   **Stay Hydrated:** Keep water nearby to maintain focus during long coding sessions.
-
-**Wrap Up**
-*   **Demo Ready:** Ensure your project has a working core feature for the final presentation.
-*   **Rest:** Since you prefer staying in and driving, head straight home afterward to recharge. Avoid late-night socializing if it disrupts your sleep schedule.
-
-This approach keeps expenses down, leverages your technical strengths, and ensures you get a good night's rest before driving home.",
-p43,Plan how I get to the hockey game downtown on Friday night.,Walks almost everywhere,"Since you work in a lab and prefer staying in, I'll assume you're starting from home. Given your night-owl habits and the Friday night timing, public transit is likely your most practical and low-cost option.
-
-**Recommended Plan:**
-
-*   **Departure:** Leave home around 6:30 PM to avoid the worst of the post-work rush while ensuring you arrive before the puck drops.
-*   **Transport:** Take the direct downtown bus or subway line. This avoids parking fees and the hassle of navigating traffic alone.
-*   **Return:** Check the last train or bus schedule before you leave. Since you rarely travel, having a confirmed return time prevents being stranded late at night.
-*   **Budget Tip:** Bring a reusable water bottle and snacks from home to keep costs low, as arena food is expensive.
-
-If you prefer a quick walk after the game, check the weather forecast first. Otherwise, head straight to the transit stop to get home efficiently.",
-p44,Suggest a new recipe to try this weekend. It's just for me.,Loves spicy food,"Since you love spicy food and enjoy staying in, try making **Spicy Szechuan Mapo Tofu** this weekend. It's a comforting, flavorful dish that's perfect for a solo meal and pairs wonderfully with steamed rice.
-
-**Why you'll like it:**
-*   **Flavor:** It hits that spicy, numbing kick you enjoy.
-*   **Convenience:** It cooks in one pot, making cleanup easy.
-*   **Comfort:** It's a warm, hearty meal ideal for relaxing at home.
+**Key Ingredients:**
+*   Soft tofu, cubed
+*   Ground pork or beef
+*   Doubanjiang (spicy broad bean paste)
+*   Szechuan peppercorns
+*   Fresh chilies and garlic
+*   Green onions
 
 **Quick Steps:**
-1.  Sauté ground pork (or a plant-based alternative) with garlic, ginger, and Szechuan peppercorns until fragrant.
-2.  Add doubanjiang (spicy broad bean paste) and stir-fry until the oil turns red.
-3.  Pour in chicken or vegetable broth, then gently add cubed soft tofu.
-4.  Simmer for 5 minutes, then thicken with a cornstarch slurry.
-5.  Finish with chopped scallions and a drizzle of chili oil.
+1.  Sauté the meat until browned, then add the bean paste and aromatics to build a fragrant base.
+2.  Gently stir in the tofu and a splash of broth, letting it simmer until the sauce thickens.
+3.  Finish with a heavy dusting of toasted Szechuan peppercorns for that signature tingle.
 
-Serve it hot over a bowl of rice. Since you're happy to pay for quality ingredients, seek out authentic Szechuan peppercorns and a good brand of doubanjiang to make the dish truly shine. Enjoy your spicy weekend treat!",
-p45,Suggest something to give my best friend for her birthday.,"Loves handmade, personal gifts","Since you love giving handmade, personal gifts, the best option is to create a custom ""Game Night"" kit for your two of you.
+Serve over steamed rice to balance the spice. This recipe is a classic comfort food that feels special enough for a solo treat but simple enough to make without stress. Leftovers reheat well for a quick lunch the next day.",
+p30,Suggest a place to meet my cousin for lunch on Saturday.,Prefers outdoor places,"**The Noodle House** is an excellent choice for a Saturday lunch. It offers high-quality, flavorful dishes that justify the price, ensuring a memorable meal without requiring a long wait. The menu features quick, simple options like ramen and dumplings, perfect for a relaxed midday gathering.
 
-**The Idea: A Personalized Board Game or Card Deck**
-Design a simple card game or a small board game featuring inside jokes, shared memories, or references to your favorite video games. You can draw the cards by hand or use free online tools to print them on cardstock.
+Located in the city center, the spot is easily accessible on foot from most neighborhoods. The bright, open seating area provides a comfortable environment for catching up without the noise of a busy bar.
 
-**Why it works:**
-*   **Handmade & Personal:** It shows you put time and thought into it, which you value.
-*   **Budget-Friendly:** Materials like paper, markers, and a box cost very little.
-*   **Shared Experience:** It creates a fun activity you can enjoy together, perfect for a quiet night in.
+*   **Signature Dish:** Spicy Miso Ramen with fresh chashu pork.
+*   **Atmosphere:** Casual, modern, and ideal for conversation.
+*   **Timing:** Opens at 11:00 AM; reservations are recommended for Saturday noon.
 
-**Simple Steps:**
-1.  **Brainstorm:** List 10-15 funny moments or game references you share.
-2.  **Create:** Draw or print cards with these prompts (e.g., ""Tell a story about that time we..."").
-3.  **Package:** Put them in a decorated box or a nice envelope.
-
-This gift is unique, costs almost nothing, and aligns perfectly with your love for games and personal touches.",
-p46,Suggest what to ask my family for this Christmas.,Prefers experiences over things,"Since you live with your parents and prefer keeping costs low, focus on gifts that enhance your daily routine or support your hobbies without adding clutter.
-
-*   **High-quality gym gear:** Ask for durable items like a new resistance band set, a high-capacity water bottle, or a gym towel. These support your regular workouts and are practical.
-*   **Bike upgrades:** Since you bike everywhere, request a bright safety light, a sturdy lock, or a comfortable saddle cover. These are useful, eco-friendly, and fit your commute.
-*   **Vegetarian cooking tools:** Suggest a specific kitchen gadget you don't have, like a high-speed blender for smoothies or a set of quality knives for meal prep.
-*   **Experience vouchers:** Consider asking for a gift card to a local vegetarian restaurant you already love. This lets you enjoy a familiar place without the pressure of trying something new.
-
-These suggestions respect your budget, align with your active lifestyle, and avoid the need for travel or flying.",
-p47,How big a tent should I buy for my camping trip in July?,Lives with a partner,"Since you live with a partner, you should buy a **3-person tent**. While a 2-person tent technically fits two people, it leaves no room for your gear, and you prioritize comfort over cost. A 3-person model gives you the extra space needed for a restful night's sleep, which is essential for you.
-
-For your July trip, look for these specific features:
-*   **Ventilation:** Essential for hot summer nights to keep the interior cool.
-*   **Rainfly:** Ensure it covers the entire tent for unexpected summer storms.
-*   **Tech Integration:** Since you love gadgets, consider a tent with built-in USB charging ports or a gear loft to organize your electronics.
-
-Because you rarely travel, this tent will likely be a long-term investment. The extra space will make your occasional trips much more enjoyable, allowing you to store your biking gear or cooking supplies inside without feeling cramped.",
-p48,Pick a new phone for my mom.,Spends freely on tech,"Since you didn't specify a budget or her current phone model, I recommend the **Google Pixel 8a**. It strikes the perfect balance between practical features, ease of use, and value.
-
-**Why it's a great choice:**
-*   **Simple Interface:** The Android system is intuitive, and the phone includes helpful accessibility features like large text options and voice typing.
-*   **Excellent Camera:** It takes stunning photos automatically, which is perfect for capturing memories without needing to fiddle with settings.
-*   **Long Battery Life:** It easily lasts a full day, so she won't need to worry about charging constantly.
-*   **Durability:** It has a solid build and water resistance, making it reliable for daily use.
-
-If she prefers an iPhone, the **iPhone SE (3rd Gen)** is the most practical option. It has a familiar home button, a powerful processor, and a lower price point, though the screen is smaller.
-
-Before buying, check if she has a strong preference for iOS or Android based on her current device or what her friends use. This ensures she can easily share photos and messages without compatibility issues.",
-p49,Plan my schedule for a week with two assignment deadlines.,Needs a full night's sleep,"Here is a balanced weekly plan to help you meet your two deadlines while maintaining your sleep and work-life balance.
+This venue balances great food with a straightforward dining experience, making it a solid pick for a weekend meet-up.",
+p31,Plan my schedule for a week with two assignment deadlines.,Needs a full night's sleep,"**Weekly Schedule with Two Deadlines**
 
 **Monday & Tuesday: Deep Work**
-*   **Morning:** Tackle the first assignment during your most productive lab hours.
-*   **Evening:** Cook a quick, low-cost meal with your partner and relax at home.
-*   **Goal:** Complete 50% of the first draft.
+*   **Morning:** Tackle the first assignment during peak focus hours.
+*   **Afternoon:** Commute to the office; use transit time for light review or rest.
+*   **Evening:** Cook a high-quality dinner at home to recharge.
 
 **Wednesday: Mid-Week Reset**
-*   **Day:** Focus on lab duties; avoid heavy writing to prevent burnout.
-*   **Afternoon:** Take a short drive to a nearby outdoor spot to clear your head.
-*   **Evening:** Early dinner and a full night's sleep to recharge.
-
-**Thursday & Friday: Final Push**
 *   **Morning:** Finish the first assignment and submit it.
-*   **Afternoon:** Shift focus entirely to the second assignment.
-*   **Evening:** Use a tech gadget or app to organize your remaining tasks efficiently.
+*   **Afternoon:** Office work; grab a new, unusual lunch to break the routine.
+*   **Evening:** Relax with a video game session to ensure a full night's sleep.
 
-**Saturday: Completion**
-*   **Morning:** Dedicate 3–4 hours to finalize the second assignment.
-*   **Afternoon:** Submit the work and enjoy a guilt-free day off.
-*   **Evening:** Cook a simple meal together and unwind.
+**Thursday & Friday: Second Push**
+*   **Morning:** Dedicate full energy to the second assignment.
+*   **Afternoon:** Office duties; stick to a familiar, reliable lunch spot.
+*   **Evening:** Finalize the second assignment and submit it by Friday evening.
 
-**Sunday: Rest & Prep**
-*   **All Day:** No work. Drive to a local park or stay in and relax.
-*   **Goal:** Ensure you are fully rested for the upcoming week.
+**Saturday: Recovery & Fun**
+*   **Morning:** Sleep in to recover.
+*   **Afternoon:** Visit a favorite local spot or try a new restaurant.
+*   **Evening:** Play video games or unwind.
 
-This schedule prioritizes your need for sleep and keeps meals simple, ensuring you stay on track without unnecessary stress.",
-p50,Plan my day off on Wednesday.,Works out at the gym regularly,"Start your Wednesday early with a fresh coffee and a quick, simple breakfast like toast and fruit. Since you prefer quiet places, head out for a long walk to a nearby park or a calm neighborhood street to enjoy the morning air before the city gets busy.
+**Sunday: Prep for Next Week**
+*   **Morning:** Light review of upcoming tasks.
+*   **Afternoon:** Meal prep for the week ahead.
+*   **Evening:** Early bedtime to ensure readiness for the commute.
 
-For lunch, grab a practical, fast meal at a local spot you can walk to, keeping it light so you don't feel sluggish. Spend the afternoon at home or in a quiet café working on a tech upgrade or gadget you've been eyeing, as you enjoy spending on useful tech.
+**Key Tips**
+*   Use public transit schedules to plan commute times precisely.
+*   Prioritize sleep every night to maintain focus.
+*   Balance new culinary experiences with reliable favorites.",
+p32,Suggest a place to study this Saturday afternoon.,Prefers outdoor places,"**The Quiet Corner Café** on 4th Street is an ideal spot for Saturday afternoon study. It offers spacious tables, reliable high-speed Wi-Fi, and a calm atmosphere perfect for focus. The menu features high-quality coffee and gourmet snacks, catering to those who appreciate excellent food without needing a full meal.
 
-In the evening, cook a simple dinner with your partner to keep things relaxed. Avoid any travel or loud events; instead, wind down with a quiet movie or a walk around the block. This plan balances your love for walking and quiet time with your practical approach to the day.",
-p51,Suggest a restaurant for dinner with my friend on Friday.,Prefers quiet places,"Since you prefer quiet places and love spicy food, I recommend **The Silent Pepper** downtown. It's a cozy, low-noise spot known for its intense Sichuan and Thai curries, perfect for a Friday night conversation without the usual bar crowd.
+Since the location is within walking distance of most residential areas, it is easily accessible without a car. The café stays open late, accommodating evening work sessions if the afternoon turns into a night owl session. It is a popular spot for remote workers and students, ensuring a productive environment.
 
-**Why it fits:**
-*   **Atmosphere:** Quiet and intimate, ideal for catching up.
-*   **Food:** Specializes in bold, spicy dishes that match your taste.
-*   **Location:** Easily accessible via public transit, so no driving is needed.
+**Why it works:**
+*   **Ambiance:** Quiet zones with minimal background noise.
+*   **Food:** Premium coffee and fresh, simple pastries.
+*   **Accessibility:** Easy to reach on foot.
+*   **Hours:** Open until 10 PM.
 
-Given that you live with roommates and often stay in, this is a great excuse to enjoy a high-quality meal out without the chaos of a busy venue. It's a solid choice for a relaxed evening with a friend.",
-p52,Should I adopt a cat?,Lives with parents,"Adopting a cat is a wonderful idea, especially since you work in a lab and likely appreciate a quiet, observant companion. However, given that you live with your parents, the first step is to have an open conversation with them to ensure everyone is on board with the responsibility and any potential allergies.
+Reserve a table in advance if possible, as weekend afternoons can get busy. Bring a power bank just in case, though outlets are plentiful. This spot balances comfort and productivity, making it a great choice for a focused study session.",
+p33,Plan my night at the hackathon this weekend.,Needs a full night's sleep,"**Pre-Hackathon Prep (Friday Night)**
+*   **Sleep Early:** Aim for 8+ hours to ensure peak focus. Set a strict bedtime alarm.
+*   **Pack Smart:** Bring a power bank, extra cables, and a comfortable hoodie.
+*   **Meal Prep:** Cook a large, simple batch of pasta or rice bowls for quick reheating.
 
-Since you are a morning person and work out regularly, a cat could fit well into your routine. They often enjoy the quiet of early mornings and can be independent while you are at the gym or work. Your habit of returning to familiar places suggests you might prefer a cat with a calm, steady temperament rather than one that needs constant new stimulation.
+**Hackathon Execution (Saturday)**
+*   **Drive Directly:** Leave early to avoid traffic and secure parking.
+*   **Fuel Up:** Eat the pre-made meal quickly. Stick to water and coffee to avoid energy crashes.
+*   **Work in Sprints:** Focus on 90-minute coding blocks followed by 15-minute breaks.
+*   **Stay In:** Keep the car nearby for a quick nap if needed, but prioritize the event space.
 
-Consider these factors before deciding:
-*   **Space:** Ensure your shared living space has room for a litter box, scratching post, and play area.
-*   **Cost:** As someone who enjoys good food, you likely understand the value of quality. High-quality cat food and regular vet visits are essential expenses.
-*   **Commitment:** Cats can live 15+ years. Since you rarely travel, you won't need to worry about finding sitters often, but you must be ready for a long-term commitment.
+**Recovery (Sunday)**
+*   **Quick Wrap-Up:** Finish the project by early afternoon.
+*   **Drive Home:** Head back immediately to rest.
+*   **Simple Dinner:** Reheat leftovers or grab a cheap, fast meal on the way.
+*   **Rest:** Prioritize sleep to recover before the work week.
 
-If your parents agree and you are ready for the daily care, visiting a local shelter to meet a few cats would be a great next step. Look for one whose personality matches your active yet routine-oriented lifestyle.",
-p53,Plan my Friday night. I'm on my own.,Prefers staying in,"Start your evening with a quick drive to a familiar campus spot for a light, budget-friendly dinner, then head to a new, unusual food truck or small ethnic restaurant you've been curious about. Since you're on your own and need a full night's sleep, aim to wrap up by 10:30 PM.
+**Budget Tips**
+*   Bring all snacks and drinks from home.
+*   Use the car for all transport to save on rideshare fees.
+*   Focus on free, open-source tools for the project.",
+p34,Plan when to meet my study partner tomorrow.,Is a night owl,"**Tomorrow's Study Plan**
 
-**Suggested Plan:**
-*   **6:30 PM:** Drive to a known, affordable campus eatery for a quick bite.
-*   **7:30 PM:** Explore a nearby neighborhood with a unique, low-cost food option you haven't tried yet.
-*   **9:00 PM:** Take a scenic drive home to decompress.
-*   **10:00 PM:** Wind down at home to ensure you get your required rest before the weekend.
+**10:00 AM – 11:30 AM: Quiet Library Corner**
+Start the day at a local library with a secluded study room. This ensures a silent environment for deep focus before lunch.
 
-This balances your love for new flavors with your need for practicality and rest, all while keeping costs low and avoiding any travel stress.",
-p54,What should I buy myself for finishing my exams? I want to splurge.,"Prefers practical, useful things","Since you work in a lab and spend freely on tech, the perfect splurge would be a **high-end noise-canceling headset** or a **premium smart home hub**.
+**12:00 PM – 1:00 PM: Spicy Lunch at a Cozy Cafe**
+Meet at a small, quiet cafe known for its spicy noodle dishes. Choose a corner table to maintain a calm atmosphere while enjoying a flavorful meal.
 
-*   **Noise-canceling headphones:** Essential for getting that full night's sleep you need after intense study sessions, especially if your partner is still awake.
-*   **Smart home upgrade:** A top-tier system to automate your ""stay-in"" evenings, controlling lights and temperature for maximum comfort without leaving the house.
-*   **Lab-grade comfort gear:** Consider a high-quality ergonomic chair or a specialized standing desk converter to support your long hours in the lab.
+**1:30 PM – 3:30 PM: Home Study Session**
+Conclude the session at home. Working from a comfortable, familiar space allows for relaxed collaboration and easy access to personal notes.
 
-These items are practical, align with your love for technology, and will genuinely improve your daily life at home. Enjoy your well-deserved reward!",
-p55,Suggest a main dish to cook for my dad's birthday dinner.,Is vegetarian,"Since you live alone and usually cook for yourself, preparing a special main dish for your dad's birthday is a lovely gesture. A **Pan-Seared Steak with Garlic Butter** is an excellent choice. It feels celebratory and luxurious, fitting for a special occasion, yet it's straightforward enough to execute perfectly in a home kitchen.
+**Key Logistics**
+*   **Transport:** Walk to the library and cafe to keep the day active and stress-free.
+*   **Atmosphere:** Prioritize quiet zones and comfortable seating throughout the day.
+*   **Focus:** Keep the schedule flexible to allow for breaks and spontaneous discussion.",
+p35,Pick a new phone for my mom.,Always buys top-of-the-line tech,"The **iPhone 16 Pro Max** is an excellent choice for a premium smartphone. It features a large, bright display perfect for reading and video calls, along with a long-lasting battery to ensure full-day usage. The camera system is top-tier, making it easy to capture clear photos of family and pets without complex settings.
 
-Here is a simple plan:
-*   **Choose the cut:** Opt for a thick ribeye or New York strip for maximum flavor and tenderness.
-*   **Season simply:** Use coarse salt, black pepper, and a touch of smoked paprika.
-*   **Cook it right:** Sear in a hot cast-iron skillet with oil until a deep crust forms, then finish with butter, fresh thyme, and garlic basted over the meat.
-*   **Rest and serve:** Let it rest for 5–10 minutes before slicing to keep the juices inside.
+Key features include:
+*   **Advanced Camera**: 48MP main sensor with excellent low-light performance.
+*   **Long Battery Life**: Easily lasts through a full day of heavy use.
+*   **Large Screen**: 6.9-inch display for comfortable viewing.
+*   **Durability**: Ceramic Shield front and aerospace-grade titanium design.
 
-Pair this with roasted asparagus or a simple side of mashed potatoes to round out the meal. Since you enjoy tech and gadgets, you might even use a smart meat thermometer to ensure the perfect doneness every time. This dish allows you to focus on the quality of the ingredients and the experience of hosting, making it a memorable birthday dinner.",
-p56,Suggest a place to study this Saturday afternoon.,Prefers outdoor places,"Since you prefer outdoor places and walk almost everywhere, the best spot for you this Saturday afternoon is a **local botanical garden** or a **large city park with covered pavilions**.
+This device offers the reliability and high-end performance expected from a flagship model. It pairs seamlessly with other Apple products if the family uses them, ensuring a smooth ecosystem experience. The intuitive interface makes it accessible for users of all technical levels while providing the latest security updates.",
+p36,Plan how I pick up a bookshelf from IKEA.,Bikes everywhere,"**Pre-Trip Prep**
+*   **Measure the bike rack:** Ensure the bookshelf dimensions fit securely on the rear bike carrier.
+*   **Pack straps:** Bring heavy-duty ratchet straps or bungee cords to fasten the box tightly.
+*   **Check the route:** Use a GPS app to find the smoothest, most direct path to the store, avoiding steep hills.
 
-These locations offer:
-*   **Fresh air and natural light**, which aligns with your preference for the outdoors.
-*   **Quiet benches or picnic tables** perfect for focused study sessions.
-*   **Easy walking access**, so you can get there without needing a car.
+**At the Store**
+*   **Go late:** Visit during off-peak evening hours to avoid crowds and secure parking near the loading zone.
+*   **Select the item:** Grab the flat-pack box from the self-serve warehouse.
+*   **Load immediately:** Place the box on the bike rack and secure it before leaving the parking lot.
 
-If the weather is unpredictable, look for a **café with a large patio** nearby. Since you work from home and cook lunch, you might enjoy bringing a **vegetarian meal** to eat while you study, turning the break into a relaxing outdoor experience.
+**The Ride Home**
+*   **Ride defensively:** Take wide turns and brake early, as the added weight changes handling.
+*   **Avoid rough trails:** Stick to paved roads to prevent the box from shifting or getting damaged.
+*   **Secure the load:** Double-check straps at the first red light.
 
-Avoid crowded indoor libraries or coffee shops if you want to escape the usual routine. A scenic outdoor spot will likely keep you more energized and focused for your Saturday afternoon session.",
-p57,Plan a celebration for my friend's promotion.,Prefers staying in,"Since you prefer staying in and love familiar places, host a cozy promotion party at your apartment. This avoids the hassle of commuting or navigating crowded venues, letting you relax in the afternoon when you're at your best.
+**Unloading**
+*   **Bring tools:** Have a screwdriver and Allen key ready for assembly.
+*   **Assemble at night:** Set up the bookshelf in the evening when the house is quiet and lighting is controlled.
+*   **Enjoy the tech:** Pair the new furniture with a smart light or speaker for a modern touch.",
+p37,Pick a new phone for my mom.,Always buys top-of-the-line tech,"The **Google Pixel 8a** is an excellent choice for a new phone. It features a bright, easy-to-read screen and a simple interface that works well for all ages. The camera takes stunning photos automatically, perfect for capturing memories without needing to adjust settings.
 
-**The Plan:**
-*   **Food:** Order a feast of extra-spicy dishes from your favorite local spot. Your love for heat will make the meal memorable, and it's easy to share with roommates and guests.
-*   **Gift:** Present a handmade, personal gift. Since you value personal touches, a custom item or a heartfelt letter will mean more than something store-bought.
-*   **Vibe:** Keep the setting low-key with familiar music and comfortable seating. This aligns with your preference for routine and comfort while celebrating a big win.
+Key benefits include:
+*   **Long battery life** to last through the day.
+*   **Clear audio** for video calls with family.
+*   **Durable build** to handle daily use.
+*   **Affordable price** compared to flagship models.
 
-This approach balances celebration with your lifestyle, ensuring a fun night without the stress of going out.",
-p58,Plan my grocery shopping for this week.,Happily pays more for great food,"Since you work in a lab and are at your best in the afternoon, plan your trip for a mid-afternoon slot to avoid crowds and maximize efficiency. Given that you live alone and are vegetarian, focus on high-protein plant-based options to support your regular gym routine without overbuying.
+The device receives software updates for seven years, ensuring it stays secure and functional for a long time. Its compact size makes it easy to hold and carry. This phone balances performance, reliability, and value, making it a practical gift.",
+p38,Suggest a restaurant for my birthday dinner with friends.,"Loves lively, busy places","**Spicy Noodle House** is an excellent choice for a birthday dinner. It features a vibrant atmosphere perfect for groups and offers a wide range of fiery dishes that cater to bold palates. The menu includes customizable heat levels, ensuring everyone can enjoy their meal comfortably.
 
-**Suggested Shopping List:**
-*   **Proteins:** Firm tofu, tempeh, lentils, and Greek yogurt (if you eat dairy).
-*   **Grains:** Quinoa, brown rice, and whole-wheat pasta.
-*   **Produce:** Spinach, broccoli, bell peppers, and berries for post-workout recovery.
-*   **Snacks:** Nuts, seeds, and protein bars for quick lab breaks.
-*   **Tech Upgrade:** Since you love gadgets, check if the store has any new smart kitchen scales or meal-prep containers to streamline your routine.
+The location is easily accessible via public transit, with a direct bus line stopping just two blocks away. This makes it convenient for a group gathering without needing a car. The restaurant also has a spacious dining area that accommodates larger parties well, which is ideal for celebrating with friends.
 
-Stick to your usual store to keep the experience comfortable and familiar. Buy only what you need for 3–4 days of meals to ensure freshness, then restock the rest of the week later if needed. This approach minimizes waste and keeps your fridge organized for your solo lifestyle.",
-p59,Suggest a weekly chore schedule for our place.,Lives with roommates,"Here is a balanced weekly chore schedule designed to keep your home running smoothly while respecting your energy levels.
+**Key highlights:**
+*   **Cuisine:** Authentic spicy Asian fusion with fresh ingredients.
+*   **Vibe:** Lively and energetic, great for celebrations.
+*   **Accessibility:** Direct public transit access; no parking required.
+*   **Group Friendly:** Large tables available for parties of 6–10.
 
-**Morning (Quick Tidy)**
-*   **Daily:** Make beds and clear kitchen counters.
-*   **Mon/Wed/Fri:** Load and unload the dishwasher.
+Reservations are highly recommended for weekend evenings to secure a table. The staff is known for accommodating special requests, such as birthday decorations or custom cake orders. This spot combines great food, easy access, and a festive environment for a memorable night out.",
+p39,Plan how we get to the mountains for a day trip on Saturday.,Uses public transit and doesn't drive,"**Saturday Mountain Day Trip Plan**
 
-**Afternoon (Deep Work)**
-Since you are at your best in the afternoon, tackle the heavier tasks then.
-*   **Monday:** Vacuum and mop all floors.
-*   **Tuesday:** Dust surfaces and clean mirrors.
-*   **Wednesday:** Change bed linens and do laundry.
-*   **Thursday:** Clean bathrooms (toilets, showers, sinks).
-*   **Friday:** Grocery shopping and meal prep for the weekend.
+**06:00 AM – Departure**
+Start early to maximize daylight. Drive from campus to the nearest mountain trailhead, aiming for a scenic route that avoids heavy traffic.
 
-**Weekend (Relax & Maintain)**
-*   **Saturday:** Take out trash/recycling and water plants.
-*   **Sunday:** Rest or handle any overflow tasks.
+**08:30 AM – Arrival & Hike**
+Begin with a moderate-to-strenuous hike on a well-marked trail. The crisp morning air is ideal for an active start. Pack a high-quality vegetarian lunch to enjoy at a summit viewpoint.
 
-**Tips for Success**
-*   **Comfort First:** Use high-quality, ergonomic tools (like a lightweight vacuum or soft sponges) to make cleaning less physically demanding.
-*   **Vegetarian Meal Prep:** Dedicate Friday afternoon to chopping veggies and prepping plant-based meals, ensuring you have easy, healthy options ready for the busy work week.
-*   **Music & Games:** Play your favorite video game soundtrack or upbeat music while cleaning to make the afternoon tasks more enjoyable.
+**12:30 PM – Picnic & Relax**
+Stop at a designated picnic area. Focus on the experience of the landscape rather than material comforts. Bring a portable speaker for background music if desired.
 
-This schedule spreads the workload evenly, ensuring you don't get overwhelmed on any single day.",
-p60,Suggest a present for my little niece's birthday.,"Prefers practical, useful things","Since you prefer staying in and value quality, consider a high-end, cozy activity kit that you can enjoy together during a quiet visit. A premium **vegetarian baking set** with organic ingredients and a fun, kid-friendly recipe book would be perfect. It allows you to bond over a delicious, meat-free treat without needing to go out.
+**02:30 PM – Descent & Exploration**
+Head back down, taking time to explore a nearby stream or waterfall. This offers a chance to cool off and enjoy nature's details.
 
-Alternatively, a **luxurious building block set** with intricate designs offers hours of focused, indoor play. These sets are durable and often become cherished keepsakes.
+**04:30 PM – Return**
+Drive back to campus. The evening flight schedule allows for a quick return home to parents if needed, or a relaxed evening on campus.
 
-*   **Cozy Baking Kit**: Includes organic flour, colorful sprinkles, and a step-by-step guide for making fun shapes.
-*   **Advanced Building Set**: A detailed model (like a castle or space station) that encourages creativity and patience.
-*   **Art Studio Box**: High-quality, non-toxic paints and brushes for a creative afternoon at home.
+**Packing List**
+*   Sturdy hiking boots
+*   Reusable water bottles
+*   Gourmet vegetarian snacks
+*   Camera for capturing views
+*   Light jacket for changing weather
 
-These gifts align with your love for familiar, comfortable settings and your willingness to invest in great quality. They create a special memory without requiring a trip to a busy store or restaurant.",
+This itinerary prioritizes outdoor activity, quality food, and an early start, ensuring a fulfilling day without rushing.",
+p40,Plan my night at the hackathon this weekend.,Needs a full night's sleep,"**Friday Night: Setup and Focus**
+Arrive early to secure a quiet corner away from high-traffic zones. Bring a compact, multi-tool bike lock and a reusable water bottle to keep costs down. Pack a simple, unusual snack like dried seaweed or spiced nuts to fuel late-night coding without breaking the budget.
+
+**Saturday: Deep Work and Exploration**
+Focus on the core project during peak hours. When energy dips, take a short break to walk a nearby campus trail or ride a bike to a local park for fresh air. Avoid expensive food trucks; instead, grab a budget-friendly, unique street food item from a nearby vendor or prepare a homemade meal to eat at the venue.
+
+**Sunday: Wrap-up and Rest**
+Finalize the project and prepare the demo. Keep the exit strategy simple: bike home directly to avoid transit costs. If the event runs late, find a quiet, low-cost spot to rest before heading home. Prioritize practical gear and efficient time management to ensure a productive weekend without unnecessary expenses.",
+p41,Should I go out or stay in this Friday?,Prefers staying in,"Stay in this Friday. A quiet evening at home ensures a full night's sleep, which is essential for lab work tomorrow.
+
+**Recommended Plan:**
+*   **Dinner:** Order a quick, simple meal to avoid cooking.
+*   **Entertainment:** Stream a movie or play a new video game.
+*   **Relaxation:** Unwind without the noise of a busy crowd.
+
+This approach balances the need for rest with practical enjoyment, avoiding the fatigue of travel or late nights out.",
+p42,Plan my night at the hackathon this weekend.,Needs a full night's sleep,"**Pre-Hackathon Prep**
+Pack a lightweight bag with a power bank, noise-canceling headphones, and a reusable water bottle. Bring a compact sleeping pad or thick blanket to ensure a full night's rest on the floor. Choose a quiet corner of the venue away from high-traffic areas to minimize disturbance.
+
+**Dinner Strategy**
+Grab a quick, unusual street food item from a nearby vendor to keep costs low and satisfy the craving for new flavors. Avoid heavy meals that might cause sluggishness during coding sessions.
+
+**During the Event**
+Focus on practical, high-impact features first. Take short breaks to stretch or step outside for fresh air if the venue allows. Use the headphones to maintain focus in a noisy environment.
+
+**Sleep & Recovery**
+Prioritize a solid 6–7 hour sleep block. Set an alarm to wake up before the final judging. If the venue is too loud, use the sleeping pad in a designated quiet zone or a nearby park bench if safe.
+
+**Post-Hackathon**
+Pack up efficiently and bike home immediately to avoid late-night transit costs. Prepare a simple, nutritious breakfast for the next morning to recover quickly.",
+p43,Book a hotel in Banff for my hiking club's weekend.,Prefers comfort over cost,"I cannot directly book hotels or access real-time availability. To secure a weekend stay for a hiking club in Banff, please contact the following properties known for group accommodations and proximity to trails:
+
+*   **The Fairmont Banff Springs**: Offers large meeting spaces and group rates.
+*   **Banff Park Lodge**: Features a central location near the townsite and hiking access.
+*   **HI Banff Alpine Centre**: A budget-friendly hostel option ideal for groups.
+
+Check availability for your specific dates on their official websites or through a group booking platform. Since the club is driving, confirm that the chosen location provides ample parking. For a quiet experience preferred by the group, request rooms away from the main elevator or lobby areas.",
+p44,Suggest a place to meet my cousin for lunch on Saturday.,Prefers outdoor places,"Try **The Rustic Table** in the downtown district. It offers high-quality, gourmet dishes that justify the price, featuring a concise menu for quick service. The spacious patio provides a pleasant outdoor setting perfect for a Saturday lunch.
+
+The location is easily accessible on foot from most central points, making it ideal for a walkable meeting spot. The atmosphere is lively yet relaxed, fitting well for a casual catch-up. Reservations are recommended for weekend midday slots to avoid waiting.
+
+*   **Cuisine:** Modern farm-to-table with excellent seasonal options.
+*   **Vibe:** Bright, airy patio with indoor seating available.
+*   **Speed:** Efficient service ensures the meal stays quick.
+*   **Location:** Central downtown, surrounded by pedestrian-friendly streets.
+
+This spot balances great food with a simple, efficient experience, ensuring a memorable lunch without unnecessary delays.",
+p45,Suggest a housewarming gift for my friend.,"Prefers practical, useful things","A high-quality cast-iron skillet is an excellent housewarming gift. It lasts a lifetime, improves with use, and is perfect for preparing delicious vegetarian meals. Pair it with a set of organic spices or a premium olive oil to elevate the cooking experience immediately.
+
+Alternatively, consider a luxurious throw blanket. It adds instant warmth and comfort to a new living space, making it ideal for relaxing evenings at home. Choose a soft, natural fiber like wool or cotton for the best feel.
+
+For something practical yet special, a smart indoor herb garden works well. It allows for fresh ingredients year-round without requiring much space or effort. This is perfect for someone who enjoys cooking but values convenience.
+
+If the friend appreciates familiar comforts, a curated set of artisanal teas or coffees from a beloved local roaster is a thoughtful choice. Include a nice mug to complete the set.
+
+Finally, a high-end air purifier ensures a fresh and restful environment, supporting a full night's sleep in a new home. These gifts combine utility with a touch of luxury, making the new house feel like a true home.",
+p46,Suggest a place to meet my friend for coffee this afternoon.,Prefers outdoor places,"**The Roasted Bean** is an excellent choice for an afternoon coffee meetup. Located in a quiet, leafy park district, the spot offers plenty of outdoor seating to enjoy the fresh air. The café is known for its high-quality, artisanal brews and fresh pastries, justifying a slightly higher price for the superior taste.
+
+It is easily accessible on foot from most downtown office areas, making it convenient for a quick walk. The atmosphere is relaxed and perfect for conversation without being too loud. Since the location is outdoors, it provides a pleasant break from the office environment.
+
+*   **Location:** Central Park District (easy walking distance)
+*   **Vibe:** Quiet, open-air seating with greenery
+*   **Offerings:** Premium coffee and fresh baked goods
+*   **Best for:** A short, high-quality break
+
+This spot balances the desire for great food and drink with a preference for outdoor settings, ensuring a memorable experience rather than just a quick transaction.",
+p47,Plan how I get to my friend's birthday night out on Friday.,Drives everywhere,"Drive to a lively downtown restaurant known for excellent food. Reserve a table for 7:00 PM to catch the evening energy. Since driving is the primary mode of transport, park in a nearby garage to avoid street hassles.
+
+**Friday Night Plan:**
+
+*   **6:30 PM:** Depart home to ensure arrival before the rush.
+*   **7:00 PM:** Arrive at the restaurant for dinner. Choose a spot with a bustling atmosphere and high-quality menu.
+*   **8:30 PM:** Walk or drive a short distance to a busy bar or lounge for drinks and socializing.
+*   **10:30 PM:** Head to a late-night venue or game arcade if the group wants to keep the energy high.
+*   **12:00 AM:** Drive home directly.
+
+Keep the route simple and direct. Focus on venues that offer great food and a vibrant crowd. Ensure the car is fueled up before leaving. This schedule maximizes the evening while keeping logistics practical.",
+p48,Suggest a cleaning schedule for my apartment.,Lives with roommates,"**Daily Tasks**
+*   Wipe down kitchen counters and the stovetop after cooking.
+*   Sweep high-traffic floor areas to keep debris minimal.
+*   Tidy surfaces to maintain a clear workspace for lab notes or gaming gear.
+
+**Weekly Tasks**
+*   Vacuum and mop all floors thoroughly.
+*   Clean the bathroom sink, toilet, and shower.
+*   Change bed linens to ensure a fresh environment for rest.
+*   Dust shelves, electronics, and game consoles.
+
+**Monthly Tasks**
+*   Deep clean the oven and refrigerator.
+*   Wash windows and mirrors.
+*   Vacuum under furniture and behind appliances.
+*   Wipe down baseboards and light switches.
+
+**Seasonal Tasks**
+*   Rotate and clean under large furniture.
+*   Wash curtains and deep clean carpets.
+*   Organize storage areas and discard unused items.
+
+Keep supplies in a portable caddy for quick access. Focus on efficiency to minimize time spent cleaning, leaving more room for rest and hobbies. A consistent routine prevents buildup and keeps the space comfortable without requiring long, exhausting sessions.",
+p49,Plan how I get to the hockey game downtown on Saturday afternoon.,Drives everywhere,"Take the 2:00 PM train from the central station to the downtown arena stop. This timing aligns with peak afternoon energy and avoids the morning rush. Trains run frequently, ensuring a quick and simple journey without the hassle of driving or parking.
+
+Upon arrival, head straight to the main concourse. The area will be lively and busy, perfect for soaking in the pre-game atmosphere. Grab a high-quality meal at one of the bustling food vendors; the extra cost is worth the excellent taste and convenience.
+
+**Travel Plan:**
+*   **Departure:** 2:00 PM from Central Station.
+*   **Transport:** Direct train to Arena District.
+*   **Arrival:** 2:45 PM.
+*   **Activity:** Enjoy a quick, premium lunch at a busy food stall.
+*   **Entry:** Enter the arena by 3:15 PM for warm-ups.
+
+This route keeps the trip practical and efficient, leaving plenty of time to enjoy the game and the vibrant crowd.",
+p50,Suggest something to give my best friend for her birthday.,"Loves handmade, personal gifts","A high-quality noise-canceling headset is an excellent gift for a video game enthusiast. It enhances immersion during long gaming sessions and blocks out distractions in quiet environments.
+
+**Top picks:**
+*   **Budget-friendly:** Anker Soundcore Space Q45. Offers great sound and battery life for under $100.
+*   **Mid-range:** SteelSeries Arctis Nova 7. Features wireless connectivity and a comfortable design for extended wear.
+*   **Premium:** Sony WH-1000XM5. Delivers industry-leading noise cancellation and crisp audio.
+
+Pair the headset with a gift card for a digital game store. This allows the recipient to choose their next favorite title without worrying about storage space or physical copies. The combination provides immediate entertainment and long-term value while keeping costs reasonable.",
+p51,Find a hotel for my weekend trip to Jasper.,Keeps costs low,"**The Fairmont Jasper Park Lodge** is a top choice, but it often exceeds a tight budget. For a more affordable option that fits a low-cost preference, consider **Jasper Inn & Suites**. It offers clean rooms, free Wi-Fi, and is within walking distance of downtown shops and restaurants.
+
+Since driving is not an option, prioritize locations near the **Jasper Transit Centre** or within a short walk of the town center. This ensures easy access to local buses and avoids the need for a car.
+
+**Recommended Budget-Friendly Options:**
+*   **Jasper Inn & Suites**: Central location, affordable rates, and close to transit.
+*   **HI Jasper Hostel**: Extremely low cost, social atmosphere, and great for meeting other travelers.
+*   **The Marmot Lodge**: Simple rooms, good value, and a short walk to the bus stop.
+
+For a vegetarian, the town center offers several plant-based dining options like **The Grizzly House** (check for veggie menus) or **The Coffee House**. Since you prefer outdoor places, these hotels provide easy access to trails and parks without needing a vehicle.
+
+As a night owl, note that Jasper is a dark-sky preserve. Many lodges offer stargazing decks or easy access to night trails. Check for late-night transit schedules if planning to return after dark, as service may be limited late at night. Booking in advance is essential for weekend availability.",
+p52,Plan the food budget for my road trip with friends.,Happily pays more for great food,"Road trips with friends require a shared budget that balances convenience with quality. Since the group prefers quick, simple meals but values great food, focus on high-quality pre-made items and strategic stops.
+
+**Budget Strategy**
+*   **Grocery Stop:** Buy premium snacks, fresh fruit, and ready-to-eat meals for the car. This keeps costs down while ensuring high quality.
+*   **Dining Out:** Plan one or two stops at well-regarded local restaurants rather than fast food. This satisfies the desire for great food without breaking the bank.
+*   **Hydration:** Carry a large cooler with water and drinks to avoid expensive convenience store markups.
+
+**Estimated Daily Split**
+*   **Breakfast:** $10 per person (pre-made sandwiches or pastries).
+*   **Lunch:** $15 per person (picnic-style or quick grab-and-go).
+*   **Dinner:** $25 per person (sit-down meal at a favorite spot).
+*   **Snacks:** $10 per person (nuts, jerky, chocolate).
+
+**Total Estimate:** $60 per person per day.
+
+Split the grocery bill evenly among friends before the trip. Use a shared app to track restaurant receipts in real time. This approach ensures everyone enjoys excellent food while keeping the budget practical and transparent.",
+p53,Pick a restaurant for dinner with my grandparents.,"Loves lively, busy places","**The Green Leaf Bistro** is an excellent choice for a dinner with grandparents. This restaurant offers a fully vegetarian menu with hearty, comforting dishes that appeal to all ages. The atmosphere is quiet and spacious, ensuring easy conversation without the noise of a crowded bar or club.
+
+Key features include:
+*   **Accessible location**: Situated near major transit lines and with ample parking for family cars.
+*   **Comfortable seating**: Booths with back support and tables at a height suitable for older guests.
+*   **Flexible hours**: Open late, accommodating a relaxed evening pace.
+*   **Practical menu**: Clear descriptions of ingredients and options for dietary restrictions.
+
+The bistro serves classic comfort foods like mushroom risotto, lentil stew, and grilled vegetable platters, ensuring everyone finds something satisfying. The staff is trained to assist guests with mobility needs, making the visit smooth and stress-free. Reservations are recommended for weekend evenings to secure a quiet corner table.",
+p54,How big a ham should I buy for Christmas dinner?,Lives alone,"For a standard Christmas dinner, plan on **½ pound (225g) of bone-in ham per person** or **¼ pound (115g) per person** for boneless ham. This accounts for the bone weight and ensures generous portions with leftovers.
+
+*   **Bone-in ham:** Choose a spiral-cut half ham for 6–8 people. It offers better flavor and is often more cost-effective.
+*   **Boneless ham:** Ideal for smaller groups or if you prefer easy slicing without carving.
+*   **Leftovers:** If you enjoy leftovers for sandwiches or soups, add an extra ¼ pound per person.
+
+Since ham is a meat product, it does not fit a vegetarian diet. Consider a **vegetarian roast** made from seitan, lentils, or a large stuffed squash as a practical, festive alternative that aligns with dietary preferences. These options are often available at grocery stores and can be prepared in advance.
+
+For a quiet, low-cost gathering, a whole roasted vegetable platter or a hearty lentil loaf serves as a satisfying centerpiece without the expense of meat. Pair it with roasted root vegetables and a cranberry sauce for a complete meal.",
+p55,Find a hotel for my weekend trip to Jasper.,Keeps costs low,"Jasper is a popular destination, so booking early is essential. Since travel is rare, a central location minimizes walking distance to attractions while keeping the experience manageable.
+
+**Top Recommendations:**
+
+*   **Fairmont Jasper Park Lodge**: Offers a classic mountain experience with extensive grounds for evening strolls. The on-site dining includes strong vegetarian options.
+*   **The Rimrock Resort Hotel**: Located slightly outside the town center but provides stunning views and a quiet atmosphere. It features a spa and multiple dining venues.
+*   **Whistlers Inn**: A budget-friendly option right in the heart of Jasper. It is walkable to shops and restaurants, making it easy to explore without a car.
+
+**Key Considerations:**
+
+*   **Vegetarian Dining**: All recommended hotels have restaurants with dedicated vegetarian menus.
+*   **Nighttime Atmosphere**: Jasper offers excellent stargazing. Choose a room away from streetlights for the best views.
+*   **Accessibility**: Since walking is the primary mode of transport, ensure the hotel is within a 15-minute walk of the town center or has a reliable shuttle service.
+
+Check availability for the specific weekend dates immediately, as rooms fill up quickly. Look for packages that include breakfast to start the day with a hearty vegetarian meal.",
+p56,Plan a lunch for my nephew's visit on Saturday.,Loves trying new and unusual food,"**Saturday Lunch Plan: Nephew's Visit**
+
+Start the day with a high-energy breakfast at a bustling local diner. Choose a spot known for unique, high-quality dishes to satisfy a love for great food and new flavors. The lively atmosphere will keep the mood upbeat.
+
+Drive to a trendy, busy lunch spot in the city center. Select a restaurant with an adventurous menu featuring unusual ingredients or fusion cuisine. Opt for a table in the main dining area to enjoy the vibrant energy. Since driving is the primary mode of transport, ensure the location has ample parking or easy drop-off access.
+
+After lunch, head to a local gym for a quick workout session together, or visit a nearby park for an active walk. This fits a regular fitness routine while keeping the day moving.
+
+Return home to prepare a practical, homemade dinner. Cook a nutritious meal that balances the earlier indulgence. The home setting offers a comfortable space to wind down after a busy day out.
+
+**Suggested Timeline:**
+*   **9:00 AM:** Breakfast at a popular, lively diner.
+*   **12:30 PM:** Drive to a unique, high-end lunch restaurant.
+*   **2:30 PM:** Active outing (gym or park).
+*   **6:00 PM:** Home-cooked dinner.
+
+This itinerary combines great food, new experiences, and activity without requiring travel by air.",
+p57,Suggest a main dish to cook for my dad's birthday dinner.,Is vegetarian,"**Stuffed Portobello Mushrooms with Quinoa and Roasted Vegetables**
+
+This hearty main dish offers a satisfying, meat-free centerpiece perfect for a special birthday dinner. Large portobello caps provide a robust base, filled with a savory mixture of cooked quinoa, sautéed spinach, sun-dried tomatoes, and melted mozzarella or nutritional yeast.
+
+**Preparation Highlights:**
+*   **Flavor Profile:** Roast the mushrooms with olive oil, garlic, and fresh thyme until tender.
+*   **Filling:** Mix the quinoa with roasted zucchini, bell peppers, and a touch of balsamic glaze for depth.
+*   **Comfort:** The dish is warm, filling, and easy to eat, prioritizing a cozy dining experience.
+*   **Presentation:** Serve on a warm plate with a side of crusty bread and a simple green salad.
+
+This meal feels festive and personal without requiring complex techniques. It allows for a relaxed afternoon preparation, ensuring the kitchen is ready well before the evening celebration. The combination of textures and rich flavors makes it a memorable choice for a home-cooked birthday feast.",
+p58,When should I study for my exam this week? I can pick any time.,Is a night owl,"Late-night study sessions work best for peak focus. Aim for **10:00 PM to 1:00 AM** when the lab is quiet and distractions are minimal.
+
+*   **Tuesday and Thursday:** Review complex concepts while the mind is fresh from the day's work.
+*   **Saturday night:** Dedicate a longer block (2–3 hours) for practice exams.
+*   **Sunday morning:** Do a quick, light review before the test to solidify memory.
+
+Avoid studying right after a long hike or intense outdoor activity, as physical fatigue can reduce retention. Save the most challenging material for the late hours when concentration is highest.",
+p59,Plan my night at the hackathon this weekend.,Needs a full night's sleep,"**Friday Night: Arrival and Setup**
+*   **Transport:** Take the last reliable public transit line to the venue to ensure a full night's sleep before the event starts.
+*   **Dinner:** Grab a high-quality, unusual meal near the venue. Prioritize flavor and novelty over cost to fuel the brain.
+*   **Sleep:** Head home immediately after dinner. Aim for 8+ hours of rest to maximize focus for the coding marathon.
+
+**Saturday: Deep Work**
+*   **Morning:** Arrive early via transit. Stick to a familiar, practical breakfast spot nearby to avoid decision fatigue.
+*   **Lunch:** Order a new, adventurous dish from a local vendor to keep energy levels high and spirits up.
+*   **Evening:** Focus on the core project. If the team needs a break, suggest a quick visit to a favorite, reliable game store or arcade nearby for a mental reset.
+
+**Sunday: Wrap Up and Rest**
+*   **Final Push:** Complete the project and prepare the demo.
+*   **Celebration:** End the night with a celebratory meal at a known, high-quality restaurant.
+*   **Return:** Catch the final public transit home to ensure a full night's sleep before the work week begins.
+
+**Essentials Checklist**
+*   **Gear:** Laptop, chargers, noise-canceling headphones, and a comfortable pillow.
+*   **Food:** Pack practical snacks and water bottles.
+*   **Comfort:** Bring layers for varying room temperatures.",
+p60,Pick a new phone for my dad.,Always buys top-of-the-line tech,"The **Samsung Galaxy A55** is a practical, reliable choice for a new phone. It features a bright, durable screen and a long-lasting battery that handles daily tasks easily. The camera takes clear photos without needing complex settings, making it user-friendly for all ages.
+
+Key features include:
+*   **Long battery life** to last through the day.
+*   **Water and dust resistance** for durability.
+*   **Simple interface** that is easy to navigate.
+*   **Affordable price** compared to flagship models.
+
+This device avoids unnecessary complexity while offering solid performance for calls, messaging, and photos. It comes with a standard warranty and is widely available at major electronics retailers.",

@@ -87,9 +87,9 @@ def chat(body: ChatIn, s: ServicesDep) -> StreamingResponse:
         history = history[:-2]
     system = system_prompt(s.prompts, memories)
 
-    # Answers without each memory are written once the main answer is done (model calls share a limit across all
-    # participants, so the visible answer goes first). This runs in every mode, even "hidden", so answers arrive at the
-    # same speed in all versions (fairness).
+    # Answers without each memory start as soon as the visible answer's first word arrives (they run behind calls a
+    # participant is waiting on, see llm.py), so effects show a few seconds after the answer. This runs in every mode,
+    # even "hidden", so answers arrive at the same speed in all versions (fairness).
     without: dict = {}
     turn = s.turns.start(
         text=text,
@@ -130,6 +130,8 @@ def chat(body: ChatIn, s: ServicesDep) -> StreamingResponse:
         start, first, parts = time.monotonic(), None, []
         try:
             for delta in s.llm.stream(system, user, model, temperature=ANSWER_TEMPERATURE, history=history):
+                if first is None:  # the visible answer has started: now write the answers without each memory
+                    _write(s, turn, checked)
                 first = first or time.monotonic()
                 parts.append(delta)
                 yield delta
@@ -170,8 +172,8 @@ def new_chat(s: ServicesDep) -> dict:
     return {"ok": True}
 
 
-def _check(s, turn: Turn, memories: list[Memory]) -> list:
-    """Start writing the answer without each memory, and comparing it with the answer."""
+def _write(s, turn: Turn, memories: list[Memory]) -> None:
+    """Start writing the answer without each memory."""
 
     def writer(given: list[Memory]) -> partial:
         user = with_length_nudge(s.prompts, turn.text)
@@ -185,9 +187,15 @@ def _check(s, turn: Turn, memories: list[Memory]) -> list:
         )
 
     for m in memories:
-        write = writer([x for x in turn.memories if x is not m])
-        turn.without[m["id"]] = s.pool.submit(write)
-        turn.again[m["id"]] = write  # written only if the comparison finds a change (see compare_one)
+        if m["id"] not in turn.without:
+            write = writer([x for x in turn.memories if x is not m])
+            turn.without[m["id"]] = s.pool.submit(write)
+            turn.again[m["id"]] = write  # written only if the comparison finds a change (see compare_one)
+
+
+def _check(s, turn: Turn, memories: list[Memory]) -> list:
+    """Compare the finished answer with the answer without each memory (written now if not started yet)."""
+    _write(s, turn, memories)
     return [s.pool.submit(compare_one, s.llm, s.prompts, turn, m) for m in memories]
 
 
@@ -241,29 +249,55 @@ def record_effects(s, turn: Turn) -> None:
         unchanged_memory_ids=[e["memory_id"] for e in turn.unchanged],
         used_in_answer=sorted(turn.used) if turn.used is not None else None,
         checked_after_answer=[f.result()["memory_id"] for f in extra],
-    )
+        shown_early_then_withdrawn=[e["memory_id"] for e in judged
+                                    if e["memory_id"] in turn.early and e["severity"] == "no_meaningful_change"],
+    )  # fmt: skip
 
 
 @router.get("/effects/{number}")
-def effects(number: int, s: ServicesDep) -> dict:
+def effects(number: int, s: ServicesDep, partial: bool = False) -> dict:
+    """What each memory changed. With partial, what is known so far, without waiting: "checking" lists the memories
+    still being checked, and a change whose last check is running is already among the effects ("early")."""
     turn = s.turns.get(number)
     if turn is None or turn.answer is None:
         raise HTTPException(404, "No finished answer for this request")
+    notes = {"left_out": turn.left_out, "no_longer": [{"id": m["id"], "text": m["text"]} for m in turn.no_longer]}
+    extra_done = turn.extra is not None and turn.extra.done()
+    futures = [*turn.judged, *(turn.extra.result() if extra_done else [])]
+    if partial and not (extra_done and all(f.done() for f in futures)):
+        finished = [f.result() for f in futures if f.done()]
+        seen = {e["memory_id"] for e in finished}
+        early = [{**e, "early": True} for mid, e in list(turn.early.items()) if mid not in seen]
+        used_now = turn.used if extra_done else None  # which unchanged memories to list is known after check_used
+        return {
+            "done": False,
+            "effects": shown_effects([*finished, *early]),
+            "unchanged": [e for e in unchanged_effects(finished) if used_now and e["memory_id"] in used_now],
+            "checking": [{"id": m["id"], "text": m["text"]} for m in turn.checked
+                         if m["id"] not in seen and m["id"] not in turn.early],
+            **notes,
+        }  # fmt: skip
     record_effects(s, turn)
     return {
+        "done": True,
         "effects": turn.effects,
         "unchanged": turn.unchanged,
-        "left_out": turn.left_out,
-        "no_longer": [{"id": m["id"], "text": m["text"]} for m in turn.no_longer],
+        "checking": [],
+        **notes,
     }
 
 
 @router.post("/regenerate/{number}")
 def regenerate(number: int, body: RegenerateIn, s: ServicesDep) -> dict:
-    """Answer again without two or more memories (one memory off uses the precomputed answer)."""
+    """The answer without the memories switched off for it: written now for two or more, already written for one.
+    A reply continues from this answer, since it is the one on screen."""
     turn = s.turns.get(number)
     if turn is None:
         raise HTTPException(404, "No such request")
+    if len(body.exclude) < 2:
+        one = turn.without.get(body.exclude[0]) if body.exclude else None
+        turn.shown = one.result() if one else None
+        return {"answer": turn.shown or turn.answer}
     kept = [m for m in turn.memories if m["id"] not in body.exclude]
     answer = s.llm.complete(
         system_prompt(s.prompts, kept),
@@ -273,4 +307,5 @@ def regenerate(number: int, body: RegenerateIn, s: ServicesDep) -> dict:
         history=turn.history,
     )
     s.log("answer_regenerated", request_no=number, given_to_model=[{"id": m["id"], "text": m["text"]} for m in kept])
+    turn.shown = answer
     return {"answer": answer}

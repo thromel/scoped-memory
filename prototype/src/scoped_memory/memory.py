@@ -99,10 +99,31 @@ def match(llm: ChatClient, prompts: Prompts, rules: list[str], requests: list[st
     return pairs
 
 
+def covers(llm: ChatClient, prompts: Prompts, rule: str, request: str, model: str) -> bool:
+    """A match confirmed on its own: the list of matches differs from run to run and fires on a shared word."""
+    out = llm.complete_json(prompts.get("json_system"), prompts.get("covers").format(rule=rule, request=request), model)
+    return (out or {}).get("covers") is True
+
+
+# Typical requests: shown in the rule preview, marked "example", and matched alongside a real request.
+EXAMPLE_REQUESTS = [
+    "Plan a Saturday evening for me this weekend.",
+    "Suggest a restaurant for a family dinner on Sunday.",
+    "Give me three dinner recipes for this week.",
+    "Give me a weekend getaway idea.",
+    "Suggest a birthday gift for a friend.",
+    "Help me plan my week.",
+]
+
+
 def left_out_by_rules(
     llm: ChatClient, prompts: Prompts, memories: list[Memory], text: str, model: str
 ) -> dict[str, str]:
     """Memories that one of their rules says not to use for this request: memory id -> the rule's id."""
     rules = [(m["id"], r) for m in memories for r in m.get("rules", [])]
-    hits = match(llm, prompts, [r["text"] for _, r in rules], [text], model)
-    return {rules[j][0]: rules[j][1]["id"] for _, j in sorted(hits)}
+    # Asked about one request alone, the matcher picks the nearest rule even when none fits (simulated sessions,
+    # Nov 21: 6 of 34 matches were wrong, 1 with other requests alongside). So the examples go with it.
+    requests = [text, *(q for q in EXAMPLE_REQUESTS if q != text)]
+    hits = match(llm, prompts, [r["text"] for _, r in rules], requests, model)
+    hits = [j for i, j in sorted(hits) if i == 0 and covers(llm, prompts, rules[j][1]["text"], text, model)]
+    return {rules[j][0]: rules[j][1]["id"] for j in hits}

@@ -32,6 +32,19 @@ API calls, use `MOCK=1 uv run scoped-memory` instead.
 | 2 | "Memories used": memory names, with Edit and Remove |
 | 3 | "What your memories changed": effect lines, a Use switch, Fix menu and rules |
 
+Version 3 shows effects live. When the answer ends, a chip appears for each memory being checked. As
+each check finishes, the part of the answer that memory changed is highlighted in the memory's colour,
+its line with Use and Fix appears under the answer, and its chip takes the colour (or turns grey for
+"no clear change"). A highlight or chip jumps to the memory's line. A change is shown once its first
+two checks pass and withdrawn if the last one fails (logged as `shown_early_then_withdrawn`). The
+answers without each memory start with the answer's first word, so on the real model the first
+highlight came about 3 s after the answer and all were settled within 7 s (Nov 21).
+
+Answers do not say which memories they used. Qwen 3.5 opened nearly every answer with "Since you ...",
+which showed participants what was used in both versions. The instructions now make each relevant
+memory a silent requirement of the request (see `MEMORY_GUIDE` in `prompts.py`): "Since you ..." fell
+from 64 of 64 probe answers to about 1 in 17, and the task sets were re-checked with those answers.
+
 Settings also picks the model (Qwen 3.5 122B was the fastest always-on Aleph model) and
 hides the header model picker for participants.
 
@@ -130,7 +143,25 @@ real changes; when nothing was removed, it still showed a line in 18 of 131 chec
 part of the answer that does follow from the memory. An earlier, stricter version (a second answer
 with the memory had to have the same detail) cut that to 5 of 131 but hid about half of the target
 memory's real effects in the pre-pilot (shown on 15 of 32 conflict tasks; 25 of 32 with the current
-check), so it was dropped. Each comparison is logged with the
+check), so it was dropped. The comparison quotes up to two parts of the answer; the second gets
+the same three checks if the first fails, because the first is sometimes a part the other answer
+happens to share (simulated sessions, Nov 21: the target memory's change was shown on 6 of 15
+conflict tasks before and 11 of 12 after; on 128 pre-test answers, 104 then 113 real changes shown,
+and 13 then 22 shown with nothing removed). Its line then reads: I wrote "..." because of this memory.
+
+Rules are matched with the six example requests alongside the real one, and a rule being previewed
+with the person's saved rules alongside it: asked about one request or one rule alone, the matcher
+picks the nearest pair even when none fits (Nov 21: 6 of 34 matches in the simulated sessions were
+wrong, 1 with the examples alongside). Each match is then confirmed on its own (`COVERS` in `prompts.py`), because
+one list of matches differs from run to run and fires on a shared word: against a blind judge's labels for the two
+controlled passes (Nov 22), the preview went from 428 to 439 of 451 pairs right (wrong matches 17 to 5) and matching
+for answers from 212 to 215 of 217. The preview lists the request the rule is written for
+first, marked "this request". Suggested rules are offered only if the same matcher says they cover the request
+they are suggested for (all three if none does): in the controlled pass of Nov 23, 19 of 45 suggestions did not,
+mostly because they named a reason the request does not state ("friends who don't play games"). A reply continues from the answer on screen, so after a memory is
+switched off or a rule saved, the model no longer sees the original answer.
+
+Each comparison is logged with the
 answer without the memory, the raw comparison output, the checks (`verify`) and the version of
 each prompt.
 

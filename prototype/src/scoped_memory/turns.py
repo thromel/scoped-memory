@@ -30,12 +30,14 @@ class Turn:
     history: list[Message]  # the conversation before this message
     without: dict[str, Future[str]]  # memory id -> the answer written without that memory
     again: dict[str, Callable[[], str]] = field(default_factory=dict)  # writes another answer without that memory
+    early: dict[str, Effect] = field(default_factory=dict)  # changes shown before their last check has finished
     task_id: str | None = None  # the study task this message belongs to
     turn_index: int = 1  # 1 for the request itself, 2+ for messages typed after its first answer
     prompt_versions: dict[str, str] = field(default_factory=dict)
     rule_hits: dict[str, str] = field(default_factory=dict)  # memory id -> the rule that kept it out
     no_longer: list[Memory] = field(default_factory=list)  # removed memories the relevance step would have picked
     answer: str | None = None
+    shown: str | None = None  # the answer on screen if memories are switched off for it; a reply continues from it
     judged: list[Future[Effect]] = field(default_factory=list)
     extra: Future[list[Future[Effect]]] | None = None  # comparisons for memories the answer used but were not picked
     used: list[str] | None = None  # memory ids the finished answer used; None if that check failed
@@ -75,7 +77,7 @@ class Turns:
         messages: list[Message] = []
         for t in self.of_task(task_id) if task_id else self._conversation:
             if t.answer is not None:  # a failed answer leaves nothing to continue from
-                messages += [{"role": "user", "content": t.text}, {"role": "assistant", "content": t.answer}]
+                messages += [{"role": "user", "content": t.text}, {"role": "assistant", "content": t.shown or t.answer}]
         return messages
 
     def of_task(self, task_id: str) -> list[Turn]:
@@ -107,7 +109,15 @@ def compare_one(llm: ChatClient, prompts: Prompts, turn: Turn, memory: Memory) -
     )
     severity = (out or {}).get("severity")
     severity = severity if severity in ("a_lot", "detail") else "no_meaningful_change"
-    quote = str((out or {}).get("a_quote") or "").strip()
+    quotes = [q for k in ("a_quote", "other_quote") if (q := str((out or {}).get(k) or "").strip())]
+    quote = quotes[0] if quotes else ""
+    line = ((out or {}).get("line") or "").strip()
+
+    def shown_line(sev: str) -> str:
+        # "ANSWER A/B" are the comparison prompt's own labels; a line that repeats them gets the fallback line.
+        ok = sev != "no_meaningful_change" and 0 < len(line.split()) <= MAX_LINE_WORDS and "ANSWER" not in line
+        return line if ok else FALLBACK_LINE
+
     check = None
     if severity != "no_meaningful_change":
         # Two answers to the same request differ by chance, so one comparison is not evidence (noise check, Nov 19:
@@ -123,31 +133,54 @@ def compare_one(llm: ChatClient, prompts: Prompts, turn: Turn, memory: Memory) -
             asked = prompts.get("follows").format(request=turn.context, memory=memory["text"], quote=quote)
             return (llm.complete_json(prompts.get("json_system"), asked, turn.model) or {}).get("follows")
 
+        def show_early() -> str:
+            # The last check writes a whole new answer and rarely overturns the first two (9 of 87, Nov 20), so the
+            # change is shown now and withdrawn if that check fails.
+            turn.early[memory["id"]] = {
+                "memory_id": memory["id"],
+                "memory_text": memory["text"],
+                "quote": quote,
+                "severity": severity,
+                "line": shown_line(severity),
+                "without": without,
+            }
+            return has(again())
+
         again = turn.again.get(memory["id"])
         steps = (
             ("without", lambda: has(without), "no"),
             ("follows", follows, "yes"),
-            ("without_again", (lambda: has(again())) if again else None, "no"),
+            ("without_again", show_early if again else None, "no"),
         )
-        check, held = {}, bool(quote)
-        for name, ask, want in steps if quote else ():
-            if ask is None:
-                continue
-            check[name] = ask()
-            if check[name] != want:
-                held = False
+        # The comparison's first quote is sometimes a part the other answer happens to share while the memory's real
+        # change is elsewhere (simulated sessions, Nov 21), so its second quote gets the same checks if the first fails.
+        check, held = {}, False
+        for i, candidate in enumerate(quotes):
+            quote, held = candidate, True  # the checks read "quote" when they run
+            for name, ask, want in steps:
+                if ask is None:
+                    continue
+                key = name if i == 0 else f"{name}_2"
+                check[key] = ask()
+                if check[key] != want:
+                    held = False
+                    break
+            if held:
                 break
         if not held:
-            severity = "no_meaningful_change"
-    line = ((out or {}).get("line") or "").strip()
-    # "ANSWER A/B" are the comparison prompt's own labels; a line that repeats them gets the fallback line.
-    line_ok = severity != "no_meaningful_change" and 0 < len(line.split()) <= MAX_LINE_WORDS and "ANSWER" not in line
+            severity, quote = "no_meaningful_change", quotes[0] if quotes else ""
+    line_ok = severity != "no_meaningful_change" and shown_line(severity) == line
+    shown = line if line_ok else FALLBACK_LINE
+    if severity != "no_meaningful_change" and quotes and quote != quotes[0]:
+        # The comparison's line describes its first quote, which did not hold up; say what did.
+        line_ok, shown = False, f'I wrote "{quote.rstrip(".")}" because of this memory.'
     return {
         "memory_id": memory["id"],
         "memory_text": memory["text"],
         "severity": severity,
-        "line": line if line_ok else FALLBACK_LINE,
+        "line": shown,
         "line_ok": line_ok,
+        "quote": quote,  # the part of the answer the change is in, for the highlight
         "parsed": out is not None,
         "raw": out,  # the comparison output as returned, for the log
         "verify": check,  # which other answers have the change too (see above); None if no change was found

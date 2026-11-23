@@ -69,7 +69,8 @@ export async function openRuleEditor(turn, effect) {
     for (const item of draft.items.filter(x => x.stop === stop)) {
       const wrong = el("button", { className: "link", textContent: "Wrong?", onclick: () => fixWrong(item) });
       wrong.setAttribute("aria-label", `Wrong? ${item.text}`);
-      const tag = item.example ? el("span", { className: "tag", textContent: "example" }) : "";
+      const tag = item.example || item.current
+        ? el("span", { className: "tag", textContent: item.example ? "example" : "this request" }) : "";
       list.append(el("li", {}, el("span", { textContent: item.text }), tag, wrong));
     }
     if (!list.children.length) list.append(el("li", { className: "label", textContent: "Nothing yet." }));
@@ -95,6 +96,9 @@ export async function openRuleEditor(turn, effect) {
       parts.unshift(el("div", { className: "warn" },
         el("p", { textContent: "This rule would stop using the memory for most requests. Did you mean to remove the memory?" }),
         el("div", { className: "actions" }, remove)));
+    } else if (items.some(x => x.current && !x.stop)) {
+      parts.unshift(el("p", { className: "warn",
+        textContent: "This rule doesn't cover this request. You can save it anyway or edit it." }));
     } else if (!ownStops) {
       parts.unshift(el("p", { className: "warn",
         textContent: "This rule wouldn't change any of your requests yet. You can save it anyway or edit it." }));

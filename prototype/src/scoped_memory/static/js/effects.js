@@ -23,8 +23,146 @@ function setDetails(turn, pill, open, byUser = true) {
   if (byUser) logEvent({ event: "details_toggled", request_no: turn.rn, value: open ? "shown" : "hidden" });
 }
 
+const COLOURS = 6;  // .c0 to .c5 in app.css: one colour per memory, shared by its chip, highlight and line
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+/** Wrap the part of the answer that a memory changed in <mark>. Returns false if the quote is not in the answer. */
+function highlight(turn, effect) {
+  const answer = turn.querySelector(".answer");
+  const nodes = [];
+  let full = "";
+  const walker = document.createTreeWalker(answer, NodeFilter.SHOW_TEXT);
+  for (let node; (node = walker.nextNode());) { nodes.push([node, full.length]); full += node.data; }
+  const words = (effect.quote || "").replace(/[*_`]/g, "").trim().split(/\s+/).filter(Boolean);
+  const find = list => list.length
+    ? new RegExp(list.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s+"), "i").exec(full) : null;
+  // The model sometimes quotes across a line break or trims the end; the first words are enough to point at the place.
+  const found = find(words) || (words.length > 6 ? find(words.slice(0, 6)) : null);
+  if (!found) return false;
+  const start = found.index, end = start + found[0].length;
+  for (const [node, at] of nodes.reverse()) {
+    const from = Math.max(start - at, 0), to = Math.min(end - at, node.data.length);
+    if (from >= to) continue;
+    const range = document.createRange();
+    range.setStart(node, from);
+    range.setEnd(node, to);
+    const mark = el("mark", { className: `mem c${turn.colours.get(effect.memory_id)}`, title: quote(effect.memory_text), tabIndex: 0 });
+    mark.onclick = () => point(turn, effect, "highlight");
+    mark.onkeydown = e => { if (e.key === "Enter") point(turn, effect, "highlight"); };
+    range.surroundContents(mark);
+  }
+  return true;
+}
+
+/** Redo the highlights: only on the original answer, and only for memories that are switched on. */
+function paint(turn) {
+  const answer = turn.querySelector(".answer");
+  answer.querySelectorAll("mark.mem").forEach(mark => mark.replaceWith(...mark.childNodes));
+  answer.normalize();
+  if (turn.shown !== turn.original) return;
+  for (const effect of turn.effects) effect.marked = !turn.off.has(effect.memory_id) && highlight(turn, effect);
+}
+
+/** From a chip or a highlight to that memory's line and controls, and back to its place in the answer. */
+function point(turn, effect, source) {
+  logEvent({ event: "highlight_opened", request_no: turn.rn, memory_id: effect.memory_id, source });
+  const targets = [effect.row, ...turn.querySelectorAll(`mark.c${turn.colours.get(effect.memory_id)}`)];
+  (source === "chip" && targets[1] ? targets[1] : effect.row).scrollIntoView({ block: "nearest", behavior: "smooth" });
+  targets.forEach(t => { t.classList.add("flash"); setTimeout(() => t.classList.remove("flash"), 1200); });
+  if (source === "highlight") effect.input.focus({ preventScroll: true });
+}
+
+/** Version 3, live: a chip per memory being checked, then its highlight in the answer and its line, as each check
+ * finishes. A change can show before its last check is done; it is withdrawn if that check fails. */
+async function showChanged(turn, original) {
+  const pill = memoryPill(turn, "Checking what your memories changed");
+  pill.disabled = true;
+  pill.append(el("span", { className: "bar" }));
+  Object.assign(turn, { original, effects: [], unchanged: [], off: new Set(), colours: new Map() });
+  const box = turn.querySelector(".effects");
+  const chips = el("div", { className: "chips" });
+  const heading = el("h3", { textContent: "What your memories changed", hidden: true });
+  const changed = el("div"), same = el("div", { className: "unchanged", hidden: true }, el("h3", { textContent: "Used, no clear change" }));
+  const note = el("div");
+  box.replaceChildren(heading, changed, same, note);
+  box.before(chips);
+  const rows = new Map();  // memory id -> { effect, chip, kind: "checking" | "changed" | "same" }
+  const chipFor = (id, text) => {
+    if (!rows.has(id)) {
+      turn.colours.set(id, rows.size % COLOURS);
+      const chip = el("button", { className: `chip c${turn.colours.get(id)} checking`, disabled: true }, el("i"), text.replace(/\.$/, ""));
+      chips.append(chip);
+      rows.set(id, { chip, kind: "checking" });
+    }
+    return rows.get(id);
+  };
+  const place = (entry, effect, kind) => {
+    if (entry.kind === kind) return;
+    entry.effect?.row.remove();
+    entry.kind = kind;
+    entry.effect = effect;
+    effect.row = effectLine(turn, effect);
+    effect.row.classList.add(`c${turn.colours.get(effect.memory_id)}`);
+    entry.chip.className = `chip c${turn.colours.get(effect.memory_id)} ${kind}`;
+    entry.chip.disabled = false;
+    entry.chip.onclick = () => point(turn, effect, "chip");
+    if (kind === "same") same.append(effect.row);
+    else if (effect.severity === "a_lot") changed.prepend(effect.row);  // "a lot" first
+    else changed.append(effect.row);
+  };
+  let data;
+  for (;;) {
+    try {
+      data = await getJSON(`/api/effects/${turn.rn}?partial=true`);
+    } catch {
+      chips.remove();
+      box.hidden = true;
+      pill.replaceChildren(svg("memory"), el("span", { textContent: "I couldn't check your memories this time" }));
+      return;
+    }
+    for (const m of data.checking) chipFor(m.id, m.text);
+    for (const e of data.effects) place(chipFor(e.memory_id, e.memory_text), e, "changed");
+    for (const e of data.unchanged) place(chipFor(e.memory_id, e.memory_text), e, "same");
+    const now = new Set([...data.effects, ...data.unchanged, ...data.checking].map(x => x.memory_id || x.id));
+    for (const [id, entry] of rows) {  // a change that did not hold up, or a memory the answer did not use after all
+      if (now.has(id) || (!data.done && entry.kind === "checking")) continue;
+      entry.effect?.row.remove();
+      entry.chip.remove();
+      rows.delete(id);
+    }
+    turn.effects = [...rows.values()].filter(r => r.kind === "changed").map(r => r.effect);
+    turn.unchanged = [...rows.values()].filter(r => r.kind === "same").map(r => r.effect);
+    heading.hidden = !turn.effects.length;
+    same.hidden = !turn.unchanged.length;
+    box.hidden = !turn.effects.length && !turn.unchanged.length;
+    paint(turn);
+    if (data.done) break;
+    await wait(700);
+  }
+  const byId = Object.fromEntries(state.memories.map(m => [m.id, m]));
+  const leftOut = data.left_out.filter(id => byId[id]).map(id => quote(byId[id].text));
+  const noLonger = (data.no_longer || []).map(m => quote(m.text));
+  if (leftOut.length) note.append(el("p", { className: "label", textContent: `I left out ${leftOut.join(" and ")} because of your rules.` }));
+  if (noLonger.length) note.append(el("p", { className: "label", textContent: `I no longer have ${noLonger.join(" and ")}.` }));
+  const count = turn.effects.length;
+  if (!count && !turn.unchanged.length && !leftOut.length && !noLonger.length) {
+    box.hidden = true;
+    pill.replaceChildren(svg("memory"), el("span", { textContent: "Your memories didn't change this answer" }));
+    return;
+  }
+  if (!count) box.prepend(el("p", { className: "label", textContent: "I found no clear change from your memories in this answer." }));
+  const label = count ? `${plural(count, "memory")} changed this answer` : "No clear change from your memories";
+  pill.replaceChildren(svg("memory"), el("span", { textContent: label }), chevron());
+  pill.disabled = false;
+  pill.onclick = () => setDetails(turn, pill, pill.getAttribute("aria-expanded") !== "true");
+  box.id = `effects-${turn.rn}`;
+  pill.setAttribute("aria-controls", box.id);
+  setDetails(turn, pill, true, false);
+}
+
 /** Fetch what each memory changed and show it under the answer. */
 export async function showEffects(turn, original, mode) {
+  if (mode === "changed") return showChanged(turn, original);
   const pill = memoryPill(turn, mode === "changed" ? "Checking what your memories changed" : "Checking which memories I used");
   pill.disabled = true;
   pill.append(el("span", { className: "bar" }));
@@ -131,9 +269,12 @@ export async function setUse(turn, effect, on, source = "switch") {
   logEvent({ event: "switch_changed", request_no: turn.rn, memory_id: effect.memory_id, value: on ? "on" : "off", source });
   const off = [...turn.effects, ...turn.unchanged].filter(e => turn.off.has(e.memory_id));
   const banner = turn.querySelector(".banner");
+  // The server continues a reply from the answer on screen. With one memory off that answer is already here.
+  if (off.length < 2) post(`/api/regenerate/${turn.rn}`, { exclude: [...turn.off] }).catch(() => {});
   if (!off.length) {
     banner.hidden = true;
     showAnswer(turn, turn.original, true);
+    if (turn.colours) paint(turn);
     announce("Answer updated with all your memories.");
     return;
   }

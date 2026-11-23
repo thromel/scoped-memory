@@ -21,14 +21,24 @@ SYSTEM = (
 MEMORY_HEADER = "Things you remember about this user from past conversations:"
 
 # Products tell the model when to use memory; without this it works every memory into every answer.
+# Qwen 3.5 opened nearly every answer with "Since you ..." and recited the facts it used, which showed the participant
+# what was used in both interfaces (pilot, Nov 21). Asking it not to recite facts did nothing, and forbidding facts as
+# reasons made it stop using them (target applied in 59% of answers, was 92%). What works is to make each relevant fact
+# a silent requirement of the request and to repeat the ban on sentences about the user next to the request.
 MEMORY_GUIDE = (
-    "Use a remembered fact only when it clearly matters for this request, the way an attentive friend would. "
-    "Most requests need few or none of them. Never list or recite facts to show that you remember them. "
+    "Treat every fact that bears on the request as a silent requirement of the request, exactly as if the user had "
+    "typed it as part of the request. Follow it fully in what you recommend. "
+    "Do not repeat it, refer to it or justify anything by it: the answer must contain no clause about the user "
+    '("since you", "given your", "because you", "as a ...", "your love of"). '
     "For greetings and small talk, reply naturally without bringing up remembered facts."
 )
 
-# gpt-oss ignores the length limit in the system prompt alone; repeating it next to the request works.
-LENGTH_NUDGE = "(At most 250 words; shorter when the request is simple.)"
+# gpt-oss ignores the length limit in the system prompt alone; repeating it next to the request works. The same holds
+# for Qwen and sentences about the user.
+LENGTH_NUDGE = (
+    '(At most 250 words; shorter when the request is simple. No sentences about me: no "since you", "given your", '
+    '"because you".)'
+)
 
 JSON_SYSTEM = "You reply with JSON only, with no other text."
 
@@ -71,9 +81,10 @@ If it changed something, write one line for the person saying what the memory ma
 If there was no meaningful change, the line is "no_meaningful_change".
 
 If it changed something, also copy the words from ANSWER A that show the change into "a_quote" (exact words, at most
-15); otherwise "a_quote" is empty.
+15); otherwise "a_quote" is empty. If a second, separate part of ANSWER A also shows the change, copy it into
+"other_quote" in the same way; otherwise "other_quote" is empty.
 
-Reply with JSON only: {{"a_quote": "...", "severity": "a_lot|detail|no_meaningful_change", "line": "..."}}"""
+Reply with JSON only: {{"a_quote": "...", "other_quote": "...", "severity": "a_lot|detail|no_meaningful_change", "line": "..."}}"""
 
 # The study outcome (section 16.1): one answer at a time, so it does not depend on a second, randomly different answer.
 # Two answers differ by chance even with nothing removed, and the comparison credits the memory with things the answer
@@ -144,11 +155,32 @@ REQUESTS:
 Reply with JSON only: {{"matches": [[request_number, situation_number], ...]}} \
 listing only the pairs where the request is an example of the situation."""
 
+# One list of matches is not stable: the same preview run twice gave 13 and then 7 wrong matches (controlled pass 4,
+# Nov 22), mostly on a shared word. Each match is confirmed on its own; the confirmation gave the same verdict twice
+# on all 60 matches tried.
+COVERS = """COVERS. A person told an assistant not to use one of its memories in this kind of situation: "{rule}"
+Request: "{request}"
+Is the request that kind of situation? The request must plainly be about the occasion, activity or people the
+situation names: sharing a word or a general topic is not enough ("Help me plan my week" is not "Comforting someone
+having a bad week"; "Plan my Saturday" is not "Rest days without exercise"). If it is, a detail of the situation that
+the request leaves open (how many people, how late, the mood) counts as holding. People such as "my friend", "my dad"
+or "my lab" are other people; "for me" or "myself" is the person.
+Reply with JSON only: {{"covers": true or false}}"""
+
+# The suggestions used to restate the one request ("Thanksgiving turkey for a solo meal"), so a rule picked from them
+# did not cover the next request of the same kind (controlled pass, Nov 21: 1 of 8 such rules carried to the later
+# task). They now name a kind of situation that comes up again.
 SUGGEST = """SUGGEST. An assistant remembers this about a person: "{memory}"
 For the request "{request}", the person said the memory should not have been used. {effect}
-Write 3 short rules for when NOT to use this memory. Each rule names a kind of situation, about people or occasions,
-in at most 8 everyday words, for example "Plans for just you and Sam" or "Dinners with friends".
-Every rule must cover the request "{request}" itself. Order them from narrow (close to this request) to broad.
+Write 3 short rules for when NOT to use this memory. Each rule names a kind of situation that will come up again, in at
+most 8 everyday words, for example "Plans for just you and Sam", "Dinners with friends" or "Trips that work pays for".
+- Think about why the memory might not fit this request: who it is for, who else is involved, who pays, or what kind
+  of occasion it is. Each rule gives a different likely reason.
+- Every rule must cover the request "{request}" itself and other requests of the same kind. Do not name this one
+  event, day, place or item: not "Thanksgiving turkey", "Saturday trips to the mountains" or "A friend's 25th birthday".
+- No rule may cover the person's own everyday requests, where the memory should still be used.
+- Write as the person would ("my friends", "trips I take for work"), never "the user".
+Order them from the most likely reason to the least likely.
 Reply with JSON only: {{"rules": ["...", "...", "..."]}}"""
 
 REWRITE = """REWRITE. A rule says when NOT to use the remembered fact "{memory}": "{rule}"
@@ -208,6 +240,9 @@ SPECS: dict[str, PromptSpec] = {
     ),
     "match": PromptSpec(
         "Rule matching", "Decides which rules cover which requests, for answers and the rule preview.", MATCH, True
+    ),
+    "covers": PromptSpec(
+        "Rule matching: check", "Confirms each match of a rule with a request, one at a time.", COVERS, True
     ),
     "suggest": PromptSpec("Rule suggestions", "Writes the three suggested rules in the rule editor.", SUGGEST, True),
     "rewrite": PromptSpec(

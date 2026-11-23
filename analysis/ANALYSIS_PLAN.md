@@ -24,8 +24,8 @@ removal kept out of the prompt counts as not applied without judging.
   of the human with Claude. If kappa is below 0.6, the judge rules are revised and re-checked before any study data is
   scored.
 - Pre-study check (Nov 20, 768 pre-test answers): Claude and Qwen 3.5 122B agreed on 87% (kappa 0.74). On the final
-  task prompts (`pretest/claude_check.csv`), Claude said "applied" for 92% of answers written with the target memory
-  (404 of 440) and 4% of answers written without it (16 of 396).
+  task prompts and answer instructions (Nov 21, `pretest/claude_check.csv`), Claude said "applied" for 93% of answers
+  written with the target memory (406 of 436) and 3% of answers written without it (8 of 242).
 
 ## Primary analysis
 Mixed-effects logistic regression on `set_success`: fixed effects interface and period; random intercepts

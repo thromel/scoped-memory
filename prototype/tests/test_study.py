@@ -91,7 +91,7 @@ def test_task_order_never_puts_a_later_task_right_after_its_conflict() -> None:
 
 
 def test_fewer_than_eight_matching_sets_waits_for_the_researcher(tmp_path) -> None:
-    few = {"sets": [s for s in TASK_SETS["sets"] if s["topic"] in ("spending", "food", "household")]}
+    few = {"sets": [s for s in TASK_SETS["sets"] if s["topic"] in ("spending", "food", "watching")]}
     (tmp_path / "study").mkdir()
     (tmp_path / "study" / "task_sets.json").write_text(json.dumps(few))
     (tmp_path / "study" / "questionnaire.json").write_text(json.dumps(QUESTIONNAIRE))
@@ -166,11 +166,21 @@ def test_rule_preview_lists_only_completed_tasks(client) -> None:
         items = client.post("/api/memories/m01/preview", json={"text": "Work", "request_no": 1}).json()["items"]
         return [x["text"] for x in items if not x["example"]]
 
-    assert own() == []
+    assert own() == [a[0]["prompt"]]  # the request the rule is written for, and no task that is still to come
     client.patch("/api/study", json={"task_i": 1})
     assert own() == [a[0]["prompt"]]
     shown = [e["shown_task_ids"] for e in events(client) if e["event"] == "rule_preview_changed"]
-    assert shown == [[], [a[0]["task_id"]]]
+    assert shown == [[a[0]["task_id"]], [a[0]["task_id"]]]
+
+
+def test_a_removed_memory_typed_in_again_keeps_its_id(client) -> None:
+    study = ready(client, cell=1)
+    client.patch("/api/study", json={"step": 2})
+    client.post("/api/study/phase", json={"phase": "tasks", "version": 0})
+    m = study["original_memories"][0]
+    client.delete(f"/api/memories/{m['id']}")
+    assert client.post("/api/memories", json={"text": m["text"].upper()}).json()["id"] == m["id"]
+    assert client.post("/api/memories", json={"text": m["text"]}).json()["id"] != m["id"]  # it is already there
 
 
 def finish_interface(client, tasks: list[dict]) -> None:
