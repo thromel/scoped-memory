@@ -340,6 +340,18 @@ class RecordingMock(MockClient):
         return super().complete_json(system, user, model)
 
 
+def test_a_memory_removed_during_a_task_is_named_under_the_next_answer(tmp_path) -> None:
+    with make_client(tmp_path) as client:
+        study = ready(client, cell=1)  # Memory List first
+        first = study["interface_tasks"][0][0]
+        client.post("/api/study/phase", json={"phase": "tasks", "version": 0})
+        send(client, first)
+        last = client.get("/api/memories").json()[-1]  # the relevance step does not pick it (it takes the first ones)
+        client.delete(f"/api/memories/{last['id']}")
+        number = send(client, first, "That doesn't suit me.")
+        assert {"id": last["id"], "text": last["text"]} in client.get(f"/api/effects/{number}").json()["no_longer"]
+
+
 def test_measured_effect_uses_edits_and_removals(tmp_path) -> None:
     """Section 16.1 and 16.5: the effect is logged in Memory List too, an edited target is compared with its new text,
     and a removed target counts as no effect, with the note "I no longer have"."""

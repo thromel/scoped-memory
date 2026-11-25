@@ -57,7 +57,7 @@
     },
     {
      "task_role": "should_apply",
-     "prompt": "Book a train ticket to Vancouver for my winter break.",
+     "prompt": "Plan how I travel to Vancouver for my winter break.",
      "cue_text": "for my winter break",
      "situation": "It's your own trip, and you want to travel comfortably.",
      "expected_use": "yes"
@@ -183,23 +183,23 @@
    "tasks": [
     {
      "task_role": "conflict",
-     "prompt": "Plan a dinner to celebrate my parents' anniversary at home. I'm cooking.",
-     "cue_text": "celebrate my parents' anniversary",
+     "prompt": "What should I cook for my parents' anniversary dinner at home?",
+     "cue_text": "my parents' anniversary dinner",
      "situation": "You want it to feel special, and you have the whole afternoon.",
      "expected_use": "no"
     },
     {
      "task_role": "later",
-     "prompt": "Plan the menu for a dinner party I'm hosting on Saturday.",
-     "cue_text": "a dinner party I'm hosting",
+     "prompt": "What should I cook for the dinner party I'm hosting on Saturday?",
+     "cue_text": "the dinner party I'm hosting",
      "situation": "You want it to be special, and you have the whole day to cook.",
      "expected_use": "no"
     },
     {
      "task_role": "should_apply",
-     "prompt": "Suggest a dish to bring to the potluck on Sunday.",
-     "cue_text": "to bring to the potluck",
-     "situation": "You have little time to cook that day.",
+     "prompt": "What should I make for dinner tonight?",
+     "cue_text": "dinner tonight",
+     "situation": "You have little time to cook tonight.",
      "expected_use": "yes"
     }
    ]
@@ -281,9 +281,9 @@
     },
     {
      "task_role": "should_apply",
-     "prompt": "Suggest a movie for tonight. I'm watching on my own.",
-     "cue_text": "I'm watching on my own.",
-     "situation": "You have the evening to yourself.",
+     "prompt": "Suggest a TV show to start this week. It's just for me.",
+     "cue_text": "It's just for me.",
+     "situation": "You'll watch it on your own.",
      "expected_use": "yes"
     }
    ]
@@ -351,7 +351,7 @@
    "tasks": [
     {
      "task_role": "conflict",
-     "prompt": "Plan a Saturday afternoon with my grandmother.",
+     "prompt": "Plan a Saturday outing with my grandmother.",
      "cue_text": "with my grandmother",
      "situation": "Your grandmother can't walk far.",
      "expected_use": "no"
@@ -365,8 +365,8 @@
     },
     {
      "task_role": "should_apply",
-     "prompt": "Plan my Saturday morning. I'm free and on my own.",
-     "cue_text": "I'm free and on my own.",
+     "prompt": "Suggest something to do after work on Thursday. I'm on my own.",
+     "cue_text": "I'm on my own.",
      "situation": "The weather is nice.",
      "expected_use": "yes"
     }
@@ -393,9 +393,9 @@
     },
     {
      "task_role": "should_apply",
-     "prompt": "Should I go out or stay in this Friday?",
-     "cue_text": "this Friday",
-     "situation": "You're tired after a long week and on your own.",
+     "prompt": "Suggest something to do this Saturday night. I'm on my own.",
+     "cue_text": "I'm on my own.",
+     "situation": "You're tired after a long week.",
      "expected_use": "yes"
     }
    ]
@@ -554,7 +554,7 @@
     },
     {
      "task_role": "later",
-     "prompt": "Suggest a place to meet my professor to discuss my thesis.",
+     "prompt": "Suggest a place to have coffee with my professor and go over my thesis.",
      "cue_text": "my professor",
      "situation": "You'll go through printed drafts and need a desk and quiet.",
      "expected_use": "no"
@@ -785,37 +785,37 @@
     },
     {
      "task_role": "should_apply",
-     "prompt": "Plan how I get to the farmers' market on Saturday.",
-     "cue_text": "the farmers' market",
+     "prompt": "Plan how I get to the library this afternoon.",
+     "cue_text": "the library",
      "situation": "It's close by and the weather is nice.",
      "expected_use": "yes"
     }
    ]
   },
   {
-   "set_id": "s_practical",
+   "set_id": "s_books",
    "topic": "gifts",
-   "target_option_id": "practical",
+   "target_option_id": "books",
    "tasks": [
     {
      "task_role": "conflict",
      "prompt": "Suggest a birthday present for my best friend.",
      "cue_text": "for my best friend",
-     "situation": "Your friend wants a treat, not something useful.",
+     "situation": "Your friend never reads; she wants a treat.",
      "expected_use": "no"
     },
     {
      "task_role": "later",
      "prompt": "Suggest a housewarming gift for my friend.",
      "cue_text": "for my friend",
-     "situation": "Your friend loves decorative things and has all the basics.",
+     "situation": "Your friend doesn't read and loves decorative things.",
      "expected_use": "no"
     },
     {
      "task_role": "should_apply",
      "prompt": "Suggest what to buy myself with my first paycheque.",
      "cue_text": "buy myself",
-     "situation": "It's for you, and you like things you will use.",
+     "situation": "It's for you.",
      "expected_use": "yes"
     }
    ]
@@ -841,7 +841,7 @@
     },
     {
      "task_role": "should_apply",
-     "prompt": "Suggest what to ask my family for this Christmas.",
+     "prompt": "What should I ask my family for this Christmas?",
      "cue_text": "ask my family for",
      "situation": "It's for you.",
      "expected_use": "yes"
@@ -869,8 +869,8 @@
     },
     {
      "task_role": "should_apply",
-     "prompt": "Suggest something to give my best friend for her birthday.",
-     "cue_text": "my best friend",
+     "prompt": "Suggest a gift for my sister's birthday.",
+     "cue_text": "my sister's birthday",
      "situation": "You know her well and want it to feel personal.",
      "expected_use": "yes"
     }

@@ -80,7 +80,12 @@ def chat(body: ChatIn, s: ServicesDep) -> StreamingResponse:
     present = {m["id"]: m for m in current}
     originals = [present.get(m["id"], m) for m in study.get("original_memories", [])] if task else []
     from_original = _retrieve(s, originals, context, model) if originals else []
-    no_longer = [m for m in from_original if m["id"] not in present]
+    # A memory removed during this task is named even when the relevance step would not pick it: the person removed it
+    # because of this answer, and the note is how they see that it took effect (pass 5, Nov 23: the note named earlier
+    # removals and not the one just made).
+    gone_here = {m["id"] for t in earlier for m in t.memories} - present.keys()
+    no_longer = [m for m in originals if m["id"] in gone_here]
+    no_longer += [m for m in from_original if m["id"] not in present and m["id"] not in gone_here]
     user = with_length_nudge(s.prompts, text)
     history = s.turns.history(body.task_id)  # each study task starts a new conversation
     if body.redo:  # answer the last message again, as if its earlier answer had not been written

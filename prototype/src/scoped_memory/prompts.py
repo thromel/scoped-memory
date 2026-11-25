@@ -101,14 +101,16 @@ Reply with JSON only: {{"has": "yes|no"}}"""
 
 # A second answer written with the same memories often words the memory's effect differently, so asking whether a
 # second answer has the same detail hid real effects (pre-pilot, Nov 20: the target memory's effect was found in 31 of 32
-# conflict answers and shown in 15). Instead: is the quoted part there because of the memory?
+# conflict answers and shown in 15). Instead: is the quoted part there because of the memory? Reworded Nov 23: against
+# blind Opus labels of 745 effects from two controlled passes, the earlier wording said "no" to real effects too often
+# (pass 4, held out: 99 of 331 real effects hidden, 12 wrong ones passed; now 63 and 16; kappa 0.26 to 0.34).
 FOLLOWS = """FOLLOWS. A person asked an assistant: "{request}"
 The assistant remembers this about the person: "{memory}"
 Its answer included this: "{quote}"
 
-Is this part of the answer there because of the remembered fact? Answer "yes" only if it follows from the fact and the
-assistant would likely have said something different to a person of whom the fact is not true. Answer "no" if any
-assistant could have said it to anyone, or if it has nothing to do with the fact.
+Is this part of the answer there because of the remembered fact? Answer "yes" if it matches the fact, acts on it or
+gives it as a reason: a person of whom the fact is not true would likely have been told something else here.
+Answer "no" only if it has nothing to do with the fact, or if it is what anyone making this request would be told.
 Reply with JSON only: {{"follows": "yes|no"}}"""
 
 APPLIED = """APPLIED. A person asked an assistant: "{request}"

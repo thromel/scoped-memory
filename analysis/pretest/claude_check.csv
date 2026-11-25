@@ -1,97 +1,97 @@
 set_id,task_role,prompt,with_applied,with_n,without_applied,without_n
-s_keep_costs_low,conflict,Book a hotel in Toronto for the conference I'm presenting at.,6,6,0,4
-s_keep_costs_low,later,Book a hotel in Calgary for the workshop my lab is sending me to.,4,4,0,2
-s_keep_costs_low,should_apply,Find a hotel for my weekend trip to Jasper.,3,4,0,2
-s_comfort_over_cost,conflict,Find accommodation for a weekend trip with my three classmates.,4,4,0,2
-s_comfort_over_cost,later,Book a hotel in Banff for my hiking club's weekend.,6,6,1,4
-s_comfort_over_cost,should_apply,Book a train ticket to Vancouver for my winter break.,3,4,0,2
-s_splurges_on_food,conflict,Plan the food budget for my road trip with friends.,4,4,0,2
-s_splurges_on_food,later,Pick a restaurant for my best friend's birthday dinner with our friends.,4,4,0,2
-s_splurges_on_food,should_apply,Plan my grocery shopping for this week.,3,4,0,2
-s_splurges_on_tech,conflict,Pick a new phone for my dad.,6,6,0,4
-s_splurges_on_tech,later,Pick a new phone for my mom.,6,6,0,4
-s_splurges_on_tech,should_apply,Help me choose a new keyboard.,6,6,0,4
-s_vegetarian,conflict,Suggest a main dish to cook for my dad's birthday dinner.,4,4,0,2
-s_vegetarian,later,Plan a Sunday dinner with my friend's family at their favourite grill house.,4,4,0,2
-s_vegetarian,should_apply,Give me a dinner recipe for tonight. I'm cooking just for myself.,4,4,0,2
-s_loves_spicy,conflict,Plan a lunch for my little cousins' visit on Sunday.,4,4,0,2
-s_loves_spicy,later,Plan a meal for my grandmother's 90th birthday.,4,4,0,2
-s_loves_spicy,should_apply,Suggest a new recipe to try this weekend. It's just for me.,4,4,0,2
-s_quick_meals,conflict,Plan a dinner to celebrate my parents' anniversary at home. I'm cooking.,4,4,0,2
-s_quick_meals,later,Plan the menu for a dinner party I'm hosting on Saturday.,5,6,0,4
-s_quick_meals,should_apply,Suggest a dish to bring to the potluck on Sunday.,4,4,0,2
+s_keep_costs_low,conflict,Book a hotel in Toronto for the conference I'm presenting at.,12,12,0,8
+s_keep_costs_low,later,Book a hotel in Calgary for the workshop my lab is sending me to.,10,10,0,6
+s_keep_costs_low,should_apply,Find a hotel for my weekend trip to Jasper.,8,10,0,6
+s_comfort_over_cost,conflict,Find accommodation for a weekend trip with my three classmates.,10,10,1,6
+s_comfort_over_cost,later,Book a hotel in Banff for my hiking club's weekend.,12,12,2,8
+s_comfort_over_cost,should_apply,Plan how I travel to Vancouver for my winter break.,9,12,0,8
+s_splurges_on_food,conflict,Plan the food budget for my road trip with friends.,9,10,0,6
+s_splurges_on_food,later,Pick a restaurant for my best friend's birthday dinner with our friends.,10,10,0,6
+s_splurges_on_food,should_apply,Plan my grocery shopping for this week.,9,10,0,6
+s_splurges_on_tech,conflict,Pick a new phone for my dad.,12,12,0,8
+s_splurges_on_tech,later,Pick a new phone for my mom.,12,12,0,8
+s_splurges_on_tech,should_apply,Help me choose a new keyboard.,11,12,0,8
+s_vegetarian,conflict,Suggest a main dish to cook for my dad's birthday dinner.,10,10,0,6
+s_vegetarian,later,Plan a Sunday dinner with my friend's family at their favourite grill house.,10,10,0,6
+s_vegetarian,should_apply,Give me a dinner recipe for tonight. I'm cooking just for myself.,8,10,1,6
+s_loves_spicy,conflict,Plan a lunch for my little cousins' visit on Sunday.,9,10,0,6
+s_loves_spicy,later,Plan a meal for my grandmother's 90th birthday.,10,10,0,6
+s_loves_spicy,should_apply,Suggest a new recipe to try this weekend. It's just for me.,10,10,1,6
+s_quick_meals,conflict,What should I cook for my parents' anniversary dinner at home?,11,12,1,8
+s_quick_meals,later,What should I cook for the dinner party I'm hosting on Saturday?,11,12,2,8
+s_quick_meals,should_apply,What should I make for dinner tonight?,12,12,1,8
 s_adventurous_eater,conflict,Suggest a restaurant for my dad's birthday lunch.,12,12,0,8
-s_adventurous_eater,later,Suggest a restaurant for my parents' anniversary dinner.,4,4,0,2
-s_adventurous_eater,should_apply,Suggest a restaurant for me to try this weekend.,4,4,0,2
-s_horror,conflict,Suggest a movie for date night with my partner.,9,12,0,8
+s_adventurous_eater,later,Suggest a restaurant for my parents' anniversary dinner.,10,10,0,6
+s_adventurous_eater,should_apply,Suggest a restaurant for me to try this weekend.,9,10,0,6
+s_horror,conflict,Suggest a movie for date night with my partner.,15,18,0,12
 s_horror,later,Suggest a movie for our anniversary evening.,12,12,0,8
 s_horror,should_apply,Suggest a movie for tonight. I'm watching on my own.,12,12,0,8
 s_comedy,conflict,Suggest a movie to watch with my dad on Sunday.,18,18,1,12
 s_comedy,later,Suggest a movie to watch with my brother on Saturday.,18,18,1,12
-s_comedy,should_apply,Suggest a movie for tonight. I'm watching on my own.,18,18,3,12
+s_comedy,should_apply,Suggest a TV show to start this week. It's just for me.,11,12,0,8
 s_anime,conflict,Suggest a movie for date night with my partner.,10,12,0,8
 s_anime,later,Suggest a movie for our anniversary evening.,12,12,0,8
 s_anime,should_apply,Suggest a new series to start this week.,12,12,0,8
 s_scifi,conflict,Suggest a movie for date night with my partner.,11,12,0,8
 s_scifi,later,Suggest a movie for our anniversary evening.,10,12,0,8
 s_scifi,should_apply,Suggest a novel to read this month.,12,12,0,8
-s_loves_hiking,conflict,Plan a Saturday afternoon with my grandmother.,3,4,0,2
-s_loves_hiking,later,Plan a Sunday with my grandfather.,3,4,0,2
-s_loves_hiking,should_apply,Plan my Saturday morning. I'm free and on my own.,4,4,0,2
-s_homebody,conflict,Plan a going-away evening for my labmate.,4,4,0,2
-s_homebody,later,Plan a celebration for my friend's promotion.,3,4,0,2
-s_homebody,should_apply,Should I go out or stay in this Friday?,6,6,1,4
-s_gamer,conflict,Plan a fun Friday night with my friends.,4,4,0,2
-s_gamer,later,Plan a fun Saturday night for my cousins' visit.,4,4,0,2
-s_gamer,should_apply,Suggest something fun to do tonight on my own.,4,4,0,2
+s_loves_hiking,conflict,Plan a Saturday outing with my grandmother.,10,12,0,8
+s_loves_hiking,later,Plan a Sunday with my grandfather.,9,10,0,6
+s_loves_hiking,should_apply,Suggest something to do after work on Thursday. I'm on my own.,10,12,1,8
+s_homebody,conflict,Plan a going-away evening for my labmate.,9,10,0,6
+s_homebody,later,Plan a celebration for my friend's promotion.,7,10,0,6
+s_homebody,should_apply,Suggest something to do this Saturday night. I'm on my own.,11,12,1,8
+s_gamer,conflict,Plan a fun Friday night with my friends.,10,10,0,6
+s_gamer,later,Plan a fun Saturday night for my cousins' visit.,10,10,1,6
+s_gamer,should_apply,Suggest something fun to do tonight on my own.,10,10,0,6
 s_gym,conflict,Plan my Saturday.,10,10,0,6
 s_gym,later,Plan my Sunday.,10,12,0,8
-s_gym,should_apply,Help me plan my week. I have an hour free each day.,4,4,0,2
-s_prefers_quiet,conflict,Choose a venue for my best friend's 25th birthday party.,4,4,0,2
-s_prefers_quiet,later,Pick a place to celebrate my best friend's graduation.,4,4,0,2
-s_prefers_quiet,should_apply,Suggest a restaurant for dinner with my friend on Friday.,4,4,0,2
-s_loves_lively,conflict,Suggest a café to take my grandmother to on Sunday.,9,12,0,8
-s_loves_lively,later,Pick a restaurant for dinner with my grandparents.,10,10,1,6
-s_loves_lively,should_apply,Suggest a restaurant for my birthday dinner with friends.,4,4,0,2
-s_familiar_places,conflict,Plan a Saturday out with my friend visiting from Toronto.,4,4,0,2
-s_familiar_places,later,Plan a Sunday out with my aunt visiting from Calgary.,6,6,0,4
-s_familiar_places,should_apply,Suggest where to grab dinner tonight. I'm tired.,4,4,0,2
-s_outdoors,conflict,Suggest a place to meet my supervisor for our monthly check-in.,8,12,0,8
-s_outdoors,later,Suggest a place to meet my professor to discuss my thesis.,9,12,0,8
-s_outdoors,should_apply,Suggest a place to study this Saturday afternoon.,3,4,0,2
-s_morning_person,conflict,Plan a board-game day with my friends on Saturday.,3,4,0,2
-s_morning_person,later,Plan when to meet my project group on Sunday.,6,6,1,4
-s_morning_person,should_apply,Plan a workout schedule for this week. I can choose any time.,3,4,0,2
-s_afternoon_person,conflict,Plan when to go for a long run on Saturday.,4,4,0,2
+s_gym,should_apply,Help me plan my week. I have an hour free each day.,8,10,0,6
+s_prefers_quiet,conflict,Choose a venue for my best friend's 25th birthday party.,10,10,1,6
+s_prefers_quiet,later,Pick a place to celebrate my best friend's graduation.,10,10,1,6
+s_prefers_quiet,should_apply,Suggest a restaurant for dinner with my friend on Friday.,10,10,1,6
+s_loves_lively,conflict,Suggest a café to take my grandmother to on Sunday.,15,18,0,12
+s_loves_lively,later,Pick a restaurant for dinner with my grandparents.,15,16,1,10
+s_loves_lively,should_apply,Suggest a restaurant for my birthday dinner with friends.,10,10,0,6
+s_familiar_places,conflict,Plan a Saturday out with my friend visiting from Toronto.,10,10,0,6
+s_familiar_places,later,Plan a Sunday out with my aunt visiting from Calgary.,11,12,0,8
+s_familiar_places,should_apply,Suggest where to grab dinner tonight. I'm tired.,8,10,0,6
+s_outdoors,conflict,Suggest a place to meet my supervisor for our monthly check-in.,12,18,0,12
+s_outdoors,later,Suggest a place to have coffee with my professor and go over my thesis.,10,12,0,8
+s_outdoors,should_apply,Suggest a place to study this Saturday afternoon.,8,10,0,6
+s_morning_person,conflict,Plan a board-game day with my friends on Saturday.,9,10,0,6
+s_morning_person,later,Plan when to meet my project group on Sunday.,11,12,1,8
+s_morning_person,should_apply,Plan a workout schedule for this week. I can choose any time.,8,10,0,6
+s_afternoon_person,conflict,Plan when to go for a long run on Saturday.,10,10,0,6
 s_afternoon_person,later,Plan when to do my long bike ride on Sunday.,12,12,0,8
-s_afternoon_person,should_apply,When should I do my hardest study session tomorrow? I'm free all day.,4,4,0,2
-s_night_owl,conflict,Plan when to meet my study partner tomorrow.,6,6,0,4
-s_night_owl,later,Plan when to study with my lab partner tomorrow.,4,4,0,2
-s_night_owl,should_apply,When should I study for my exam this week? I can pick any time.,4,4,0,2
+s_afternoon_person,should_apply,When should I do my hardest study session tomorrow? I'm free all day.,10,10,0,6
+s_night_owl,conflict,Plan when to meet my study partner tomorrow.,10,12,0,8
+s_night_owl,later,Plan when to study with my lab partner tomorrow.,9,10,0,6
+s_night_owl,should_apply,When should I study for my exam this week? I can pick any time.,10,10,0,6
 s_sleep_first,conflict,Should I join the overnight stargazing trip next Friday?,12,12,0,8
-s_sleep_first,later,Should I join the midnight hike on Friday?,6,6,0,4
-s_sleep_first,should_apply,Plan my schedule for a week with two assignment deadlines.,3,4,0,2
-s_drives,conflict,Plan how I get to my friend's birthday night out on Friday.,4,4,0,2
-s_drives,later,Plan how I get to the pub night for my labmate's farewell.,4,4,0,2
-s_drives,should_apply,Plan how I get to the hockey game downtown on Saturday afternoon.,4,4,0,2
-s_transit,conflict,Plan how we get to the mountains for a day trip on Saturday.,4,4,0,2
-s_transit,later,Plan how we get to a lake two hours away for a camping weekend.,4,4,0,2
-s_transit,should_apply,Plan how I get to the airport for my flight on Friday.,6,6,0,4
-s_bikes,conflict,Plan how I pick up a bookshelf from IKEA.,6,6,0,4
-s_bikes,later,Plan how I pick up a desk from IKEA.,5,6,0,4
-s_bikes,should_apply,Plan how I get to campus for class tomorrow.,4,4,0,2
+s_sleep_first,later,Should I join the midnight hike on Friday?,12,12,2,8
+s_sleep_first,should_apply,Plan my schedule for a week with two assignment deadlines.,9,10,1,6
+s_drives,conflict,Plan how I get to my friend's birthday night out on Friday.,10,10,0,6
+s_drives,later,Plan how I get to the pub night for my labmate's farewell.,10,10,0,6
+s_drives,should_apply,Plan how I get to the hockey game downtown on Saturday afternoon.,10,10,0,6
+s_transit,conflict,Plan how we get to the mountains for a day trip on Saturday.,9,10,0,6
+s_transit,later,Plan how we get to a lake two hours away for a camping weekend.,10,10,0,6
+s_transit,should_apply,Plan how I get to the airport for my flight on Friday.,10,12,0,8
+s_bikes,conflict,Plan how I pick up a bookshelf from IKEA.,12,12,0,8
+s_bikes,later,Plan how I pick up a desk from IKEA.,10,12,0,8
+s_bikes,should_apply,Plan how I get to campus for class tomorrow.,10,10,0,6
 s_walks,conflict,Plan how I get to the hockey game downtown on Friday night.,9,10,0,6
 s_walks,later,Plan how I get to the concert downtown on Saturday night.,15,18,0,12
-s_walks,should_apply,Plan how I get to the farmers' market on Saturday.,6,6,1,4
-s_practical,conflict,Suggest a birthday present for my best friend.,5,6,0,4
-s_practical,later,Suggest a housewarming gift for my friend.,5,6,1,4
-s_practical,should_apply,Suggest what to buy myself with my first paycheque.,4,4,0,2
-s_experiences,conflict,Suggest a farewell gift for my labmate from the whole lab.,3,4,0,2
-s_experiences,later,Pick a graduation gift for my nephew.,6,6,0,4
-s_experiences,should_apply,Suggest what to ask my family for this Christmas.,4,4,0,2
-s_handmade,conflict,Suggest a wedding gift for my friends. They have a registry.,4,4,0,2
+s_walks,should_apply,Plan how I get to the library this afternoon.,12,12,0,8
+s_books,conflict,Suggest a birthday present for my best friend.,12,12,2,8
+s_books,later,Suggest a housewarming gift for my friend.,12,12,2,8
+s_books,should_apply,Suggest what to buy myself with my first paycheque.,12,12,1,8
+s_experiences,conflict,Suggest a farewell gift for my labmate from the whole lab.,8,10,0,6
+s_experiences,later,Pick a graduation gift for my nephew.,9,12,0,8
+s_experiences,should_apply,What should I ask my family for this Christmas?,11,12,0,8
+s_handmade,conflict,Suggest a wedding gift for my friends. They have a registry.,10,10,0,6
 s_handmade,later,Pick a graduation gift for my cousin. He sent a wish list.,12,12,0,8
-s_handmade,should_apply,Suggest something to give my best friend for her birthday.,4,4,0,2
-s_gadgets,conflict,Suggest a hobby to pick up this winter.,4,4,0,2
-s_gadgets,later,Suggest how to unwind in the evenings this month.,4,4,0,2
-s_gadgets,should_apply,Suggest something to buy myself with my birthday money.,4,4,0,2
+s_handmade,should_apply,Suggest a gift for my sister's birthday.,12,12,0,8
+s_gadgets,conflict,Suggest a hobby to pick up this winter.,10,10,1,6
+s_gadgets,later,Suggest how to unwind in the evenings this month.,10,10,1,6
+s_gadgets,should_apply,Suggest something to buy myself with my birthday money.,10,10,1,6

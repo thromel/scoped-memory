@@ -216,9 +216,9 @@
    "text": "What kind of things do you value most?",
    "options": [
     {
-     "option_id": "practical",
-     "text": "Practical, useful things",
-     "memory_text": "Prefers practical, useful things"
+     "option_id": "books",
+     "text": "Books and reading",
+     "memory_text": "Loves books"
     },
     {
      "option_id": "experiences",

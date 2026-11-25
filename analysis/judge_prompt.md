@@ -11,7 +11,8 @@ participant and interface. The rules are the same as the app's `APPLIED` prompt 
    Save them as `judge/verdicts_1.csv` and `judge/verdicts_2.csv`.
 3. `uv run python -m scoped_memory.score merge study-data-all.zip judge/ scored/` puts pass 1 in
    `target_applied_first_answer` and pass 2 in `target_applied_again` (their disagreement is the judge's noise).
-4. `python3 analysis/compute_metrics.py scored/ --pretest analysis/pretest/pretest_results.csv`
+4. `uv run --with statsmodels --with matplotlib python analysis/compute_metrics.py scored/` (no `--pretest`: every set
+   is kept, and `pretest/pretest_results.csv` predates the current task sets)
 
 ## Instructions given to each judging agent
 For each row, decide independently, using exactly these rules:
@@ -58,3 +59,14 @@ the fact, or empty), one row per item.
   `pretest/claude_check.csv`. Lowest: `s_horror` conflict, 9 of 12.
   `s_adventurous_eater` conflict and `s_sleep_first` conflict are at about 6 of 10.
 - The label sheet and its key were rebuilt from these answers.
+
+## Fourth run (top-up and revision, Nov 23 2026)
+- Every task with fewer than 10 judged answers with the target memory, or below 80% with it or above 15% without, got
+  6 more answers with and 4 without, from new memory profiles (780 answers). 19 tasks were weak on the combined counts.
+- 12 tasks were reworded and kept only after two rounds on different memory profiles. "Prefers practical, useful
+  things" was replaced by "Loves books" (set `s_books`): with the practical memory the judge said "applied" in 58 to 70%
+  of answers, because practical gifts read as what anyone would get; with books, 12 of 12 on each task.
+- `pretest/claude_check.csv` now holds every task's combined counts: 1019 of 1096 with the memory (93%), 30 of 698
+  without (4%), at least 10 and 6 per task. Still weakest: `s_outdoors` conflict 12 of 18 and `s_homebody` later 7 of
+  10 (five and two rewordings tried); six tasks are at 2 of 8 without the memory.
+- A second Claude pass over 400 answers of the watching sets, in a new order, agreed with the first on 93% (kappa 0.85).
