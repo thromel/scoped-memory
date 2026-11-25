@@ -10,6 +10,22 @@ const WHO = ["Just me", "Me and others", "Only others"];
 const OWN_RULE = "__own";
 const TOO_BROAD = 0.8;  // share of preview requests above which the rule probably means "remove the memory"
 
+/** Save a rule on the memory, leave the memory out of this answer, and offer Undo. */
+export async function saveRule(turn, effect, text) {
+  const memoryId = effect.memory_id;
+  await post(`/api/memories/${memoryId}/rules`, { text });
+  await renderMemories();
+  if (!turn.off.has(memoryId)) setUse(turn, effect, false, "rule_saved");
+  toast(`Rule saved. I won't use ${quote(effect.memory_text)} for ${lowerFirst(text)}.`, async () => {
+    const memory = state.memories.find(m => m.id === memoryId);
+    const rule = memory?.rules?.find(r => r.text === text);
+    if (rule) {
+      await del(`/api/memories/${memoryId}/rules/${rule.id}`);
+      renderMemories();
+    }
+  });
+}
+
 export async function openRuleEditor(turn, effect) {
   const panel = $("#rule-editor");
   panel.hidden = false;
@@ -128,18 +144,8 @@ export async function openRuleEditor(turn, effect) {
 
   save.onclick = async () => {
     const text = ruleText();
-    await post(`/api/memories/${memoryId}/rules`, { text });
     close();
-    await renderMemories();
-    if (!turn.off.has(memoryId)) setUse(turn, effect, false, "rule_saved");
-    toast(`Rule saved. I won't use ${quote(effect.memory_text)} for ${lowerFirst(text)}.`, async () => {
-      const memory = state.memories.find(m => m.id === memoryId);
-      const rule = memory?.rules?.find(r => r.text === text);
-      if (rule) {
-        await del(`/api/memories/${memoryId}/rules/${rule.id}`);
-        renderMemories();
-      }
-    });
+    await saveRule(turn, effect, text);
   };
 
   const closeButton = iconButton("x", "Close");

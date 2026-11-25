@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from scoped_memory.llm import MockClient
 
-from .conftest import add_memories, make_client
+from .conftest import add_memories, chat, make_client
 
 
 def test_add_edit_remove_restore(client) -> None:
@@ -75,3 +75,15 @@ def test_a_match_counts_only_if_it_is_confirmed_on_its_own(tmp_path) -> None:
     preview = client.post(f"/api/memories/{memory['id']}/preview", json={"text": "Dinner plans", "request_no": 0})
     stop = {item["text"] for item in preview.json()["items"] if item["stop"]}
     assert stop == {"Suggest a restaurant for a family dinner on Sunday."}  # not the dinner recipes
+
+
+def test_the_one_click_rule_covers_the_request_it_is_offered_on(client) -> None:
+    (memory,) = add_memories(client, "Has two young kids.")
+    number, _ = chat(client, "Suggest dinners out")
+    url = f"/api/memories/{memory['id']}/quick"
+    quick = client.post(url, json={"text": "Suggest dinners out", "request_no": number}).json()
+    assert quick["rule"] == "Dinners with friends"
+    assert quick["stops"] or quick["keeps"]  # the check line has something to say
+    number, _ = chat(client, "Plan a date night")
+    none = client.post(url, json={"text": "Plan a date night", "request_no": number}).json()
+    assert none["rule"] is None  # no suggestion covers it, so the menu has no one-click item

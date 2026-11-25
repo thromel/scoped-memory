@@ -158,6 +158,23 @@ def preview_rule(memory_id: str, body: RuleCheckIn, s: ServicesDep) -> dict:
     return {"items": items}
 
 
+@router.post("/{memory_id}/quick")
+def quick_rule(memory_id: str, body: RuleCheckIn, s: ServicesDep) -> dict:
+    """The one-click item in the menu on a highlighted phrase: the first suggested rule, with what it would stop and
+    keep among the person's own requests. No rule if it does not cover the request it is offered on."""
+    rules = suggest_rules(memory_id, body, s)["rules"]
+    items = preview_rule(memory_id, RuleCheckIn(text=rules[0], request_no=body.request_no), s)["items"] if rules else []
+    covers_now = any(x["current"] and x["stop"] for x in items)
+    own = [x for x in items if not x["current"] and not x["example"]] or [x for x in items if x["example"]]
+    out = {
+        "rule": rules[0] if covers_now else None,
+        "stops": [x["text"] for x in own if x["stop"]],
+        "keeps": [x["text"] for x in own if not x["stop"]],
+    }
+    s.log("quick_rule_offered", memory_id=memory_id, request_no=body.request_no, **out)
+    return out
+
+
 @router.post("/{memory_id}/fix-rule")
 def fix_rule(memory_id: str, body: RuleFixIn, s: ServicesDep) -> dict:
     """Reword a rule after the person says the preview put a request on the wrong side."""

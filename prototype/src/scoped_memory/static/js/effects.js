@@ -2,10 +2,10 @@
 // and effect lines with the Use switch and Fix menu (Version 3).
 
 import { getJSON, logEvent, post } from "./api.js";
-import { announce, chevron, el, quote, svg } from "./dom.js";
+import { announce, chevron, el, lowerFirst, quote, svg } from "./dom.js";
 import { showAnswer } from "./chat.js";
 import { editMemory, removeMemory } from "./memories.js";
-import { openRuleEditor } from "./rules.js";
+import { openRuleEditor, saveRule } from "./rules.js";
 import { state } from "./state.js";
 
 const LINES_SHOWN = 3;
@@ -47,8 +47,13 @@ function highlight(turn, effect) {
     range.setStart(node, from);
     range.setEnd(node, to);
     const mark = el("mark", { className: `mem c${turn.colours.get(effect.memory_id)}`, title: quote(effect.memory_text), tabIndex: 0 });
-    mark.onclick = () => point(turn, effect, "highlight");
-    mark.onkeydown = e => { if (e.key === "Enter") point(turn, effect, "highlight"); };
+    // The menu opens at the phrase, as a spelling menu does at a word.
+    const open = () => {
+      logEvent({ event: "highlight_opened", request_no: turn.rn, memory_id: effect.memory_id, source: "highlight" });
+      toggleMenu(turn, effect, effect.row, effect.fix, mark);
+    };
+    mark.onclick = open;
+    mark.onkeydown = e => { if (e.key === "Enter") open(); };
     range.surroundContents(mark);
   }
   return true;
@@ -69,7 +74,6 @@ function point(turn, effect, source) {
   const targets = [effect.row, ...turn.querySelectorAll(`mark.c${turn.colours.get(effect.memory_id)}`)];
   (source === "chip" && targets[1] ? targets[1] : effect.row).scrollIntoView({ block: "nearest", behavior: "smooth" });
   targets.forEach(t => { t.classList.add("flash"); setTimeout(() => t.classList.remove("flash"), 1200); });
-  if (source === "highlight") effect.input.focus({ preventScroll: true });
 }
 
 /** Version 3, live: a chip per memory being checked, then its highlight in the answer and its line, as each check
@@ -258,6 +262,7 @@ function effectLine(turn, effect) {
       el("label", { className: "switch" }, input, "Use"),
       fix));
   fix.onclick = () => toggleMenu(turn, effect, line, fix);
+  effect.fix = fix;
   return line;
 }
 
@@ -300,22 +305,35 @@ export async function setUse(turn, effect, on, source = "switch") {
   announce(`Answer updated without ${names}.`);
 }
 
-/** The Fix menu: four actions, always in this order. */
-function toggleMenu(turn, effect, line, fix) {
-  const open = line.querySelector(".menu");
-  if (open) {
-    open.remove();
-    fix.setAttribute("aria-expanded", "false");
-    fix.focus();
+/** The Fix menu, under the memory's line or at its highlighted phrase (anchor): the same actions in the same order. */
+function toggleMenu(turn, effect, line, fix, anchor) {
+  if (effect.closeMenu) {
+    effect.closeMenu();
+    (anchor || fix).focus();
     return;
   }
-  logEvent({ event: "fix_opened", request_no: turn.rn, memory_id: effect.memory_id });
-  const choose = (action, run) => () => {
-    logEvent({ event: "fix_chosen", request_no: turn.rn, memory_id: effect.memory_id, action });
+  logEvent({ event: "fix_opened", request_no: turn.rn, memory_id: effect.memory_id, source: anchor ? "highlight" : "line" });
+  const outside = e => { if (!menu.contains(e.target) && e.target !== fix && e.target !== anchor) effect.closeMenu(); };
+  effect.closeMenu = () => {
     menu.remove();
     fix.setAttribute("aria-expanded", "false");
+    document.removeEventListener("click", outside);
+    effect.closeMenu = null;
+  };
+  const choose = (action, run) => () => {
+    logEvent({ event: "fix_chosen", request_no: turn.rn, memory_id: effect.memory_id, action });
+    effect.closeMenu();
     run();
   };
+  // One click saves the first suggested rule; the hint says what else it would stop and keep (checked on the server).
+  const quick = el("li", {}, el("button", { disabled: true }, "Finding a situation", el("small", { textContent: "One moment." })));
+  post(`/api/memories/${effect.memory_id}/quick`, { text: turn.text, request_no: turn.rn }).then(({ rule, stops, keeps }) => {
+    if (!rule) return quick.remove();
+    const hint = [stops.length ? `Also stops: ${stops.slice(0, 2).join("; ")}` : "",
+      keeps.length ? `Keeps: ${keeps.slice(0, 2).join("; ")}` : ""].filter(Boolean).join(" ");
+    quick.replaceChildren(el("button", { onclick: choose("quick_rule", () => saveRule(turn, effect, rule)) },
+      `Not for ${lowerFirst(rule)}`, el("small", { textContent: hint || "Saved as a rule." })));
+  }).catch(() => quick.remove());
   const item = (label, hint, action, run) =>
     el("li", {}, el("button", { onclick: choose(action, run) }, label, el("small", { textContent: hint })));
   const menu = el("ul", { className: "menu" },
@@ -323,13 +341,23 @@ function toggleMenu(turn, effect, line, fix) {
       if (!line.querySelector(".kept")) line.querySelector(".what").append(el("div", { className: "kept", textContent: "✓ Kept" }));
     }),
     item("Not for this answer", "Leave it out here only.", "not_this_answer", () => setUse(turn, effect, false, "fix")),
-    item("Not for things like this", "Teach me when not to use it.", "not_things_like_this", () => openRuleEditor(turn, effect)),
+    quick,
+    item("Not for things like this", "Choose or write the situation yourself.", "not_things_like_this", () => openRuleEditor(turn, effect)),
     item("It's out of date", "Edit or remove this memory.", "out_of_date", () => {
       const memory = state.memories.find(m => m.id === effect.memory_id);
       if (memory) editMemory(memory);
     }));
-  line.append(menu);
+  if (anchor) {
+    const box = turn.getBoundingClientRect(), at = anchor.getBoundingClientRect();
+    menu.classList.add("at-phrase");
+    menu.style.top = `${at.bottom - box.top + 4}px`;
+    menu.style.left = `${Math.max(0, Math.min(at.left - box.left, box.width - 340))}px`;
+    turn.append(menu);
+  } else {
+    line.append(menu);
+  }
   fix.setAttribute("aria-expanded", "true");
   menu.querySelector("button").focus();
-  menu.onkeydown = e => { if (e.key === "Escape") toggleMenu(turn, effect, line, fix); };
+  menu.onkeydown = e => { if (e.key === "Escape") toggleMenu(turn, effect, line, fix, anchor); };
+  setTimeout(() => document.addEventListener("click", outside));
 }
