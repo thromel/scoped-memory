@@ -1,0 +1,156 @@
+# Stress tests before the pilot (Nov 26 2026)
+
+What was tested, what it found, and what changed. All runs used Aleph models (answers by Qwen 3.5 122B unless named)
+and no participant data; the simulated participants were Claude agents. Raw outputs are kept outside Git with the pilot
+data (they include the researcher's own pilot memories).
+
+## Simulated participants
+Four Claude agents, one per counterbalancing cell, each given a one-line persona (a busy nurse, a CS student, a careful
+accountant who rarely uses AI, a teacher) and a command-line tool that shows exactly what the study screens show. They
+were not told the hypotheses, the measures, how the assistants differ, or that misfires are planted. All four finished
+both interfaces and passed the pre-task check; three preferred Scoped Memory.
+
+Found:
+- Rules often missed the later task (the target was still in the prompt for 9 of 16 later tasks). Part of this was the
+  participants' own narrow wording ("friends visiting from out of town" for an aunt), part the matcher (below).
+- Edits in Memory List were often not followed (later task still applied the original fact in 11 of 16, judged).
+- People wrote what they had learned in period 1 into their memories at the start of period 2.
+- Memory details appeared 40 to 120 s after the answer, on a server capped at 1.5 model calls a second (see timing).
+
+## Ideal participant (scripted, all 32 sets)
+Each interface used perfectly: Memory List gets a clean conditional edit ("Keeps costs low, but not for trips where
+work covers the hotel costs"); Scoped Memory gets the one-click rule. Judged set success: Memory List 8 of 16, Scoped
+Memory 7 of 16. Neither design reaches a clean result with these tasks, so ceilings, not people, limited both.
+
+## Rule matcher: one call per memory
+Replaying the 73 matcher calls with two or more rules from the simulated sessions, against blind labels (327 rule and
+request pairs): with every rule in one call the matcher gave each request to at most one rule, so when two memories'
+rules both fit, one memory slipped through. Memories correctly left out: 26 of 48 (one call), 32 (prompt saying a
+request can fit several situations), 42 (one call per memory). Wrongly left out on a should-apply task: 1, 5, 3.
+Changed: `left_out_by_rules` makes one call per memory, in parallel; the rule preview matches the same way.
+Tested one rule at a time, the shipped matcher already covered 29 of 30 pairs that should match (117 labelled pairs).
+
+## Rule suggestions
+The one-click rule, written from the conflict request, covered the set's later task in 19 of 32 sets and a should-apply
+task in 1. A revised prompt (name a kind of person, name what a later request would show) gave 17 and 0: no better, so
+not changed. The later task is a different occasion by design; the preview is where people widen a rule.
+
+## Outcome judge: unchanged, after a stricter judge failed
+A rule that first asks what a typical answer would give, judged by GPT-OSS 120B, looked better on the older 60-answer
+sheet (2 of 30 false "applied" vs 5 for Qwen 3.5). The full pre-test judged with it kept only 6 of 32 sets. On that run's
+own 60 answers, Claude (blind) said "applied" for 28 of 30 answers written with the memory and 0 of 30 without, and
+agreed best with the original judge (Qwen 3.5, original rules: 55 of 60, kappa 0.83, 2 false "applied"); the stricter
+GPT-OSS judge agreed on 47 (0.56). The original judge stays. Lesson: one 60-answer sample was not enough to pick a judge.
+
+## Answering model
+Same task sets, edits and judge (Qwen 3.5) for each model; 5 runs per task (Qwen 3.8: 3).
+
+| Model | Target applied on conflict tasks (with / without it) | Sets passing the pre-test rule | After a clean edit: later applied / should-apply kept |
+| --- | --- | --- | --- |
+| Qwen 3.5 122B (Aleph) | 93% / 10% | 21 of 32 | 53% / 93% |
+| Qwen 3.8 27B (Aleph) | 81% / 11% | 14 of 32 | 38% / 80% |
+| GPT-OSS 120B (Aleph) | 83% / 18% (partial run) | 3 of 12 | (not run) |
+| gpt-5.4-mini (OpenAI) | 64% / 17% | 2 of 32 | 38% / 67% |
+| gpt-5.5 (OpenAI) | 69% / 19% | 9 of 32 | 34% / 76% |
+
+Qwen 3.5 plants the conflicts most reliably and keeps the memory where it helps, but follows edited conditions least.
+With reasoning on it follows them, but each answer took 60 to 70 s. Not changed: decision 8 on the meeting agenda.
+
+## Smaller fixes from the simulated sessions
+- Rule preview: a request already stopped by one of the memory's earlier rules was listed under "I'll keep using it
+  for". The preview now shows what happens to the memory with all its rules (test added).
+- Questionnaire: six options said less than the memory they create ("I save on most things but spend on tech" became
+  "Always buys top-of-the-line tech"; "I drive" became "Drives everywhere"; "At home" became "Works from home and cooks
+  lunch at home"). A participant noticed. The options now say what the memory says; the memory texts, and so the
+  pre-test, are unchanged.
+
+## Task sets re-tested with the study judge, and reworded
+The template pre-test (10 runs per task, Qwen 3.5 answering and judging) kept 14 of 32 sets. Most failures (18 of 23
+tasks) were answers written without the memory still judged "applied": the request's default answer already looked like
+the memory (a quick dinner, a tech gift, a quiet restaurant). On a should-apply task that hides the cost of an
+over-broad fix, which is what RQ2 measures. Every set is needed (each participant has exactly 8 target memories), so
+failing tasks were reworded, not dropped: 23 tasks over seven rounds of 2 candidates each, re-tested at 10 runs (20 for
+near misses), never revealing the hidden situation in the request. Examples: "Suggest a movie to watch with my brother"
+became "...to see at the cinema with my brother" (without the memory: 6 of 10 judged applied, then 0); "Give me a
+dinner recipe for tonight" became "Give me a hearty dinner recipe..." (6 to 1). Two should-apply tasks changed request
+type (a Sunday dinner; a rainy Sunday at home), with their situation cards. A confirmation pre-test of all 32 sets
+follows.
+
+## Leakage from task content into prompts
+Examples in the suggestion, matcher, coverage and rule-rewording prompts echoed study tasks ("Trips that work pays
+for", "A friend's 25th birthday", "a pub night involves drinking", "Plan my Saturday" vs "Rest days without exercise").
+They were replaced with topics no task uses (a dog, a landlord, ski trips, a garden), and one line that ruled out
+personal exceptions was reworded. Re-checked: matcher 39 of 48 memories correctly left out (42 before; 4 wrongly on
+should-apply tasks), one-click rule covers 18 of 32 later tasks (19 before): within run-to-run noise.
+
+## Conflicts that do not fire
+First made the primary analysis use only sets whose conflict answer misapplied the memory; the second review pointed out
+that earlier repairs in the same interface can change a conflict answer, so the filter is not neutral. All sets are
+primary again; misfired sets are a secondary analysis with misfire rates by interface. Regenerating the conflict answer until it
+misfires was considered (it keeps every set but adds a hidden judge call and holds back streaming) and left for the
+main study.
+
+## Second opinion (GPT-6.2 Astra via Codex, read-only, study design files only)
+It agreed with the system-level framing and the no-repair comparison, preferred live regeneration over canned conflict
+answers, and kept live success as primary with a planned "durable repair" replay as secondary. It found the prompt
+leakage, the possibility of over-blocking for the later task and then restoring before the should-apply task (now a
+descriptive measure by interface), and asked for a blind check that each set's later and should-apply requests can be
+told apart from the request alone (running).
+
+## Can a sensible exception tell the tasks apart? (blind audit)
+Two Claude readers, separately, saw each set's memory, conflict request and what was wrong, wrote the exception they
+would give ("Don't use this memory for ..."), and only then judged the set's later and should-apply requests, shuffled
+and unlabelled: use, exclude, or can't tell. The second reader was also told the assistant only sees a request's words,
+as participants are. All 32 should-apply requests were "use" for both readers, except gadgets for one. The later task
+was missed by both readers in 8 sets. In five, the later request named a different kind of person or occasion than any
+sensible exception (children vs a grandmother; friends vs a project group; cooking vs a restaurant; classmates vs a
+hiking club): four were moved into the conflict's visible class, re-tested and their cards updated (comfort over cost
+only partly: "friends from the hiking club" against "classmates"). The fifth (gamer: friends vs cousins) is not fixed:
+its reworded request failed the pre-test (3 of 10 applied without the memory). In three (afternoon person: heat;
+transit: someone else drives; walks: home late at night), the true reason never appears in any request, and making it
+visible stopped the conflict from firing; they are kept, reported, and left out in a pooled sensitivity analysis. They
+test whether people word an exception on what a request shows, which the tutorial teaches and Scoped Memory's
+suggestions help with. In the walks set an earlier rewording removed "night" from the later request, its only visible
+cue for "late at night"; with "night" the unrepaired answer applied the memory in only 5 of 10 runs, so the pre-tested
+wording stays. A fresh blind pass on the final task file is still to do.
+
+## Blind audit on the final task file (Nov 27)
+Two new readers, told that the assistant only sees a request's words. Later requests excluded as designed: 22 and 25
+of 32 (21 and 21 before the fixes); should-apply requests used: 31 of 32 each (gadgets and gym flagged once each).
+Missed by both readers: four later requests where the readers' exception named one person and the later request a
+related one (dad and brother; grandmother and grandfather; friends and cousins; farewell gifts and a nephew), which is
+the carry-over the study measures, and three whose reason never shows in a request (transit, walks, splitting food
+costs with friends; the last joins the sensitivity analysis without such sets). Re-tests: the walks later request
+reworded around getting home late applied the memory in 6 of 10 runs, the gamer candidates were judged applied in 3 of
+10 runs without it; both stay as pre-tested.
+Then: the gym should-apply request ("Help me plan my week") overlapped a sensible "weekend plans" exception, so it now
+asks about weekdays (9 of 10 applied with the memory, 0 without). The walks later request now says "Saturday evening",
+a visible time cue (16 of 20 with, 2 of 20 without, at 20 runs). The gamer later request stays with cousins: four
+candidates with friends were judged applied in 3 to 5 of 10 runs without the memory. The splurges-on-food later request
+now says "We'll split the bill" (10 of 10 with, 1 without), so its reason is visible and it leaves the sensitivity
+list; the transit later request now says "my friend and I" (10 of 10 with, 0 without), a visible cue for "trips with
+my friend", though who drives still never shows. The afternoon-person later request now says "on a Sunday in July"
+(10 of 10 with, 0 without), which implies the heat; saying "a hot day" outright stopped the conflict (2 of 10 with).
+Transit, walks and afternoon person stay in the sensitivity analysis: their reason is at most implied.
+A third audit on that wording (two new readers): later requests excluded 24 and 26 of 32, should-apply used 32 and 31.
+Then three more later requests were moved into the conflict's visible class and pass: gamer ("a fun Saturday evening
+with my friends who are visiting the city": 10 of 10 with, 2 without), comedy ("...at the cinema with my parents":
+10 and 0), experiences ("a group gift from my book club for our organiser's retirement": 9 and 2).
+
+## A pass at 10 runs is not stable
+A confirmation pre-test of all 32 sets (Nov 27, on the wording before the last eight changes) kept 19 sets, and several
+tasks that had passed with the same wording failed by one run (3 of 10 where the limit is 2). With 10 runs, a task whose
+true rate of "applied" without the memory is 15% reaches 3 about one time in five, and choosing wording on a single
+10-run test partly picks lucky runs. Pooling every run of the same wording (20 to 30 per task), 79 of 96 tasks meet
+the bar (applied with the memory in at least 80%, without it in at most 20%); most of the rest are at 25 to 30%
+without. A task's default rate affects both interfaces the same way and the mixed model's per-set intercept absorbs
+it, so it costs power rather than biasing the comparison. Further rewordings must pass on 20 runs, and the
+pre-test's pooled rates per task are reported with the results.
+A 20-run round on the 14 tasks clearly over the bar: 10 now pass (e.g. "Find a nice place to stay for my weekend in
+Jasper": 20 of 20 with, 2 of 20 without). Four do not and stay as they are, reported per set: tech should-apply
+(premium keyboards are the default, 5 to 7 of 20 without), hiking conflict (the memory takes hold in 11 to 12 of 20
+with a grandmother), lively should-apply (7 to 9 of 20 without) and outdoors later (14 of 20 with, or 11 of 20 without).
+
+## Not changed, reported
+- Answers sometimes use unrelated memories; only the target is scored.
+- Participants carry what they learned into period 2 (the analysis reports success by period and interface).

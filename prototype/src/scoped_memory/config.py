@@ -38,6 +38,10 @@ class Config:
     api_key: str = ""
     base_url: str = ALEPH_URL
     default_model: str = "qwen35-122b"  # the model the task sets were pre-tested on
+    # The outcome judge (score.py, pretest.py). On 60 fresh pre-test answers it agreed with Claude's blind verdicts
+    # best with the APPLIED rules as they are (kappa 0.83; "applied" for 2 of 30 answers written without the memory).
+    # A stricter "typical answer" rule, and GPT-OSS 120B with it, did worse (kappa 0.56 to 0.70; Nov 26).
+    judge_model: str = "qwen35-122b"
     data_dir: Path = Path("data")
     study_dir: Path = Path("study")  # researcher-edited study content: the consent text
     mock: bool = False
@@ -56,6 +60,7 @@ class Config:
             api_key=env.get("TYK_KEY", "").strip(),
             base_url=env.get("BASE_URL", ALEPH_URL),
             default_model=env.get("MODEL", "qwen35-122b"),
+            judge_model=env.get("JUDGE_MODEL", "qwen35-122b"),
             data_dir=Path(env.get("SCOPED_MEMORY_DATA_DIR", "data")),
             study_dir=Path(env.get("SCOPED_MEMORY_STUDY_DIR", "study")),
             mock=env.get("MOCK") == "1",

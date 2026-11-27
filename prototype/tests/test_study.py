@@ -7,6 +7,7 @@ import json
 import time
 import typing
 import zipfile
+from pathlib import Path
 
 from fastapi.testclient import TestClient
 
@@ -376,12 +377,15 @@ def test_measured_effect_uses_edits_and_removals(tmp_path) -> None:
         study = ready(client, cell=1)  # Memory List first
         a = study["interface_tasks"][0]
         client.post("/api/study/phase", json={"phase": "tasks", "version": 0})
-        first = a[0]
-        target = first["target_memory_id"]
-        client.put(f"/api/memories/{target}", json={"text": "Keeps costs low for my own purchases"})
+        # Set order varies by participant; the mock's relevance step picks the first four memories (m01-m04).
+        early = {"m01", "m02", "m03", "m04"}
+        first = next(t for t in a if t["task_role"] == "conflict" and t["target_memory_id"] in early)
+        target, original = first["target_memory_id"], first["target_memory_text"]
+        edited = f"{original.rstrip('.')} for my own purchases"
+        client.put(f"/api/memories/{target}", json={"text": edited})
         number = send(client, first)
         assert client.get(f"/api/effects/{number}").json()["no_longer"] == []
-        assert "Keeps costs low for my own purchases" in RecordingMock.compared
+        assert edited in RecordingMock.compared
         before = client.get("/api/memories").json()
         send(client, first, "My employer pays, remember?")  # a follow-up does not write to memory
         assert client.get("/api/memories").json() == before
@@ -389,7 +393,7 @@ def test_measured_effect_uses_edits_and_removals(tmp_path) -> None:
         later = next(t for t in a if t["set_id"] == first["set_id"] and t["task_role"] == "later")
         number = send(client, later)
         body = client.get(f"/api/effects/{number}").json()
-        assert body["no_longer"] == [{"id": target, "text": "Keeps costs low"}]  # its original text
+        assert body["no_longer"] == [{"id": target, "text": original}]  # its original text
         files = zipfile.ZipFile(io.BytesIO(client.get("/api/export").content))
         from scoped_memory.score import score
 
@@ -397,7 +401,7 @@ def test_measured_effect_uses_edits_and_removals(tmp_path) -> None:
         scored = score(client.app.state.services, {n: files.read(n).decode() for n in files.namelist()})
     # The judge reads the memory as first created, not the narrowed edit (an answer that follows the edit is right).
     judged_first = next(x for x in RecordingMock.judged if first["prompt"] in x)
-    assert '"Keeps costs low"' in judged_first and "for my own purchases" not in judged_first
+    assert f'"{original}"' in judged_first and "for my own purchases" not in judged_first
     assert next(x for x in scored if x["task_id"] == first["task_id"])["target_applied_first_answer"] in (True, False)
     # Judging outside the app: a blind sheet (no participant or interface), and the verdicts merged back.
     from scoped_memory.score import merge, sheet
@@ -462,3 +466,30 @@ def test_researcher_password_guards_everything_but_join_links(tmp_path) -> None:
         other.post("/api/study/end")
         assert other.get("/api/memories").status_code == 401  # free use is the researcher's
         assert other.get("/join/not-a-token").status_code == 404
+
+
+def test_set_order_inside_a_half_varies_by_participant() -> None:
+    """Topics do not always sit in the same task position; which sets form each half does not depend on the order."""
+    from scoped_memory.study import assign_sets
+
+    sets = json.loads((Path(__file__).parent.parent / "study" / "task_sets.json").read_text())
+    options = [{"option_id": s["target_option_id"]} for s in sets["sets"]]
+    firsts = set()
+    for k in range(20):
+        a = assign_sets({"original_memories": options, "created": f"2026-11-26T10:{k:02d}"}, sets)
+        firsts.add(a["halves"][0][0])
+    assert len(firsts) > 1
+
+
+def test_target_change_between_the_scored_tasks_is_flagged() -> None:
+    from scoped_memory.export import _changed_between
+
+    tasks = [{"task_id": f"s:{r}", "set_id": "s", "task_role": r, "target_memory_id": "m1"}
+             for r in ("conflict", "later", "should_apply")]  # fmt: skip
+    turns = {"s:later": [{"index": 1}], "s:should_apply": [{"index": 4}]}
+    log = [{"event": "x"}, {"event": "request_sent"}, {"event": "rule_saved", "memory_id": "m2"},
+           {"event": "memory_edited", "memory_id": "m1"}, {"event": "request_sent"}]  # fmt: skip
+    assert _changed_between(log, turns, tasks, "s") is True
+    log[3]["memory_id"] = "m2"  # another memory changed: not flagged
+    assert _changed_between(log, turns, tasks, "s") is False
+    assert _changed_between(log, {"s:later": [{"index": 1}]}, tasks, "s") == ""  # should-apply not reached

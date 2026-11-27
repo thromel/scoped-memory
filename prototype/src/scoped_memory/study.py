@@ -58,7 +58,9 @@ def assign_sets(study: Study, task_sets: dict[str, Any]) -> dict[str, Any]:
     picked += [s for s in pool if s not in picked][: need - len(picked)]
     topics = list(dict.fromkeys(s["topic"] for s in task_sets["sets"]))
     picked.sort(key=lambda s: (topics.index(s["topic"]), s["set_id"]))
-    halves = [[s["set_id"] for s in picked[0::2]], [s["set_id"] for s in picked[1::2]]]
+    # Alternating by topic balances the halves; the order inside each half is then shuffled per participant, so a topic
+    # does not always sit in the same task position (review before the pilot, Nov 26).
+    halves = [rng.sample(h, len(h)) for h in ([s["set_id"] for s in picked[0::2]], [s["set_id"] for s in picked[1::2]])]
     return {"ok": True, "matched": [s["set_id"] for s in matched], "halves": halves,
             "sets": {s["set_id"]: s for s in picked}}  # fmt: skip
 

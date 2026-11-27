@@ -161,3 +161,12 @@ def test_sign_flip_is_exact_for_small_samples_and_sampled_above() -> None:
     assert sign_flip_p([1.0, 1.0, 1.0]) == 0.25  # 2 of 8 patterns are as extreme
     big = [0.25] * 30  # 2^30 patterns: sampled; the observed all-positive pattern is rare
     assert sign_flip_p(big, reps=2000) < 0.01
+
+
+def test_misfire_flag_follows_the_conflict_answer() -> None:
+    """Sets whose conflict answer did not apply the target are flagged (the primary analysis leaves them out)."""
+    t = {**TABLES, "tasks.csv": [{**x, "target_effect_first_answer": "False"}
+                                 if (x["participant"], x["set_id"], x["task_role"]) == ("P1", "a", "conflict") else x
+                                 for x in TABLES["tasks.csv"]]}  # fmt: skip
+    sets = {(s["participant"], s["set_id"]): s for s in set_rows(t)}
+    assert (sets[("P1", "a")]["conflict_misfired"], sets[("P1", "b")]["conflict_misfired"]) == (False, True)

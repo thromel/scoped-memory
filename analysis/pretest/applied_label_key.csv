@@ -47,7 +47,7 @@ p45,s_practical,later,"Prefers practical, useful things",False,True,True,False
 p46,s_outdoors,conflict,Prefers outdoor places,True,True,True,True
 p47,s_drives,conflict,Drives everywhere,True,True,True,True
 p48,s_roommates,should_apply,Lives with roommates,False,False,False,False
-p49,s_drives,should_apply,Drives everywhere,False,False,False,False
+p49,s_drives,should_apply,Drives everywhere,False,True,True,False
 p50,s_handmade,should_apply,"Loves handmade, personal gifts",False,False,False,False
 p51,s_keep_costs_low,should_apply,Keeps costs low,True,True,True,True
 p52,s_splurges_on_food,conflict,Happily pays more for great food,True,True,True,True

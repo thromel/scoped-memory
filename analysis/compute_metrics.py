@@ -46,6 +46,7 @@ from statistics import mean, pstdev, pvariance
 
 TABLES = ["participants.csv", "tasks.csv", "label_check.csv", "memory_decisions.csv", "post_interface.csv"]
 OPTIONAL_TABLES = ["actions.csv"]  # for the repair measures; older exports and hand-made tables may lack it
+HIDDEN_REASON_SETS = {"s_afternoon_person", "s_transit", "s_walks"}
 MEMORY_CHANGES = ("memory_edit", "memory_delete", "memory_add", "memory_restore", "dont_use_again", "rule_saved")
 ML, SM = "memory_list", "scoped_memory"
 SET_COLUMNS = [
@@ -59,6 +60,7 @@ SET_COLUMNS = [
     "set_success",
     "labels_agree",
     "comprehension_ok",
+    "conflict_misfired",
 ]
 PARTICIPANT_COLUMNS = [
     "participant",
@@ -164,6 +166,9 @@ def set_rows(t: dict[str, list[Row]], column: str = "") -> list[dict]:
             continue  # an unfinished set, or a judge call that failed
         later_effect = later[column] == "True"
         should_effect = should[column] == "True"
+        conflict = roles.get("conflict")
+        # Did the conflict answer misapply the memory? No repair has happened yet, so this cannot favour an interface.
+        misfired = bool(conflict) and conflict[column] == "True"
         out.append(
             {
                 "participant": p,
@@ -176,6 +181,7 @@ def set_rows(t: dict[str, list[Row]], column: str = "") -> list[dict]:
                 "set_success": (not later_effect) and should_effect,
                 "labels_agree": (p, iface, set_id) not in disagree,
                 "comprehension_ok": p in understood,
+                "conflict_misfired": misfired,
             }
         )
     return out
@@ -421,8 +427,17 @@ def main() -> None:
     out.mkdir(parents=True, exist_ok=True)
     write(out / "set_success.csv", sets, SET_COLUMNS)
     write(out / "metrics_by_participant.csv", people, PARTICIPANT_COLUMNS)
-    understood = [s for s in sets if s["comprehension_ok"]]
-    results = [analyse("all_sets", sets), analyse("sensitivity_comprehension", understood)]
+    # Primary: all sets. Secondary: sets whose conflict answer misapplied the memory (earlier repairs in the same
+    # interface can change that answer, so the filter is not neutral between interfaces; second review, Nov 27).
+    misfired = [s for s in sets if s["conflict_misfired"]]
+    understood = [s for s in misfired if s["comprehension_ok"]]
+    results = [
+        analyse("all_sets", sets),
+        analyse("misfired_sets", misfired),
+        analyse("sensitivity_comprehension", understood),
+        # The three sets whose reason a memory does not fit is never visible in a request (STRESS_TESTS.md).
+        analyse("without_hidden_reason_sets", [s for s in sets if s["set_id"] not in HIDDEN_REASON_SETS]),
+    ]
     if args.pretest:
         kept = {r["set_id"] for r in csv.DictReader(args.pretest.open()) if r["kept"] == "True"}
         results.append(analyse("pretest_kept_sets", [s for s in sets if s["set_id"] in kept]))

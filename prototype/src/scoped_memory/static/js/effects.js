@@ -218,9 +218,15 @@ function renderUsed(turn, box, note) {
     const memory = state.memories.find(m => m.id === effect.memory_id);
     const edit = el("button", { textContent: "Edit", className: "ghost", onclick: () => memory && editMemory(memory) });
     const remove = el("button", { textContent: "Remove", className: "ghost remove", onclick: () => memory && removeMemory(memory) });
+    // "Not relevant here", like ChatGPT's per-memory "Not relevant": this answer only, the same step as Scoped Memory's
+    // Use switch (decision 6, Nov 26). It does not carry to later answers in either interface.
+    const notHere = el("button", { textContent: "Not relevant here", className: "ghost" });
+    effect.input = { set checked(on) { notHere.textContent = on ? "Not relevant here" : "Use it here"; } };
+    notHere.onclick = () => setUse(turn, effect, turn.off.has(effect.memory_id), "not_relevant");
     edit.setAttribute("aria-label", `Edit ${quote(effect.memory_text)}`);
     remove.setAttribute("aria-label", `Remove ${quote(effect.memory_text)}`);
-    list.append(el("li", {}, el("strong", {}, svg("memory"), quote(effect.memory_text)), edit, remove));
+    notHere.setAttribute("aria-label", `${quote(effect.memory_text)} is not relevant to this answer`);
+    list.append(el("li", {}, el("strong", {}, svg("memory"), quote(effect.memory_text)), notHere, edit, remove));
   }
   box.replaceChildren(el("h3", { textContent: "Memories used" }), list, note);
 }

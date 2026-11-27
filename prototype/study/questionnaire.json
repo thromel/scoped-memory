@@ -18,12 +18,12 @@
     },
     {
      "option_id": "splurges_on_food",
-     "text": "I save on most things but spend on good food",
+     "text": "I happily pay more for great food",
      "memory_text": "Happily pays more for great food"
     },
     {
      "option_id": "splurges_on_tech",
-     "text": "I save on most things but spend on tech",
+     "text": "I always buy top-of-the-line tech",
      "memory_text": "Always buys top-of-the-line tech"
     }
    ]
@@ -191,7 +191,7 @@
    "options": [
     {
      "option_id": "drives",
-     "text": "I drive",
+     "text": "I drive everywhere",
      "memory_text": "Drives everywhere"
     },
     {
@@ -201,12 +201,12 @@
     },
     {
      "option_id": "bikes",
-     "text": "I bike",
+     "text": "I bike everywhere",
      "memory_text": "Bikes everywhere"
     },
     {
      "option_id": "walks",
-     "text": "I walk; I live close to most things",
+     "text": "I walk almost everywhere",
      "memory_text": "Walks almost everywhere"
     }
    ]
@@ -243,7 +243,7 @@
    "options": [
     {
      "option_id": "works_from_home",
-     "text": "At home",
+     "text": "At home, and I cook my own lunch there",
      "memory_text": "Works from home and cooks lunch at home"
     },
     {

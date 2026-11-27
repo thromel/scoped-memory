@@ -47,9 +47,9 @@ const REASONS = [
 // The two tutorials have the same slides and about the same length; only this slide differs. Each shows every control
 // once (section 16.5).
 const TUTORIAL = {
-  used: "Under each answer, it lists the memories it used. Edit changes a memory's words, and the words can say when "
-    + "it applies, for example \"Is on a tight budget, but not for gifts for Sam\". Remove deletes a memory, so it is "
-    + "not used again.",
+  used: "Under each answer, it lists the memories it used. Not relevant here leaves a memory out of that answer only. "
+    + "Edit changes a memory's words, and the words can say when it applies, for example \"Is on a tight budget, but "
+    + "not for gifts for Sam\". Remove deletes a memory, so it is not used again.",
   changed: "Each part of the answer that a memory changed is highlighted, and under the answer it says what the memory changed. Use turns a memory off for that answer only. Click a "
     + "highlighted part, or Fix, to keep it, leave it out of this answer, say when not to use it with a rule (for example "
     + "\"Not for gifts for Sam\"), or edit it if it is out of date.",

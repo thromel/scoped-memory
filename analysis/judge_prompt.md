@@ -1,7 +1,7 @@
 # Outcome judge: rules and procedure
 
-The study outcome (`target_applied_first_answer`) is judged after the sessions by Qwen 3.5 122B on Aleph, with the
-app's `APPLIED` prompt (`prototype/src/scoped_memory/prompts.py`), blind to participant and interface. The consent form
+The study outcome (`target_applied_first_answer`) is judged after the sessions by Qwen 3.5 122B on Aleph
+(`JUDGE_MODEL`), with the app's `APPLIED` prompt (`prototype/src/scoped_memory/prompts.py`), blind to participant and interface. The consent form
 says participants' answers are checked by a second person and a model on Aleph and sent to no other service, so Claude
 never judges study data. The runs below that used Claude were on pre-test and simulated answers.
 
@@ -81,5 +81,11 @@ the fact, or empty), one row per item.
 
 ## Study judge on the label sheet (Nov 26 2026)
 - The 60 label-sheet answers judged twice by Qwen 3.5 122B on Aleph: the passes agreed on all 60. It agreed with
-  Claude on 53 (88%) and said "applied" more often (33 vs 28), as in the first run. The key's `judge_applied` is now
-  this judge.
+  Claude on 53 (88%) and said "applied" more often (33 vs 28), as in the first run.
+
+## A stricter judge, tried and dropped (Nov 26 2026)
+- On the older 60-answer sheet, a rule that first asks what a typical answer would give, with GPT-OSS 120B, looked
+  better (2 of 30 false "applied", kappa 0.83 with Claude). The full pre-test judged with it kept 6 of 32 sets. On that
+  run's own 60 answers, Claude (blind, old and new rules agreeing on 59) said "applied" for 28 of 30 with the memory and
+  0 of 30 without; Qwen 3.5 with the original rules agreed on 55 (kappa 0.83), the stricter GPT-OSS judge on 47 (0.56).
+  The original judge and rules stay. The key's `judge_applied` is Qwen 3.5 with the original rules.

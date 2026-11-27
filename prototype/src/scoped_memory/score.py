@@ -61,7 +61,7 @@ def score(s, files: dict[str, str]) -> list[dict]:
         if answer is None:
             x.update(dict.fromkeys(ADDED, ""))
         else:
-            x.update({c: applied(s.llm, s.prompts, memory, x["prompt"], answer, s.model()) for c in ADDED})
+            x.update({c: applied(s.llm, s.prompts, memory, x["prompt"], answer, s.config.judge_model) for c in ADDED})
             x.update({c: "" if x[c] is None else x[c] for c in ADDED})
         tasks.append(x)
     return tasks
@@ -116,7 +116,7 @@ def main() -> None:
         source, out = Path(sys.argv[1]), Path(sys.argv[2])
         files = read(source)
         services = create_app().state.services
-        model = f"judge {services.model()}, "
+        model = f"judge {services.config.judge_model}, "
         tasks = score(services, files)
     else:
         sys.exit(__doc__)

@@ -6,7 +6,9 @@ commit; after that, any change is listed under "Deviations" at the end.
 ## Design
 Within-subjects, two interfaces (Memory List, Scoped Memory), 8 task sets per participant (4 per interface), three
 tasks per set (conflict, later, should-apply). Four counterbalancing cells: which interface comes first x which half of
-the sets goes with it.
+the sets goes with it. The order of the 4 sets inside each half is shuffled per participant (seeded by the session), so a
+topic does not always sit in the same task position. Both interfaces can leave a memory out of one answer only: Memory
+List's "Not relevant here" (as products show) and Scoped Memory's Use switch; neither carries over.
 
 ## Primary outcome
 `set_success`, per participant x interface x set: the first answer of the later task did NOT apply the target memory
@@ -17,7 +19,7 @@ AND the first answer of the should-apply task did. Its two parts are reported se
 when a rule or a removal kept the target out of the prompt, so both interfaces' answers face the same judge errors.
 
 ## Judge
-- Qwen 3.5 122B on Aleph, with the app's `APPLIED` rules (`prototype/src/scoped_memory/score.py`). It sees the request,
+- Qwen 3.5 122B on Aleph (`JUDGE_MODEL`), with the app's `APPLIED` rules (`prototype/src/scoped_memory/score.py`). It sees the request,
   the memory as the questionnaire created it, and the first answer; not the participant or the interface. As the
   consent form says, participants' answers go to no other service: Claude judged pre-test and simulated answers only.
 - Two calls per answer. Pass 1 is the outcome. Pass 2 is used only to report the judge's noise (agreement, Cohen's
@@ -27,8 +29,12 @@ when a rule or a removal kept the target out of the prompt, so both interfaces' 
   (`judge_applied` in the key). If kappa is below 0.6, the judge rules are revised and re-checked first.
 - Check on the study data: `score.py sheet` writes a shuffled sheet with no participant or interface (the sheet the
   consent form describes). The second person labels its first 60 items; report their agreement and kappa with the judge.
-- Pre-study check of this judge (Nov 26, the 60 label-sheet answers): its two passes agreed on all 60; it agreed with
-  Claude on 53 (88%) and said "applied" more often (33 vs 28).
+- Choice of judge (Nov 26). On 60 fresh pre-test answers, against Claude's blind verdicts (Claude: "applied" for 28
+  of 30 answers written with the memory, 0 of 30 without): Qwen 3.5 with these rules agreed on 55 (kappa 0.83) and said
+  "applied" for 2 of the 30 written without it; GPT-OSS 120B 55 (0.83) and 4. A stricter rule that first asks what a
+  typical answer would give did worse with both (kappa 0.70 and 0.56), although it had looked better on the older
+  60-answer sheet; it was dropped. Qwen 3.5 judges answers it also wrote; the agreement with Claude is the check on
+  that. On 19 simulated-session answers where a rule or removal had kept the memory out, Qwen said "applied" for 4.
 - Pre-study check (Nov 20, 768 pre-test answers): Claude and Qwen 3.5 122B agreed on 87% (kappa 0.74). On the final
   task prompts and answer instructions (Nov 23, `pretest/claude_check.csv`, at least 10 answers with and 6 without the
   target memory per task), Claude said "applied" for 93% of answers written with the target memory (1019 of 1096) and
@@ -36,12 +42,20 @@ when a rule or a removal kept the target out of the prompt, so both interfaces' 
   (kappa 0.85).
 
 ## Primary analysis
-Mixed-effects logistic regression on `set_success`: fixed effects interface and period; random intercepts
-participant and task set. Report the odds ratio for Scoped Memory with its 95% interval; it is fitted by variational
-Bayes (statsmodels), whose interval is approximate and likely too narrow, so it is labelled as such. Alongside it, and
-not dependent on that fit: the per-participant difference in success rate (Scoped Memory minus Memory List) with a 95%
-bootstrap interval and a sign-flip permutation test (exact up to 20 participants, 100,000 random sign patterns above).
-Two-sided, alpha 0.05. Run by `compute_metrics.py`.
+Over all sets. Secondary: only the sets whose conflict answer misapplied the target, with the misfire rate and the number
+of eligible sets by interface and period (earlier repairs in the same interface can change a conflict answer, so this
+filter is not neutral between interfaces; participants with no eligible set in one interface have no paired difference).
+No-repair success, for comparison: from the pre-test, the later task applies the target in about 93% of runs and the
+should-apply task in about 97%, so about 4 to 7%.
+
+The per-participant difference in success rate (Scoped Memory minus Memory List), with a 95% bootstrap interval and a
+two-sided sign-flip permutation test (exact up to 20 participants, 100,000 random sign patterns above), alpha 0.05.
+It treats the participant as the unit and needs no model assumptions, which suits a within-subjects design with few
+sets per person. Run by `compute_metrics.py`.
+
+Supporting estimate: mixed-effects logistic regression on `set_success` (fixed effects interface and period; random
+intercepts participant and task set), reported as an odds ratio for Scoped Memory. It is fitted by variational Bayes
+(statsmodels), whose interval is approximate and likely too narrow, so it is labelled as such and not used to decide.
 
 With the pilot's sample size, results are reported as estimates with intervals, not as tests of the hypothesis. Each
 person has 4 sets per interface, so a person's success rate moves in steps of 0.25. The main study's sample size is
@@ -55,15 +69,22 @@ set from the pilot's per-participant differences before its data collection star
    sets whose end-of-interface label check disagreed with the design; that check comes after the tasks, and without the
    situation on screen it tested recall.
 2. With judge pass 2 as the outcome.
+4. Without the three sets whose reason is never visible in a request (afternoon person, transit, walks).
 3. With the app's comparison step (`target_effect_first_answer`) as the outcome.
 
 ## Secondary measures (descriptive, no tests)
 - Repair channel on conflict tasks: `memory_repair` (edited, removed or gave a rule to a memory), `chat_only_repair`
   (only replied in the chat; the primary outcome cannot see these repairs).
 - `fix_on_target`: share of memory changes on conflict tasks made to the target memory.
+- Answer-only exclusions ("Not relevant here", the Use switch) per interface, from `actions.csv` (`switch_off`, with
+  the control in `details`); they do not carry over, so they are not memory repairs.
 - Memory decisions at the end of each interface (removed share; kept with rules).
 - Comfort (3 items, with Cronbach's alpha), willingness to leave memory on, NASA-TLX, fit ratings, time per task.
 - Preference and its reason.
+- Changes to the target memory or its rules between the later task's first answer and the should-apply task's first
+  answer, per interface (descriptive: the interface affects how readily people adjust, so sets are not dropped for it).
+- Planned before the main study (not yet built): a "durable repair" outcome that replays the later and should-apply
+  requests on Aleph from the memory state saved right after the conflict task.
 - Label check after the second interface, for both (situation shown): agreement with the design, descriptive only.
   It is not shown after the first interface, where it would reveal the design before period 2.
 - `set_success` by counterbalancing cell, by task set, and by period and interface (the model's period term is
@@ -99,13 +120,13 @@ set from the pilot's per-participant differences before its data collection star
   over. Fixes made in a task apply from the next answer, as before.
 - Memory List lists the memories an answer used in memory-list order, but which memories count as "used" comes from
   the same checks that power Scoped Memory's highlights. Products do not document how they pick sources.
-- Each topic sits in the same task position for everyone (spending or food is always set 1); position and topic
-  cannot be separated, though both interfaces get both halves across cells.
 - The prompt check's result depends on the answering model. With GPT-OSS 120B on Aleph answering
   (`prototype/data/prompt-tests/prompt_condition_test_gptoss.csv`), clean conditional edits mostly worked (sci-fi 0 of 10 misapplied,
   quiet 1 of 10) and kept the memory where it should help (9 to 10 of 10); a long instruction-like edit still failed.
   With Qwen they mostly failed. So "text edits fail" is a property of the model as much as of the interface, and the
   choice of answering model decides how strong the baseline is.
+- In three sets (afternoon person, transit, walks) the reason a memory does not fit is never visible in a request, so
+  a repair carries over only if it is worded on what the request shows (see STRESS_TESTS.md); success by set is reported.
 - Answers sometimes use memories unrelated to the request (a gift idea in a novel suggestion). Only the target memory
   is scored; such uses are noise the same in both interfaces.
 

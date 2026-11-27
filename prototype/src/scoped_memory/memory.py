@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Iterable
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 
 from .llm import ChatClient
@@ -119,11 +120,26 @@ EXAMPLE_REQUESTS = [
 def left_out_by_rules(
     llm: ChatClient, prompts: Prompts, memories: list[Memory], text: str, model: str
 ) -> dict[str, str]:
-    """Memories that one of their rules says not to use for this request: memory id -> the rule's id."""
-    rules = [(m["id"], r) for m in memories for r in m.get("rules", [])]
+    """Memories that one of their rules says not to use for this request: memory id -> the rule's id.
+
+    One matcher call per memory, in parallel. With every rule in one call the matcher gave each request to at most one
+    rule, so when two memories' rules both fit, one memory slipped through: replaying the 73 multi-rule calls of four
+    simulated sessions (Nov 26) against blind labels, one call left out 26 of 48 memories it should have, one call
+    per memory 42 (wrongly left out on a should-apply task: 1 vs 3)."""
+    with_rules = [m for m in memories if m.get("rules")]
+    if not with_rules:
+        return {}
+    with ThreadPoolExecutor(len(with_rules)) as pool:
+        found = pool.map(lambda m: _left_out_by_own_rules(llm, prompts, m, text, model), with_rules)
+    return {m["id"]: rule_id for m, rule_id in zip(with_rules, found, strict=True) if rule_id}
+
+
+def _left_out_by_own_rules(llm: ChatClient, prompts: Prompts, memory: Memory, text: str, model: str) -> str | None:
+    """The id of the first of this memory's rules that covers the request, or None."""
+    rules = memory["rules"]
     # Asked about one request alone, the matcher picks the nearest rule even when none fits (simulated sessions,
     # Nov 21: 6 of 34 matches were wrong, 1 with other requests alongside). So the examples go with it.
     requests = [text, *(q for q in EXAMPLE_REQUESTS if q != text)]
-    hits = match(llm, prompts, [r["text"] for _, r in rules], requests, model)
-    hits = [j for i, j in sorted(hits) if i == 0 and covers(llm, prompts, rules[j][1]["text"], text, model)]
-    return {rules[j][0]: rules[j][1]["id"] for j in hits}
+    hits = match(llm, prompts, [r["text"] for r in rules], requests, model)
+    found = (rules[j]["id"] for i, j in sorted(hits) if i == 0 and covers(llm, prompts, rules[j]["text"], text, model))
+    return next(found, None)

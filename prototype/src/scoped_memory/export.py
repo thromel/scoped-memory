@@ -28,7 +28,7 @@ COLUMNS = {
         "n_followups", "time_on_task_ms", "answer_ms_first", "controls_ms_first", "first_message_id",
         "final_message_id",
     ],
-    "sets.csv": ["participant", "interface", "period", "set_id", "labels_agree"],
+    "sets.csv": ["participant", "interface", "period", "set_id", "labels_agree", "target_changed_between_probes"],
     "label_check.csv": [
         "participant", "interface", "set_id", "task_id", "task_role", "expected_use", "answer", "agrees_with_design",
     ],
@@ -108,6 +108,20 @@ def _turns(log: list[Row]) -> dict[str, list[Row]]:
         elif e["event"] == "switch_changed" and same and e.get("memory_id"):
             same[-1]["off"][e["memory_id"]] = e.get("value") == "off"
     return turns
+
+
+MEMORY_CHANGE_EVENTS = {"memory_edited", "memory_removed", "memory_restored", "rule_saved", "rule_removed"}
+
+
+def _changed_between(log: list[Row], turns: dict[str, list[Row]], tasks: list[Row], set_id: str) -> bool | str:
+    """Did the target memory or its rules change between the later task's first message and the should-apply task's?
+    Then the two scored answers reflect different repairs (descriptive, per interface; review before the pilot)."""
+    roles = {x["task_role"]: x for x in tasks if x["set_id"] == set_id}
+    later, should = (turns.get(roles[r]["task_id"]) if r in roles else None for r in ("later", "should_apply"))
+    if not later or not should:
+        return ""
+    target, start, end = roles["later"]["target_memory_id"], later[0]["index"], should[0]["index"]
+    return any(e["event"] in MEMORY_CHANGE_EVENTS and e.get("memory_id") == target for e in log[start:end])
 
 
 def _last(log: list[Row], event: str, **match: Any) -> Row | None:
@@ -237,7 +251,9 @@ def tables(code: str, study: dict[str, Any], log: list[Row]) -> dict[str, list[R
             got = [answers.get(x["task_id"]) for x in mine if x["set_id"] == set_id]
             agree = all(answers.get(x["task_id"]) == x["expected_use"] for x in mine if x["set_id"] == set_id)
             t["sets.csv"].append({"participant": code, "interface": iface, "period": v + 1, "set_id": set_id,
-                                  "labels_agree": agree if all(got) else ""})  # fmt: skip
+                                  "labels_agree": agree if all(got) else "",
+                                  "target_changed_between_probes": _changed_between(log, turns, mine, set_id),
+                                  })  # fmt: skip
 
     rules_saved = []
     removed = {e.get("rule_id") for e in log if e["event"] == "rule_removed"}
@@ -252,8 +268,8 @@ def tables(code: str, study: dict[str, Any], log: list[Row]) -> dict[str, list[R
         if not (e.get("interface") and e.get("task_id")):
             continue
         action, details = ACTIONS.get(e["event"]), ""
-        if e["event"] == "switch_changed":
-            action = f"switch_{e.get('value')}"
+        if e["event"] == "switch_changed":  # details: which control (switch, fix, not_relevant, undo)
+            action, details = f"switch_{e.get('value')}", e.get("source", "")
         elif e["event"] == "request_sent":  # the first message is the task itself; later ones are corrections
             if e.get("redo"):  # "Answer again with your changes"
                 action = "answer_redone"

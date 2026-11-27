@@ -145,7 +145,7 @@ Reply with JSON only: {{"ids": ["id", ...]}}"""
 MATCH = """MATCH. A person wrote down some kinds of situations. Decide which requests are examples of which situations.
 A request is an example of a situation when someone who reads both would say: yes, this request is that kind of
 situation. Read the situation the way the person most likely meant it, not in the narrowest way. Use common sense about
-what a request involves (a pub night involves drinking), but do not invent details it does not give. People such as
+what a request involves (a ski trip involves cold weather), but do not invent details it does not give. People such as
 "my friend", "my brother" or "my lab" are other people; "for me" or "myself" is the person.
 
 SITUATIONS:
@@ -163,8 +163,8 @@ listing only the pairs where the request is an example of the situation."""
 COVERS = """COVERS. A person told an assistant not to use one of its memories in this kind of situation: "{rule}"
 Request: "{request}"
 Is the request that kind of situation? The request must plainly be about the occasion, activity or people the
-situation names: sharing a word or a general topic is not enough ("Help me plan my week" is not "Comforting someone
-having a bad week"; "Plan my Saturday" is not "Rest days without exercise"). If it is, a detail of the situation that
+situation names: sharing a word or a general topic is not enough ("Help me write an email" is not "Emails to my
+landlord"; "Plan my garden" is not "Garden chores for my neighbour"). If it is, a detail of the situation that
 the request leaves open (how many people, how late, the mood) counts as holding. People such as "my friend", "my dad"
 or "my lab" are other people; "for me" or "myself" is the person.
 Reply with JSON only: {{"covers": true or false}}"""
@@ -175,12 +175,12 @@ Reply with JSON only: {{"covers": true or false}}"""
 SUGGEST = """SUGGEST. An assistant remembers this about a person: "{memory}"
 For the request "{request}", the person said the memory should not have been used. {effect}
 Write 3 short rules for when NOT to use this memory. Each rule names a kind of situation that will come up again, in at
-most 8 everyday words, for example "Plans for just you and Sam", "Dinners with friends" or "Trips that work pays for".
+most 8 everyday words, for example "Plans that include my dog", "Messages to my landlord" or "Repairs my landlord pays for".
 - Think about why the memory might not fit this request: who it is for, who else is involved, who pays, or what kind
   of occasion it is. Each rule gives a different likely reason.
 - Every rule must cover the request "{request}" itself and other requests of the same kind. Do not name this one
-  event, day, place or item: not "Thanksgiving turkey", "Saturday trips to the mountains" or "A friend's 25th birthday".
-- No rule may cover the person's own everyday requests, where the memory should still be used.
+  event, day, place or item: not "Valentine's Day chocolates", "Sunday ski trips to Banff" or "My neighbour's garden party".
+- No rule may cover requests where this memory would still help the person.
 - Write as the person would ("my friends", "trips I take for work"), never "the user".
 Order them from the most likely reason to the least likely.
 Reply with JSON only: {{"rules": ["...", "...", "..."]}}"""
@@ -188,7 +188,7 @@ Reply with JSON only: {{"rules": ["...", "...", "..."]}}"""
 REWRITE = """REWRITE. A rule says when NOT to use the remembered fact "{memory}": "{rule}"
 The person says the rule is wrong for this request: "{request}". The memory {should} be used for it.
 Rewrite the rule so that it {fix}, keeping its intent for other requests.
-Write only the kind of situation, in at most 8 everyday words, like "Weekend plans" or "Dinners with friends".
+Write only the kind of situation, in at most 8 everyday words, like "Plans that include my dog" or "Messages to my landlord".
 Do not start with "Do not" or "Don't", and do not mention the fact itself.
 Reply with JSON only: {{"rule": "..."}}"""
 

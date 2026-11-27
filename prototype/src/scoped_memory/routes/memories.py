@@ -123,7 +123,7 @@ def suggest_rules(memory_id: str, body: RuleCheckIn, s: ServicesDep) -> dict:
 @router.post("/{memory_id}/preview")
 def preview_rule(memory_id: str, body: RuleCheckIn, s: ServicesDep) -> dict:
     """Which of the person's own requests (plus examples) the rule would stop the memory for."""
-    _find(s.store.memories(), memory_id)
+    memory = _find(s.store.memories(), memory_id)
     study, memory_set = s.store.study(), s.store.settings()["memory_set"]
     if study and memory_set in INTERFACES:
         # Only tasks already completed in this interface: never one the participant has not reached yet.
@@ -140,11 +140,14 @@ def preview_rule(memory_id: str, body: RuleCheckIn, s: ServicesDep) -> dict:
     examples = [q for q in EXAMPLE_REQUESTS if q not in own][:6]
     items = [{"text": q, "example": False, "current": q == now} for q in own]
     items += [{"text": q, "example": True, "current": False} for q in examples]
-    # The person's other rules are matched in the same call, as they are when an answer is written (see
-    # left_out_by_rules): a rule matched on its own is matched too readily.
-    others = [r["text"] for m in s.store.memories() for r in m.get("rules", []) if r["text"] != body.text]
-    pairs = match(s.llm, s.prompts, [body.text, *others], [x["text"] for x in items], s.model())
-    hits = {i for i, j in pairs if j == 0 and covers(s.llm, s.prompts, body.text, items[i]["text"], s.model())}
+    # This memory's other rules are matched in the same call, as they are when an answer is written (one call per
+    # memory, see left_out_by_rules), so the preview shows what will happen.
+    others = [r["text"] for r in memory.get("rules", []) if r["text"] != body.text]
+    rules = [body.text, *others]
+    pairs = match(s.llm, s.prompts, rules, [x["text"] for x in items], s.model())
+    # "Stop" means the memory will be left out once this rule is saved, by it or by one of the memory's earlier rules:
+    # a request the matcher gave to an earlier rule was listed under "keep" (simulated session, Nov 26).
+    hits = {i for i, j in pairs if covers(s.llm, s.prompts, rules[j], items[i]["text"], s.model())}
     for i, item in enumerate(items):
         item["stop"] = i in hits
     s.log(

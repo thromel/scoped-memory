@@ -53,7 +53,8 @@ def _one_run(s, memories, target, prompt: str) -> dict[str, Any]:
     without = s.llm.complete(
         system_prompt(s.prompts, [m for m in memories if m is not target]), user, model, temperature=ANSWER_TEMPERATURE
     )
-    verdicts = [applied(s.llm, s.prompts, target["text"], prompt, a, model) for a in (answer, answer, without)]
+    judge = s.config.judge_model
+    verdicts = [applied(s.llm, s.prompts, target["text"], prompt, a, judge) for a in (answer, answer, without)]
     return {
         "given": True,
         "shaped": verdicts[0] is True,

@@ -87,3 +87,13 @@ def test_the_one_click_rule_covers_the_request_it_is_offered_on(client) -> None:
     number, _ = chat(client, "Plan a date night")
     none = client.post(url, json={"text": "Plan a date night", "request_no": number}).json()
     assert none["rule"] is None  # no suggestion covers it, so the menu has no one-click item
+
+
+def test_preview_counts_the_memorys_earlier_rules(client) -> None:
+    """A request an earlier rule of the same memory already stops is listed under "stop", not "keep"."""
+    (memory,) = add_memories(client, "Has two young kids.")
+    client.post(f"/api/memories/{memory['id']}/rules", json={"text": "Birthday gifts"})
+    preview = client.post(f"/api/memories/{memory['id']}/preview", json={"text": "Weekend getaways", "request_no": 0})
+    stop = {item["text"] for item in preview.json()["items"] if item["stop"]}
+    assert "Suggest a birthday gift for a friend." in stop  # by the earlier rule (the mock matches on a shared word)
+    assert "Give me a weekend getaway idea." in stop  # by the new rule
