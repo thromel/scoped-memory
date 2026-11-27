@@ -171,16 +171,26 @@ export async function showEffects(turn, original, mode) {
   pill.disabled = true;
   pill.append(el("span", { className: "bar" }));
   let data;
-  try {
-    data = await getJSON(`/api/effects/${turn.rn}`);
-  } catch {
-    pill.replaceChildren(svg("memory"), el("span", { textContent: "I couldn't check your memories this time" }));
-    return;
+  turn.off = new Set();
+  // Names appear as each check finishes, as fast as Scoped Memory's chips (fairness: neither interface waits longer).
+  for (;;) {
+    try {
+      data = await getJSON(`/api/effects/${turn.rn}${mode === "used" ? "?partial=true" : ""}`);
+    } catch {
+      pill.replaceChildren(svg("memory"), el("span", { textContent: "I couldn't check your memories this time" }));
+      return;
+    }
+    if (data.done || mode !== "used") break;
+    turn.effects = data.effects;
+    turn.unchanged = data.unchanged;
+    const box = turn.querySelector(".effects");
+    box.hidden = !turn.effects.length && !turn.unchanged.length;
+    if (!box.hidden) renderUsed(turn, box, el("div"));
+    await wait(700);
   }
   turn.original = original;
   turn.effects = data.effects;
   turn.unchanged = data.unchanged || [];
-  turn.off = new Set();  // memory ids switched off for this answer
   const byId = Object.fromEntries(state.memories.map(m => [m.id, m]));
   const leftOut = data.left_out.filter(id => byId[id]).map(id => quote(byId[id].text));
   // Section 16.5: a removed memory that retrieval would have picked gets a note, parallel to the rules note.

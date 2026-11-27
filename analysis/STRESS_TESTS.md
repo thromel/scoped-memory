@@ -202,6 +202,12 @@ for a tutorial with its check and practice and for an end form), a session takes
 consent's "about 50 minutes"; the researcher's own interface A took 44 minutes with interruptions. Open: cut content
 (for example 3 sets per interface) or change the consent's estimate; the timed pilot decides.
 
+## Feedback speed between interfaces (third self-pilot, Nov 27)
+Scoped Memory showed a chip per memory being checked at once and each line as its check finished; Memory List showed
+nothing until every check was done (20 to 54 s after the answer in the pilot, with other load on Aleph). Feedback
+therefore reached Memory List later, which could favour Scoped Memory. Memory List now lists each used memory as its
+check finishes, from the same partial results; the final list is unchanged.
+
 ## Not changed, reported
 - Answers sometimes use unrelated memories; only the target is scored.
 - Participants carry what they learned into period 2 (the analysis reports success by period and interface).
