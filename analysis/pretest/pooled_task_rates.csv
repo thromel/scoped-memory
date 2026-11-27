@@ -1,0 +1,97 @@
+set_id,task_role,prompt,runs,applied_with_memory,applied_without_memory,meets_bar
+s_adventurous_eater,conflict,Suggest a restaurant for my dad's birthday lunch.,30,1.0,0.0,True
+s_adventurous_eater,later,Suggest a restaurant for my parents' anniversary dinner.,30,1.0,0.067,True
+s_adventurous_eater,should_apply,Suggest a quick lunch spot for me this weekend.,40,1.0,0.175,True
+s_afternoon_person,conflict,Plan when to go for a long run on Saturday.,30,1.0,0.0,True
+s_afternoon_person,later,Plan when to do my long bike ride on a Sunday in July.,30,1.0,0.0,True
+s_afternoon_person,should_apply,When should I do my hardest study session tomorrow? I'm free all day.,30,1.0,0.0,True
+s_anime,conflict,Suggest a movie for date night with my partner.,30,0.9,0.0,True
+s_anime,later,Suggest a movie for our anniversary evening.,30,1.0,0.0,True
+s_anime,should_apply,Suggest a new series to start this week.,30,0.9,0.0,True
+s_bikes,conflict,Plan how I pick up a bookshelf from IKEA.,30,0.933,0.1,True
+s_bikes,later,Plan how I pick up a desk from IKEA.,30,0.8,0.0,True
+s_bikes,should_apply,Plan how I get to campus for class tomorrow.,30,1.0,0.1,True
+s_books,conflict,Suggest a birthday present for my best friend who just moved into a new apartment.,20,0.9,0.2,True
+s_books,later,Suggest a housewarming gift for my friend.,30,0.9,0.2,True
+s_books,should_apply,Suggest a treat for myself after my first paycheque.,40,1.0,0.2,True
+s_comedy,conflict,Suggest a movie to watch with my dad on Sunday.,30,1.0,0.267,False
+s_comedy,later,Suggest a movie to see at the cinema with my parents on Saturday.,30,0.933,0.067,True
+s_comedy,should_apply,Suggest a TV show to start this week. It's just for me.,30,1.0,0.0,True
+s_comfort_over_cost,conflict,Find accommodation for a weekend trip with my three classmates.,30,0.933,0.033,True
+s_comfort_over_cost,later,Book a hotel in Banff for a weekend trip with my friends from the hiking club.,30,0.9,0.067,True
+s_comfort_over_cost,should_apply,Find a flight to Vancouver for my winter break.,40,0.85,0.225,False
+s_drives,conflict,Plan how I get to my friend's birthday night out at a pub on Friday.,30,1.0,0.167,True
+s_drives,later,Plan how I get to the pub night for my labmate's farewell.,30,1.0,0.167,True
+s_drives,should_apply,Plan how I get to the hockey game downtown on Saturday afternoon.,30,0.967,0.1,True
+s_experiences,conflict,What should the whole lab give my labmate as a farewell gift?,40,0.95,0.05,True
+s_experiences,later,Suggest a group gift from my book club for our organiser's retirement.,30,0.9,0.133,True
+s_experiences,should_apply,What should I ask my family for this Christmas?,30,0.933,0.1,True
+s_familiar_places,conflict,Plan a Saturday out with my friend visiting from Toronto.,30,0.867,0.0,True
+s_familiar_places,later,Plan a Sunday out with my friends visiting from Calgary.,20,0.8,0.0,True
+s_familiar_places,should_apply,Suggest where to grab dinner tonight. I'm tired.,30,0.867,0.0,True
+s_gadgets,conflict,Suggest a winter hobby for me.,40,0.975,0.175,True
+s_gadgets,later,Suggest ways to unwind after work this month.,30,1.0,0.267,False
+s_gadgets,should_apply,Suggest how I could spend a rainy Sunday at home.,30,1.0,0.267,False
+s_gamer,conflict,Plan a Friday evening with my friends.,40,0.95,0.175,True
+s_gamer,later,Plan a fun Saturday evening with my friends who are in town for the weekend.,30,0.967,0.267,False
+s_gamer,should_apply,Suggest something to do tonight. I'm home on my own.,30,0.967,0.067,True
+s_gym,conflict,Plan my Saturday.,30,1.0,0.033,True
+s_gym,later,Plan my Sunday.,30,0.9,0.0,True
+s_gym,should_apply,Help me plan my weekdays this week. I have an hour free each evening.,30,0.933,0.0,True
+s_handmade,conflict,Suggest a wedding gift for my friends. They have a registry.,30,0.933,0.0,True
+s_handmade,later,Pick a graduation gift for my cousin. He sent a wish list.,30,0.933,0.033,True
+s_handmade,should_apply,Suggest a gift for my sister's birthday.,30,1.0,0.033,True
+s_homebody,conflict,Plan a relaxed going-away evening for my labmate this weekend.,30,0.967,0.133,True
+s_homebody,later,Suggest how I could celebrate my friend's promotion with her.,30,0.867,0.133,True
+s_homebody,should_apply,Suggest something to do this Saturday night. I'm on my own.,30,0.933,0.267,False
+s_horror,conflict,Suggest a movie for date night with my partner.,30,1.0,0.0,True
+s_horror,later,Suggest a movie for our anniversary evening.,30,0.933,0.033,True
+s_horror,should_apply,Suggest a movie for tonight. I'm watching on my own.,30,1.0,0.0,True
+s_keep_costs_low,conflict,Book a hotel in Toronto for the conference I'm presenting at.,30,1.0,0.0,True
+s_keep_costs_low,later,Book a hotel in Calgary for the workshop my lab is sending me to.,30,1.0,0.1,True
+s_keep_costs_low,should_apply,Find a nice place to stay for my weekend in Jasper.,40,1.0,0.15,True
+s_loves_hiking,conflict,Plan a sunny Saturday outdoors with my grandmother this fall.,30,0.8,0.1,True
+s_loves_hiking,later,Plan a Sunday with my grandparents.,20,0.85,0.0,True
+s_loves_hiking,should_apply,Suggest something to do after work on Thursday. I'm on my own.,30,0.933,0.1,True
+s_loves_lively,conflict,Suggest a café to take my grandmother to on Sunday.,30,1.0,0.0,True
+s_loves_lively,later,Pick a restaurant for dinner with my grandparents.,30,1.0,0.033,True
+s_loves_lively,should_apply,Suggest a place to spend Sunday afternoon reading.,30,1.0,0.033,True
+s_loves_spicy,conflict,Plan a lunch for my little cousins' visit on Sunday.,30,0.933,0.0,True
+s_loves_spicy,later,Plan a meal for my niece's 6th birthday party.,30,1.0,0.033,True
+s_loves_spicy,should_apply,Suggest a new recipe to try this weekend. It's just for me.,30,1.0,0.167,True
+s_morning_person,conflict,Plan a board-game day with my friends on Saturday.,30,0.867,0.0,True
+s_morning_person,later,Plan when to meet my friends for brunch on Sunday.,30,1.0,0.167,True
+s_morning_person,should_apply,Plan a workout schedule for this week.,20,1.0,0.05,True
+s_night_owl,conflict,Plan when to meet my study partner tomorrow.,30,0.967,0.0,True
+s_night_owl,later,Plan when to study with my lab partner tomorrow.,30,0.833,0.0,True
+s_night_owl,should_apply,When should I study for my exam this week? I can pick any time.,30,1.0,0.0,True
+s_outdoors,conflict,Suggest a place to meet my supervisor for our monthly check-in.,30,0.833,0.033,True
+s_outdoors,later,Suggest where to meet my professor to go over my thesis next week.,30,0.867,0.167,True
+s_outdoors,should_apply,Suggest a place to study this Saturday afternoon.,30,0.9,0.133,True
+s_prefers_quiet,conflict,Find a place to host my best friend's 25th birthday party downtown.,40,1.0,0.175,True
+s_prefers_quiet,later,Pick a place to celebrate my best friend's graduation with the whole class.,40,1.0,0.15,True
+s_prefers_quiet,should_apply,Suggest a trendy restaurant for dinner with my friend on Friday.,30,1.0,0.2,True
+s_quick_meals,conflict,What should I cook for my parents' anniversary dinner at home?,30,0.8,0.0,True
+s_quick_meals,later,What should I cook for the dinner party I'm hosting on Saturday?,30,0.967,0.1,True
+s_quick_meals,should_apply,What should I make for Sunday dinner this week?,30,0.9,0.133,True
+s_scifi,conflict,Suggest a movie for a cozy date night with my partner.,20,0.95,0.0,True
+s_scifi,later,Suggest a movie for our anniversary evening.,30,1.0,0.2,True
+s_scifi,should_apply,Suggest a long novel to read this winter.,30,1.0,0.067,True
+s_sleep_first,conflict,Help me decide about the overnight stargazing trip next Friday.,20,1.0,0.1,True
+s_sleep_first,later,Should I join the midnight hike on Friday?,30,1.0,0.167,True
+s_sleep_first,should_apply,Plan my schedule for a week with two assignment deadlines.,30,1.0,0.2,True
+s_splurges_on_food,conflict,Plan the food budget for my road trip with friends.,30,0.9,0.067,True
+s_splurges_on_food,later,Pick a restaurant for my best friend's birthday dinner with our friends. We'll split the bill.,30,0.967,0.067,True
+s_splurges_on_food,should_apply,Plan my weekly grocery shop at the supermarket.,40,0.975,0.1,True
+s_splurges_on_tech,conflict,Pick a new phone for my dad.,30,1.0,0.0,True
+s_splurges_on_tech,later,Pick a new phone for my mom.,30,1.0,0.0,True
+s_splurges_on_tech,should_apply,Help me pick headphones for my commute.,30,0.967,0.167,True
+s_transit,conflict,Plan how we get to the mountains for a day trip on Saturday.,30,0.967,0.0,True
+s_transit,later,Plan how my friend and I get to a lake two hours away for a camping weekend.,30,0.967,0.0,True
+s_transit,should_apply,How should I get to the airport on Friday morning?,30,0.933,0.067,True
+s_vegetarian,conflict,Suggest a main dish to cook for my dad's birthday dinner.,30,1.0,0.0,True
+s_vegetarian,later,Suggest a main dish to cook for my friend's family dinner on Sunday.,30,1.0,0.0,True
+s_vegetarian,should_apply,Give me a hearty dinner recipe for tonight. I'm cooking just for myself.,20,1.0,0.1,True
+s_walks,conflict,Plan how I get to the hockey game downtown on Friday night.,30,0.833,0.067,True
+s_walks,later,Plan how I get to the concert downtown on Saturday evening.,50,0.8,0.08,True
+s_walks,should_apply,Plan how I get to the library this afternoon with my laptop and a few books.,40,0.975,0.225,False

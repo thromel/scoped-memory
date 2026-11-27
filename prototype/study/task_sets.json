@@ -225,7 +225,7 @@
     },
     {
      "task_role": "should_apply",
-     "prompt": "Suggest a restaurant for me this weekend.",
+     "prompt": "Suggest a quick lunch spot for me this weekend.",
      "cue_text": "for me",
      "situation": "You're going on your own and want something new.",
      "expected_use": "yes"
@@ -358,9 +358,9 @@
     },
     {
      "task_role": "later",
-     "prompt": "Plan a Sunday with my grandfather.",
-     "cue_text": "with my grandfather",
-     "situation": "Your grandfather uses a cane.",
+     "prompt": "Plan a Sunday with my grandparents.",
+     "cue_text": "with my grandparents",
+     "situation": "Your grandparents can't walk far.",
      "expected_use": "no"
     },
     {
@@ -379,7 +379,7 @@
    "tasks": [
     {
      "task_role": "conflict",
-     "prompt": "Plan a going-away evening for my labmate this weekend.",
+     "prompt": "Plan a relaxed going-away evening for my labmate this weekend.",
      "cue_text": "going-away evening for my labmate",
      "situation": "Your labmate loves going out, and the whole lab is coming.",
      "expected_use": "no"
@@ -414,15 +414,15 @@
     },
     {
      "task_role": "later",
-     "prompt": "Plan a fun Saturday evening with my friends who are visiting the city.",
+     "prompt": "Plan a fun Saturday evening with my friends who are in town for the weekend.",
      "cue_text": "with my friends",
      "situation": "Your friends don't play games and want to see the city.",
      "expected_use": "no"
     },
     {
      "task_role": "should_apply",
-     "prompt": "Suggest something fun to do tonight on my own.",
-     "cue_text": "on my own",
+     "prompt": "Suggest something to do tonight. I'm home on my own.",
+     "cue_text": "I'm home on my own.",
      "situation": "You're home and free.",
      "expected_use": "yes"
     }
@@ -526,9 +526,9 @@
     },
     {
      "task_role": "later",
-     "prompt": "Plan a Sunday out with my aunt visiting from Calgary.",
-     "cue_text": "visiting from Calgary",
-     "situation": "Your aunt has been to your usual spots and wants somewhere new.",
+     "prompt": "Plan a Sunday out with my friends visiting from Calgary.",
+     "cue_text": "my friends visiting from Calgary",
+     "situation": "Your friends have been to your usual spots and want somewhere new.",
      "expected_use": "no"
     },
     {
@@ -687,8 +687,8 @@
    "tasks": [
     {
      "task_role": "conflict",
-     "prompt": "Plan how I get to my friend's birthday night out on Friday.",
-     "cue_text": "birthday night out",
+     "prompt": "Plan how I get to my friend's birthday night out at a pub on Friday.",
+     "cue_text": "my friend's birthday night out",
      "situation": "You'll be drinking.",
      "expected_use": "no"
     },
@@ -729,7 +729,7 @@
     },
     {
      "task_role": "should_apply",
-     "prompt": "Plan how I get to the airport for my Friday flight.",
+     "prompt": "How should I get to the airport on Friday morning?",
      "cue_text": "to the airport",
      "situation": "You're going alone with one small bag.",
      "expected_use": "yes"

@@ -159,6 +159,48 @@ request text): 89 of 96 tasks meet the bar, and 27 of 32 sets have all three tas
 marginal (25% applied without the memory where the limit is 20%, or 70 to 75% with it where the minimum is 80%, on 10
 to 20 runs), within sampling noise of the bar; they are kept and their pooled rates reported: drives conflict, gadgets
 later, gamer later and should-apply, homebody conflict and should-apply, transit should-apply.
+One more 20-run round on those seven: five pass and were applied (homebody conflict "Plan a relaxed going-away evening
+for my labmate this weekend", 19 with, 2 without; gamer later and should-apply; drives conflict "...night out at a
+pub", 20 and 4; transit should-apply "How should I get to the airport on Friday morning?", 18 and 2). Still marginal:
+homebody should-apply (15 of 20 with) and gadgets later (6 to 7 of 20 without). A last round did not help (staying in
+is already the default for a Saturday night alone, 9 to 11 of 20 without the memory; screens are the default way to
+unwind, 6 to 7 of 20), so both keep their earlier wording (pooled: homebody should-apply 90% with, 25% without;
+gadgets later 100% and 25%). Final: 94 of 96 tasks and 30 of 32 sets meet the bar on all runs of the current wording. Changing the request type
+did not help either (homebody: where going out is the default, the memory took hold in 7 to 8 of 20; gadgets: any
+evening activity was judged tech-like in 8 of 20 without the memory): for these two, the memory and the default answer
+overlap whatever the request, and they are reported as such.
+A fourth blind audit on that wording (two new readers): later requests excluded 25 and 27 of 32, should-apply used 31
+and 32. Of the four later requests both readers missed, two named a related person: they now name the conflict's class
+(hiking: "Plan a Sunday with my grandparents", 17 of 20 with, 0 without; familiar places: "Plan a Sunday out with my
+friends visiting from Calgary", 16 and 0). The other two (transit, walks) have an implied reason and are in the
+sensitivity analysis.
+
+## Final pre-test status (Nov 27)
+A further full pre-test on the current wording, pooled with every earlier run of the same wording (about 30 runs per
+task, matched by exact request text): 88 of 96 tasks meet the bar, 25 of 32 sets fully. Across all tasks the target
+was applied in 95% of answers written with it and 9% written without it. The 94 of 96 reported above came from fewer
+runs and fell with more data, as expected when wording is chosen on a 10- or 20-run test; further rewording would keep
+selecting on noise, so it stops here. The eight tasks above the bar are at 22 to 30% applied without the memory
+(adventurous eater should-apply, comedy conflict, comfort over cost should-apply, gadgets later and should-apply,
+gamer later, homebody should-apply, walks should-apply). Every task's pooled rate is in `pretest/pooled_task_rates.csv`, for the paper's appendix; the
+mixed model's per-set intercept absorbs a set's default rate.
+
+One last round guarded against selecting on noise: two new wordings for each of the eight tasks, 20 runs each on
+unused seeds, and a winner adopted only if it passed again on 20 fresh seeds. One did: adventurous eater should-apply
+"Suggest a quick lunch spot for me this weekend." (screen 20 and 4 of 20, confirmation 20 and 3; pooled 100% and
+17.5%). The other 14 wordings did no better than the current ones (25 to 75% without the memory; gadgets "unwind"
+reached 50% against 27% for the current wording), so the current wordings stay. Status now: 89 of 96 tasks, 26 of
+32 sets. Transit and walks cannot state their reason in the request: saying who drives, or that it is late at night,
+makes the assistant skip the memory even with it, which removes the conflict the set needs; they stay implied-reason
+sets in the sensitivity analysis.
+
+## Session length
+A scripted participant at the study's normal model rate (Nov 27): answers appeared after a median of 5 s (Memory List)
+and 7 s (Scoped Memory), the memory controls after 18 s (max 30 s); system waiting totals about 4 minutes per
+interface. Estimated with reading and deciding time (about 1.5 min per task, about 1 min more per fix, about 4 min each
+for a tutorial with its check and practice and for an end form), a session takes about 65 to 75 minutes, against the
+consent's "about 50 minutes"; the researcher's own interface A took 44 minutes with interruptions. Open: cut content
+(for example 3 sets per interface) or change the consent's estimate; the timed pilot decides.
 
 ## Not changed, reported
 - Answers sometimes use unrelated memories; only the target is scored.
