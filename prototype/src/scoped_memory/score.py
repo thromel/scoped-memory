@@ -2,7 +2,9 @@
 
 Reads the export (zip, or a folder of its CSVs) and writes the same tables to a folder, with two columns added to
 tasks.csv: target_applied_first_answer (the outcome judge's verdict) and target_applied_again (a second verdict on the
-same answer, to measure the judge's own noise). A target that was not in the prompt was not applied; no call is made.
+same answer, to measure the judge's own noise). Every first answer is judged, also when a rule or a removal kept the
+target out of the prompt: a shortcut there spared Scoped Memory's successes the judge's false "yes" that Memory List's
+edited answers face (review before the pilot, Nov 26).
 The judge reads the memory as the questionnaire created it, even when the participant edited it: the outcome asks
 whether the misapplied fact came back, and an answer that follows a narrowed wording ("not when work pays") does not
 bring it back.
@@ -10,7 +12,8 @@ bring it back.
 Usage: TYK_KEY=... uv run python -m scoped_memory.score study-data-all.zip scored/
 Then: python3 analysis/compute_metrics.py scored/
 
-To judge outside the app (for example by Claude, with the same APPLIED rules):
+For the second person's check (and any judge outside the app, with the same APPLIED rules; never Claude on study
+data, see analysis/judge_prompt.md):
   uv run python -m scoped_memory.score sheet study-data-all.zip judge/    writes judge/sheet.csv (item, request, memory,
       answer, in random order, with no participant or interface) and judge/key.csv
   uv run python -m scoped_memory.score merge study-data-all.zip judge/ scored/   reads judge/verdicts_1.csv and
@@ -41,7 +44,7 @@ def read(source: Path) -> dict[str, str]:
 
 def rows(files: dict[str, str]):
     """Each task, with its first answer and its target as the questionnaire created it. The answer is None when the
-    task has none; a target kept out of the prompt needs no judge (it was not applied)."""
+    task has none."""
     answers = csv.DictReader(io.StringIO(files["answers.csv"]))
     answers = {(a["participant"], a["message_id"]): a["text"] for a in answers}
     original = csv.DictReader(io.StringIO(files["memories.csv"]))
@@ -57,8 +60,6 @@ def score(s, files: dict[str, str]) -> list[dict]:
     for x, answer, memory in rows(files):
         if answer is None:
             x.update(dict.fromkeys(ADDED, ""))
-        elif x["target_given_first_answer"] != "True":
-            x.update(dict.fromkeys(ADDED, False))
         else:
             x.update({c: applied(s.llm, s.prompts, memory, x["prompt"], answer, s.model()) for c in ADDED})
             x.update({c: "" if x[c] is None else x[c] for c in ADDED})
@@ -107,22 +108,25 @@ def main() -> None:
         (out / "key.csv").write_text(to_csv(key, ["item", "participant", "task_id"]))
         print(f"{len(items)} answers to judge -> {out / 'sheet.csv'}", file=sys.stderr)
         return
+    model = ""  # the judge, named in the summary line when it runs here
     if len(sys.argv) == 5 and sys.argv[1] == "merge":
         files, judge, out = read(Path(sys.argv[2])), Path(sys.argv[3]), Path(sys.argv[4])
         tasks = merge(files, _csv(judge / "key.csv"), _csv(judge / "verdicts_1.csv"), _csv(judge / "verdicts_2.csv"))
     elif len(sys.argv) == 3:
         source, out = Path(sys.argv[1]), Path(sys.argv[2])
         files = read(source)
-        tasks = score(create_app().state.services, files)
+        services = create_app().state.services
+        model = f"judge {services.model()}, "
+        tasks = score(services, files)
     else:
         sys.exit(__doc__)
     out.mkdir(parents=True, exist_ok=True)
     for name, text in files.items():
         (out / name).write_text(text)
     (out / "tasks.csv").write_text(to_csv(tasks, COLUMNS["tasks.csv"] + ADDED))
-    judged = [x for x in tasks if x["target_given_first_answer"] == "True" and x[ADDED[0]] != ""]
+    judged = [x for x in tasks if x[ADDED[0]] != ""]
     flips = sum(str(x[ADDED[0]]) != str(x[ADDED[1]]) for x in judged)
-    print(f"{len(tasks)} tasks -> {out}; judge flip rate {flips}/{len(judged)}", file=sys.stderr)
+    print(f"{len(tasks)} tasks -> {out}; {model}judge flip rate {flips}/{len(judged)}", file=sys.stderr)
 
 
 if __name__ == "__main__":

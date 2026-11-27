@@ -16,16 +16,17 @@ set_success, as shares per participant and interface.
 Writes:
 - set_success.csv: one row per participant x interface x set.
 - metrics_by_participant.csv: one row per participant x interface (shares, and the descriptive measures).
-- results.csv: for all sets and, as the sensitivity analysis, without the sets where a label-check answer disagrees
-  with the design: the mixed-effects logistic model (fixed: interface, period; random intercepts: participant, task
-  set) with the odds ratio for Scoped Memory and its 95% interval, the difference in success rates (Scoped Memory minus
-  Memory List, per participant) with a 95% bootstrap interval, and an exact sign-flip permutation test on it.
+- results.csv: for all sets and, as the sensitivity analysis, without the participants who got the pre-task
+  comprehension check wrong: the mixed-effects logistic model (fixed: interface, period; random intercepts: participant,
+  task set) with the odds ratio for Scoped Memory and its 95% interval, the difference in success rates (Scoped Memory
+  minus Memory List, per participant) with a 95% bootstrap interval, and an exact sign-flip permutation test on it.
   With --pretest pretest_results.csv, also for only the sets the template pre-test kept (pretest_kept_sets).
 - descriptives.csv: memory decisions, comfort (with Cronbach's alpha), willingness, fit, time and NASA-TLX by
   interface, descriptive only. Also how conflict tasks were repaired: memory_repair (share of conflict tasks where the
   person changed a memory: edit, removal or rule), chat_only_repair (share where they only replied in the chat, which
   the primary outcome cannot see) and fix_on_target (share of those memory changes made to the target memory).
 - set_success_by_cell.png and set_success_by_cell.csv: set_success for the four counterbalancing cells (no test).
+- set_success_by_period.csv: set_success per period and interface (no test).
 - set_success_by_set.csv: set_success per task set and interface, with how many participants had it (no test).
 """
 
@@ -45,7 +46,7 @@ from statistics import mean, pstdev, pvariance
 
 TABLES = ["participants.csv", "tasks.csv", "label_check.csv", "memory_decisions.csv", "post_interface.csv"]
 OPTIONAL_TABLES = ["actions.csv"]  # for the repair measures; older exports and hand-made tables may lack it
-MEMORY_CHANGES = ("memory_edit", "memory_delete", "dont_use_again", "rule_saved")
+MEMORY_CHANGES = ("memory_edit", "memory_delete", "memory_add", "memory_restore", "dont_use_again", "rule_saved")
 ML, SM = "memory_list", "scoped_memory"
 SET_COLUMNS = [
     "participant",
@@ -57,6 +58,7 @@ SET_COLUMNS = [
     "should_apply_effect",
     "set_success",
     "labels_agree",
+    "comprehension_ok",
 ]
 PARTICIPANT_COLUMNS = [
     "participant",
@@ -146,6 +148,7 @@ def set_rows(t: dict[str, list[Row]], column: str = "") -> list[dict]:
     """One row per participant x interface x set: the measured effect on its later and should-apply tasks."""
     column = column or outcome_column(t)
     cell = {p["participant"]: p.get("cell", "") for p in t["participants.csv"]}
+    understood = {p["participant"] for p in t["participants.csv"] if p.get("comprehension_ok") != "False"}
     disagree = {
         (r["participant"], r["interface"], r["set_id"])
         for r in t["label_check.csv"]
@@ -172,6 +175,7 @@ def set_rows(t: dict[str, list[Row]], column: str = "") -> list[dict]:
                 "should_apply_effect": should_effect,
                 "set_success": (not later_effect) and should_effect,
                 "labels_agree": (p, iface, set_id) not in disagree,
+                "comprehension_ok": p in understood,
             }
         )
     return out
@@ -229,13 +233,19 @@ def participant_rows(t: dict[str, list[Row]], sets: list[dict]) -> list[dict]:
 
 
 # ---------- Statistics ----------
-def sign_flip_p(differences: list[float]) -> float:
-    """Exact two-sided sign-flip permutation test of the mean difference (every sign pattern; 2^n patterns)."""
+def sign_flip_p(differences: list[float], exact_up_to: int = 20, reps: int = 100000, seed: int = 0) -> float:
+    """Two-sided sign-flip permutation test of the mean difference: exact (every sign pattern) up to 20 participants,
+    Monte Carlo with 100,000 random sign patterns above that (2^n patterns stop being practical)."""
     if not differences:
         return 1.0
     observed = abs(mean(differences))
+    if len(differences) <= exact_up_to:
+        patterns = itertools.product((1, -1), repeat=len(differences))
+    else:
+        rng = random.Random(seed)
+        patterns = ([rng.choice((1, -1)) for _ in differences] for _ in range(reps))
     hits = total = 0
-    for signs in itertools.product((1, -1), repeat=len(differences)):
+    for signs in patterns:
         total += 1
         hits += abs(mean(s * d for s, d in zip(signs, differences, strict=True))) >= observed - 1e-12
     return hits / total
@@ -262,7 +272,9 @@ def cronbach_alpha(items: list[list[float]]) -> float | str:
 def mixed_model(sets: list[dict]) -> dict:
     """Mixed-effects logistic regression of set_success on interface and period, with random intercepts for
     participant and task set (statsmodels' BinomialBayesMixedGLM, fitted by variational Bayes; the interval is the
-    approximate 95% posterior interval). Returns the odds ratio for Scoped Memory vs Memory List."""
+    approximate 95% posterior interval, which variational Bayes tends to make too narrow: the per-participant
+    difference with its bootstrap interval and permutation test is the check that does not depend on it). Returns the
+    odds ratio for Scoped Memory vs Memory List."""
     try:
         import pandas as pd
         from statsmodels.genmod.bayes_mixed_glm import BinomialBayesMixedGLM
@@ -289,8 +301,8 @@ def mixed_model(sets: list[dict]) -> dict:
         "odds_ratio": round(math.exp(m), 4),
         "or_ci_low": round(math.exp(m - 1.96 * sd), 4),
         "or_ci_high": round(math.exp(m + 1.96 * sd), 4),
-        "model_note": "BinomialBayesMixedGLM (variational Bayes): success ~ interface + period + (1|participant) "
-        "+ (1|set)",
+        "model_note": "BinomialBayesMixedGLM (variational Bayes, approximate interval, likely too narrow): "
+        "success ~ interface + period + (1|participant) + (1|set)",
     }
 
 
@@ -409,7 +421,8 @@ def main() -> None:
     out.mkdir(parents=True, exist_ok=True)
     write(out / "set_success.csv", sets, SET_COLUMNS)
     write(out / "metrics_by_participant.csv", people, PARTICIPANT_COLUMNS)
-    results = [analyse("all_sets", sets), analyse("sensitivity_labels_agree", [s for s in sets if s["labels_agree"]])]
+    understood = [s for s in sets if s["comprehension_ok"]]
+    results = [analyse("all_sets", sets), analyse("sensitivity_comprehension", understood)]
     if args.pretest:
         kept = {r["set_id"] for r in csv.DictReader(args.pretest.open()) if r["kept"] == "True"}
         results.append(analyse("pretest_kept_sets", [s for s in sets if s["set_id"] in kept]))
@@ -420,6 +433,9 @@ def main() -> None:
     cells = by_cell(sets)
     write(out / "set_success_by_cell.csv", cells, ["cell", "interface", "n_sets", "set_success"])
     print(plot_by_cell(cells, out / "set_success_by_cell.png"), file=sys.stderr)
+    # Learning across periods may differ by interface; the model has period as an additive term only. Period 1 alone
+    # is a between-subjects comparison with no carry-over.
+    write(out / "set_success_by_period.csv", by_cell(sets, "period"), ["period", "interface", "n_sets", "set_success"])
     # Sets differ in difficulty, and each is seen by few participants: descriptive only (the model has set as random).
     write(out / "set_success_by_set.csv", by_cell(sets, "set_id"), ["set_id", "interface", "n_sets", "set_success"])
     for r in results:

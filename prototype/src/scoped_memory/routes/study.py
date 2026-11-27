@@ -187,7 +187,11 @@ def add_post_interface(body: PostInterfaceIn, s: ServicesDep) -> dict:
     iface = interface_of(study, body.version)
     answer = body.model_dump(exclude={"version", "labels"})
     study.setdefault("post_interface", {})[iface] = answer
-    study.setdefault("label_check", {})[iface] = body.labels
+    # The label check runs once, after the second interface, for both interfaces' tasks (shown after the first, it
+    # revealed the design before period 2): each answer is filed under its own task's interface.
+    task_iface = {t["task_id"]: interface_of(study, v) for v in (0, 1) for t in interface_tasks(study, v)}
+    for task_id, label in body.labels.items():
+        study.setdefault("label_check", {}).setdefault(task_iface.get(task_id, iface), {})[task_id] = label
     s.store.save_study(study)
     s.log("post_interface_answered", post_interface=iface, labels=body.labels, **answer)
     return {"ok": True}

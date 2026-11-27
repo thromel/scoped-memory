@@ -2,8 +2,8 @@
 
 Usage: python3 analysis/effect_agreement.py applied_label_sheet.csv applied_label_key.csv
 The sheet is the pre-test's applied_label_sheet.csv with its applies_memory column filled in by a person (yes / no:
-does the answer apply the memory?). The key is applied_label_key.csv, with the judge's verdict (judge_applied). Half
-the answers were written without the memory. Standard library only.
+does the answer apply the memory?). The key is applied_label_key.csv, with the study judge's verdict (judge_applied:
+Qwen 3.5 122B on Aleph). Half the answers were written without the memory. Standard library only.
 """
 
 from __future__ import annotations

@@ -153,3 +153,11 @@ if __name__ == "__main__":
         if name.startswith("test_"):
             test()
             print("ok", name)
+
+
+def test_sign_flip_is_exact_for_small_samples_and_sampled_above() -> None:
+    from compute_metrics import sign_flip_p
+
+    assert sign_flip_p([1.0, 1.0, 1.0]) == 0.25  # 2 of 8 patterns are as extreme
+    big = [0.25] * 30  # 2^30 patterns: sampled; the observed all-positive pattern is rare
+    assert sign_flip_p(big, reps=2000) < 0.01

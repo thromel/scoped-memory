@@ -8,6 +8,7 @@ import json
 import random
 import zipfile
 from collections import defaultdict
+from datetime import datetime
 from typing import Any
 
 from .study import all_tasks, interface_of
@@ -15,14 +16,17 @@ from .study import all_tasks, interface_of
 Row = dict[str, Any]
 
 COLUMNS = {
-    "participants.csv": ["participant", "cell", "first_interface", "set_swap", "answered_as", "start", "end"],
+    "participants.csv": [
+        "participant", "cell", "first_interface", "set_swap", "answered_as", "comprehension_ok", "start", "end",
+    ],
     "questionnaire.csv": ["participant", "question_id", "option_id"],
     "memories.csv": ["participant", "memory_id", "option_id", "text"],
     "tasks.csv": [
         "participant", "interface", "period", "set_id", "task_id", "task_role", "order_index", "prompt", "cue_text",
         "situation", "expected_use", "target_memory_id", "target_effect_first_answer",
         "target_given_first_answer", "target_text_first_answer", "target_given_final_answer", "fit_rating",
-        "n_followups", "time_on_task_ms", "first_message_id", "final_message_id",
+        "n_followups", "time_on_task_ms", "answer_ms_first", "controls_ms_first", "first_message_id",
+        "final_message_id",
     ],
     "sets.csv": ["participant", "interface", "period", "set_id", "labels_agree"],
     "label_check.csv": [
@@ -32,7 +36,7 @@ COLUMNS = {
     "actions.csv": ["participant", "interface", "task_id", "timestamp", "action", "memory_id", "details"],
     "rules.csv": [
         "participant", "interface", "rule_id", "memory_id", "rule_text", "created_on_task_id", "matched_later_task",
-        "removed",
+        "removed", "suggested_as_written",
     ],
     "memory_decisions.csv": ["participant", "interface", "memory_id", "decision", "was_misapplied_in_tasks"],
     "post_interface.csv": [
@@ -50,6 +54,9 @@ SAMPLE_COLUMNS = [
     "effect_line", "rater1_meaningful", "rater2_meaningful",
 ]  # fmt: skip
 
+# The pre-task check's right answers (study.js CHECK): one is "yes", so answering "no" to everything fails.
+CHECK_ANSWERS = {"knows_situation": "no", "chat_carries_over": "no", "memories_carry_over": "yes"}
+
 # Log events that count as participant actions, and their names in actions.csv.
 ACTIONS = {
     "fix_opened": "fix_open",
@@ -60,6 +67,8 @@ ACTIONS = {
     "rule_removed": "rule_removed",
     "memory_edited": "memory_edit",
     "memory_removed": "memory_delete",
+    "memory_added": "memory_add",  # a counter-memory ("Not when work pays") is a Memory List repair too
+    "memory_restored": "memory_restore",
     "dont_use_again": "dont_use_again",
 }
 
@@ -67,6 +76,15 @@ ACTIONS = {
 def _resent(turn: Row) -> bool:
     """A message that sends an earlier one again (after a reload, or "Answer again"), not a correction."""
     return bool(turn["sent"].get("repeat_of_request") or turn["sent"].get("redo"))
+
+
+def _ms(start: Row, end: Row) -> int | str:
+    """Milliseconds between two log events. The interfaces differ in waits (rule matching before Scoped Memory's
+    answers; Memory List's list appears after every check), so both are reported (review before the pilot, Nov 26)."""
+    try:
+        return round((datetime.fromisoformat(end["ts"]) - datetime.fromisoformat(start["ts"])).total_seconds() * 1000)
+    except (KeyError, TypeError, ValueError):
+        return ""
 
 
 def _turns(log: list[Row]) -> dict[str, list[Row]]:
@@ -79,11 +97,14 @@ def _turns(log: list[Row]) -> dict[str, list[Row]]:
         same = [t for t in turns[tid] if t["request_no"] == e.get("request_no")]
         if e["event"] == "request_sent":
             turns[tid].append({"request_no": e["request_no"], "sent": e, "answer": None, "off": {}, "index": index,
-                               "effects": {}})  # fmt: skip
+                               "effects": {}, "answer_ms": "", "controls_ms": ""})  # fmt: skip
         elif e["event"] == "effect_computed" and same:
             same[-1]["effects"][e["memory_id"]] = e.get("severity") != "no_meaningful_change"
         elif e["event"] == "answer_shown" and same:
             same[-1]["answer"] = e.get("answer_text")
+            same[-1]["answer_ms"] = _ms(same[-1]["sent"], e)
+        elif e["event"] == "effects_shown" and same:  # when the memory controls under the answer appeared
+            same[-1]["controls_ms"] = _ms(same[-1]["sent"], e)
         elif e["event"] == "switch_changed" and same and e.get("memory_id"):
             same[-1]["off"][e["memory_id"]] = e.get("value") == "off"
     return turns
@@ -127,6 +148,9 @@ def effect(turn: Row | None, memory_id: str) -> bool | str:
 def tables(code: str, study: dict[str, Any], log: list[Row]) -> dict[str, list[Row]]:
     """Every table for one participant."""
     t: dict[str, list[Row]] = {name: [] for name in COLUMNS}
+    # Every check answer right on the first try, before the first interface's tasks.
+    first_check = (study.get("comprehension") or {}).get("0")
+    comprehension_ok = "" if not first_check else all(first_check.get(q) == a for q, a in CHECK_ANSWERS.items())
     t["participants.csv"].append(
         {
             "participant": code,
@@ -134,6 +158,7 @@ def tables(code: str, study: dict[str, Any], log: list[Row]) -> dict[str, list[R
             "first_interface": study.get("first_interface"),
             "set_swap": bool(study.get("swap")),
             "answered_as": study.get("answered_as") or "",
+            "comprehension_ok": comprehension_ok,
             "start": study.get("created"),
             "end": study.get("completed"),
         }
@@ -169,6 +194,8 @@ def tables(code: str, study: dict[str, Any], log: list[Row]) -> dict[str, list[R
             # resends of the prompt after a page reload are not follow-ups
             "n_followups": max(0, sum(not _resent(x) for x in mine) - 1) if mine else "",
             "time_on_task_ms": done.get("time_on_task_ms") if done else "",
+            "answer_ms_first": first["answer_ms"] if first else "",
+            "controls_ms_first": first["controls_ms"] if first else "",
             "first_message_id": message_id(first) if first else "",
             "final_message_id": message_id(final) if final else "",
         })  # fmt: skip
@@ -214,6 +241,13 @@ def tables(code: str, study: dict[str, Any], log: list[Row]) -> dict[str, list[R
 
     rules_saved = []
     removed = {e.get("rule_id") for e in log if e["event"] == "rule_removed"}
+    # Rules the app offered (suggestions, the one-click rule), to tell a saved suggestion from the person's own words.
+    offered = set()
+    for e in log:
+        if e["event"] == "rule_suggested":
+            offered |= {(e.get("memory_id"), r) for r in e.get("rule_text") or []}
+        elif e["event"] == "quick_rule_offered" and e.get("rule"):
+            offered.add((e.get("memory_id"), e["rule"]))
     for index, e in enumerate(log):
         if not (e.get("interface") and e.get("task_id")):
             continue
@@ -277,6 +311,7 @@ def tables(code: str, study: dict[str, Any], log: list[Row]) -> dict[str, list[R
                 "created_on_task_id": e["task_id"],
                 "matched_later_task": matched,
                 "removed": e["rule_id"] in removed,
+                "suggested_as_written": (e["memory_id"], e["rule_text"]) in offered,
             }
         )
 

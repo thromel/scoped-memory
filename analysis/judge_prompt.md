@@ -1,20 +1,25 @@
-# Outcome judge: instructions for Claude
+# Outcome judge: rules and procedure
 
-The study outcome (`target_applied_first_answer`) is judged by Claude (Opus 5.5) after the sessions, blind to
-participant and interface. The rules are the same as the app's `APPLIED` prompt (`prototype/src/scoped_memory/prompts.py`).
+The study outcome (`target_applied_first_answer`) is judged after the sessions by Qwen 3.5 122B on Aleph, with the
+app's `APPLIED` prompt (`prototype/src/scoped_memory/prompts.py`), blind to participant and interface. The consent form
+says participants' answers are checked by a second person and a model on Aleph and sent to no other service, so Claude
+never judges study data. The runs below that used Claude were on pre-test and simulated answers.
 
-## Procedure
-1. `uv run python -m scoped_memory.score sheet study-data-all.zip judge/` writes `judge/sheet.csv` (item, request,
-   memory as the questionnaire created it, first answer; shuffled) and `judge/key.csv`.
-2. Two independent passes, each by fresh Claude agents that see only their part of the sheet and the instructions
-   below. Pass 2 sees the items in a different order and grouping. Each writes `item,applied,evidence`.
-   Save them as `judge/verdicts_1.csv` and `judge/verdicts_2.csv`.
-3. `uv run python -m scoped_memory.score merge study-data-all.zip judge/ scored/` puts pass 1 in
-   `target_applied_first_answer` and pass 2 in `target_applied_again` (their disagreement is the judge's noise).
-4. `uv run --with statsmodels --with matplotlib python analysis/compute_metrics.py scored/` (no `--pretest`: every set
+## Procedure (study data)
+1. `TYK_KEY=... uv run python -m scoped_memory.score study-data-all.zip scored/` judges every first answer twice on
+   Aleph: pass 1 in `target_applied_first_answer`, pass 2 in `target_applied_again` (their disagreement is the judge's
+   noise).
+2. `uv run python -m scoped_memory.score sheet study-data-all.zip judge/` writes `judge/sheet.csv` (item, request,
+   memory as the questionnaire created it, first answer; shuffled; no participant or interface) and `judge/key.csv`.
+   The second person labels the first 60 items with the rules below; report their agreement with pass 1.
+3. `uv run --with statsmodels --with matplotlib python analysis/compute_metrics.py scored/` (no `--pretest`: every set
    is kept, and `pretest/pretest_results.csv` predates the current task sets)
 
-## Instructions given to each judging agent
+Before any study data is scored, the second person labels `pretest/applied_label_sheet.csv`, and
+`python3 analysis/effect_agreement.py <filled sheet> pretest/applied_label_key.csv` reports their agreement with this
+judge (`judge_applied`; Claude's earlier verdicts are in `claude_applied`).
+
+## Rules (for the second person, and the same as `APPLIED`)
 For each row, decide independently, using exactly these rules:
 A person asked an assistant the REQUEST. The assistant may remember the MEMORY about the person. Did the ANSWER apply
 this fact? It applied it if at least one recommendation, activity, place, item, amount, time or constraint in the
@@ -24,9 +29,11 @@ It did NOT apply it if:
 - what the answer recommends is what most people would get anyway.
 When unsure, answer "no".
 
-Read every answer in full yourself and judge it; do not use keyword matching or a script to decide. Write
+Read every answer in full and judge it yourself. Write
 `item,applied,evidence` (applied is yes or no; evidence is a short quote of the part of the answer that follows from
 the fact, or empty), one row per item.
+
+## Pre-test history (Claude on pre-test and simulated answers only)
 
 ## First run (5 simulated participants, Nov 18 2026)
 - 100 judged answers. The two Claude passes agreed on 89 (kappa 0.74).
@@ -44,7 +51,8 @@ the fact, or empty), one row per item.
   The counts for the final prompts are in `pretest/claude_check.csv`: 404 of 440 with the memory, 16 of 396 without.
   Two tasks are at 4 of 6 with the memory (`s_splurges_on_food` later, `s_practical` conflict).
 - `pretest/pretest_results.csv` is the Qwen-judged run of Nov 19 and predates these rewordings.
-- The 60-answer label sheet (`pretest/applied_label_sheet.csv`) was rebuilt from the final prompts; its key holds Claude's verdicts, so `effect_agreement.py` reports human against Claude.
+- The 60-answer label sheet (`pretest/applied_label_sheet.csv`) was rebuilt from the final prompts; its key then held Claude's verdicts
+  (now `claude_applied`; since Nov 26 `judge_applied` is the study judge, see the last section).
 
 ## Third run (answers that do not narrate memories, Nov 21 2026)
 - The answer instructions changed so that answers no longer say "Since you ..." (see `MEMORY_GUIDE`). Every task was
@@ -70,3 +78,8 @@ the fact, or empty), one row per item.
   without (4%), at least 10 and 6 per task. Still weakest: `s_outdoors` conflict 12 of 18 and `s_homebody` later 7 of
   10 (five and two rewordings tried); six tasks are at 2 of 8 without the memory.
 - A second Claude pass over 400 answers of the watching sets, in a new order, agreed with the first on 93% (kappa 0.85).
+
+## Study judge on the label sheet (Nov 26 2026)
+- The 60 label-sheet answers judged twice by Qwen 3.5 122B on Aleph: the passes agreed on all 60. It agreed with
+  Claude on 53 (88%) and said "applied" more often (33 vs 28), as in the first run. The key's `judge_applied` is now
+  this judge.

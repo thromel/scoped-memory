@@ -195,6 +195,13 @@ def finish_interface(client, tasks: list[dict]) -> None:
 def test_full_session_exports_every_table(client) -> None:
     study = ready(client, cell=3)
     a, b = study["interface_tasks"]
+    # The pre-task check, first interface: one wrong answer; a later retry does not replace the first try.
+    client.patch(
+        "/api/study",
+        json={
+            "comprehension": {"0": {"knows_situation": "no", "chat_carries_over": "no", "memories_carry_over": "no"}}
+        },
+    )  # "no" to all fails
     client.post("/api/study/phase", json={"phase": "tasks", "version": 0})
     conflict = a[0]
     target = conflict["target_memory_id"]
@@ -204,11 +211,16 @@ def test_full_session_exports_every_table(client) -> None:
                           for role in ("later", "should_apply"))  # fmt: skip
     word = next(w for w in later_task["prompt"].lower().split() if len(w) > 4 and w not in should["prompt"].lower())
     client.post(f"/api/memories/{target}/rules", json={"text": word.strip(".,")})
+    # A suggested rule saved as written, on a memory no task in this interface targets.
+    targets = {t["target_memory_id"] for t in a}
+    other = next(m["id"] for m in client.get("/api/memories").json() if m["id"] not in targets)
+    offered = client.post(f"/api/memories/{other}/suggest", json={"text": conflict["prompt"], "request_no": 0}).json()
+    client.post(f"/api/memories/{other}/rules", json={"text": offered["rules"][0]})
     finish_interface(client, a[1:])
     keep = {m["id"]: "keep" for m in client.get("/api/memories").json()}
     labels = {t["task_id"]: t["expected_use"] for t in a}
     labels[a[0]["task_id"]] = "yes"  # disagrees with the design for the first set
-    post = {"version": 0, "labels": labels, "decisions": {**keep, target: "keep_with_rules"}, "comfort": [5, 6, 7],
+    post = {"version": 0, "labels": {}, "decisions": {**keep, target: "keep_with_rules"}, "comfort": [5, 6, 7],
             "willingness": 4, "tlx": [10, 0, 20, 30, 40, 50]}  # fmt: skip
     assert client.post("/api/study/post-interface", json=post).status_code == 200
     client.post("/api/study/phase", json={"phase": "tasks", "version": 1})
@@ -216,7 +228,9 @@ def test_full_session_exports_every_table(client) -> None:
     client.delete(f"/api/memories/{b[0]['target_memory_id']}")  # removed during the tasks
     keep_b = {m["id"]: "keep" for m in client.get("/api/memories").json()}
     labels_b = {t["task_id"]: t["expected_use"] for t in b}
-    client.post("/api/study/post-interface", json={**post, "version": 1, "labels": labels_b, "decisions": keep_b})
+    # The label check comes once, after the second interface, for both interfaces' tasks.
+    both = {**labels, **labels_b}
+    client.post("/api/study/post-interface", json={**post, "version": 1, "labels": both, "decisions": keep_b})
     assert client.post("/api/study/preference", json={"preferred": "A", "reason": "easier_to_fix"}).status_code == 200
 
     files = zipfile.ZipFile(io.BytesIO(client.get("/api/export").content))
@@ -234,12 +248,13 @@ def test_full_session_exports_every_table(client) -> None:
         if t["target_given_first_answer"] == "False":
             assert t["target_effect_first_answer"] == "False"
     assert {t["period"] for t in tasks} == {"1", "2"} and all(t["cue_text"] for t in tasks)
-    # The outcome judge, after the session: a target kept out of the prompt was not applied; the others are judged.
+    for t in tasks:  # waits from sending: the memory controls appear after the answer
+        assert 0 <= int(t["answer_ms_first"]) <= int(t["controls_ms_first"])
+    # The outcome judge, after the session: every first answer is judged, also where a rule kept the target out.
     from scoped_memory.score import score
 
     scored = {x["task_id"]: x for x in score(client.app.state.services, {n: files.read(n).decode() for n in
                                                                           files.namelist()})}  # fmt: skip
-    assert scored[later["task_id"]]["target_applied_first_answer"] is False
     assert all(x["target_applied_first_answer"] in (True, False) for x in scored.values())
     assert all(t["target_text_first_answer"] for t in tasks if t["target_given_first_answer"] == "True")
     sets = table(files, "sets.csv")
@@ -248,6 +263,7 @@ def test_full_session_exports_every_table(client) -> None:
     assert len(checks) == 24 and sum(c["agrees_with_design"] == "False" for c in checks) == 1
     rules = table(files, "rules.csv")
     assert (rules[0]["created_on_task_id"], rules[0]["matched_later_task"]) == (conflict["task_id"], "True")
+    assert [r["suggested_as_written"] for r in rules] == ["False", "True"]  # the participant's own word, a suggestion
     decisions = table(files, "memory_decisions.csv")
     assert len(decisions) == 20 and {d["decision"] for d in decisions} >= {
         "keep",
@@ -258,6 +274,7 @@ def test_full_session_exports_every_table(client) -> None:
     assert (post_rows[0]["comfort_mean"], post_rows[0]["tlx_mean"]) == ("6.0", "25.0")
     assert table(files, "preference.csv")[0]["preferred_interface"] == "scoped_memory"
     assert len(table(files, "memories.csv")) == 10 and len(table(files, "questionnaire.csv")) == 10
+    assert table(files, "participants.csv")[0]["comprehension_ok"] == "False"
 
 
 def test_export_all_skips_sessions_from_earlier_designs(client, tmp_path) -> None:

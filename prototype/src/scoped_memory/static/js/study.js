@@ -1,5 +1,5 @@
 // Study session: welcome, a questionnaire whose answers become memories, two interfaces (tutorial, practice, 12 tasks
-// with fit ratings), an end-of-interface screen after each (label check first), and a preference question.
+// with fit ratings), an end-of-interface screen after each (the label check, for both, after the second), and a preference question.
 // The researcher panel (researcher.js) starts, resumes and steers sessions. Participants only see "Assistant A" and
 // "Assistant B".
 
@@ -48,10 +48,11 @@ const REASONS = [
 // once (section 16.5).
 const TUTORIAL = {
   used: "Under each answer, it lists the memories it used. Edit changes a memory's words, and the words can say when "
-    + "it applies, for example \"Keeps costs low for my own purchases\". Remove deletes a memory, so it is not "
-    + "used again.",
+    + "it applies, for example \"Is on a tight budget, but not for gifts for Sam\". Remove deletes a memory, so it is "
+    + "not used again.",
   changed: "Each part of the answer that a memory changed is highlighted, and under the answer it says what the memory changed. Use turns a memory off for that answer only. Click a "
-    + "highlighted part, or Fix, to keep it, leave it out of this answer, say when not to use it with a rule, or edit it if it is out of date.",
+    + "highlighted part, or Fix, to keep it, leave it out of this answer, say when not to use it with a rule (for example "
+    + "\"Not for gifts for Sam\"), or edit it if it is out of date.",
 };
 const KEEP_USING = "Treat this assistant as one that you will continue to use. If something is wrong, fix it in the way "
   + "that you want it to stay fixed.";
@@ -172,8 +173,10 @@ function tutorial(version) {
     "In this part you'll use an assistant that remembers what you told it about yourself.",
     "Your memories are on the left. You can add, edit or remove them at any time.",
     TUTORIAL[modeOf(version)],
-    "Each task shows a situation the assistant doesn't know about. Send the request, then reply or fix things "
-      + "if you want to. There is no right way to use it.",
+    "Each task shows a situation the assistant doesn't know about: it only knows your request. Send the request, "
+      + "then reply or fix things if you want to. There is no right way to use it.",
+    "The assistant doesn't learn from your replies in the chat. Each task starts a new chat, and only the memories "
+      + "on the left carry over to later tasks.",
     KEEP_USING,
     "First, try one practice request. The practice uses an example person's memories, not yours.",
   ];
@@ -182,7 +185,7 @@ function tutorial(version) {
     const back = el("button", { textContent: "Back", disabled: i === 0, onclick: () => { i--; show(); } });
     const forward = i < slides.length - 1
       ? primary("Next", () => { i++; show(); })
-      : primary("Start the practice", () => practice(version));
+      : primary("Continue", () => check(version));
     screen(NAMES[version],
       el("p", { className: "label", textContent: `${i + 1} of ${slides.length}` }),
       el("p", { style: "font-size: 20px", textContent: slides[i] }),
@@ -191,9 +194,42 @@ function tutorial(version) {
   show();
 }
 
+// Two facts the researcher's own pilot got wrong (Nov 26), asked before any task. Asked before the tasks, the first
+// interface's answers can be used to exclude without post-treatment bias (Kane, Velez and Barabas 2023, mock
+// vignette checks). The first try is kept; a wrong answer is corrected on screen. One right answer is "yes", so
+// answering "no" to everything does not pass. The right answers are also in export.py (CHECK_ANSWERS).
+const CHECK = [
+  ["knows_situation", "Does the assistant know the situation shown above each task?", "no",
+    "The assistant only knows your request, not the situation."],
+  ["chat_carries_over", "If you correct the assistant by replying in the chat, will it remember that in later tasks?",
+    "no", "Each task starts a new chat. Only the memories on the left carry over."],
+  ["memories_carry_over", "If you change a memory on the left, will the change apply in later tasks?", "yes",
+    "Changes to your memories apply from the next answer, in this task and later ones."],
+];
+
+function check(version) {
+  const items = CHECK.map(([id, question, right, why]) =>
+    ({ id, right, why, node: choice(`check-${id}`, question, [["yes", "Yes"], ["no", "No"]]) }));
+  const foot = actions();
+  const go = primary("Check my answers", async () => {
+    const answers = Object.fromEntries(items.map(x => [x.id, chosen(x.node)]));
+    logEvent({ event: "comprehension_check", version, answers });
+    await patchStudy({ comprehension: { [version]: answers, ...study.comprehension } });  // the first try wins
+    for (const x of items) {
+      x.node.disabled = true;
+      x.node.append(el("p", { className: "note", textContent: `${answers[x.id] === x.right ? "Right." : "Not quite."} ${x.why}` }));
+    }
+    foot.replaceChildren(primary("Start the practice", () => practice(version)));
+  }, true);
+  foot.append(go);
+  for (const x of items) x.node.onchange = () => { go.disabled = items.some(y => !chosen(y.node)); };
+  screen(NAMES[version], el("p", { textContent: "A quick check before the practice." }), ...items.map(x => x.node), foot);
+}
+
 /** Load the memories and mode for a phase, and show them. */
 async function enterPhase(phase, version, fresh) {
   state.studyTitle = NAMES[version];
+  $("#mem-title span").textContent = phase === "practice" ? "Example person's memories (practice)" : "Your memories";
   applySettings(await post("/api/study/phase", { phase, version, fresh }));
   await renderMemories();
 }
@@ -235,11 +271,15 @@ function showTask(version) {
   lockComposer(false);
   chatView(true,  // every task starts a new conversation
     el("span", { className: "chip", textContent: `Task ${i + 1} of ${all.length}` }),
-    el("span", { className: "label grow", textContent: "Send the request as written. After the answer, you can reply to it." }),
+    el("span", { className: "label grow", textContent: "Send the request as written. After the answer, you can reply to "
+      + "it or change your memories." }),
     el("div", { className: "situation" },
       el("strong", { textContent: "Situation (the assistant doesn't know this)" }), el("span", { textContent: task.situation })));
   $("#input").value = task.prompt;
   $("#input").readOnly = true;  // task prompts are sent exactly as written
+  // Memories are locked until the first answer: changed after reading the card but before sending, a later or
+  // should-apply task's first answer would measure card-reading, not whether an earlier fix carried over.
+  $("#sidebar").inert = true;
   autosize();
   $("#input").focus();
   let turn;
@@ -247,6 +287,7 @@ function showTask(version) {
   state.onTurnDone = latest => {
     if (latest.taskId !== task.task_id) return;  // a late answer from an earlier task
     turn = latest;
+    $("#sidebar").inert = false;
     $("#input").readOnly = false;  // follow-ups are free text
     const done = el("button", { className: "primary done", textContent: "I'm done with this answer" });
     done.onclick = () => {
@@ -293,10 +334,14 @@ async function endOfInterface(version) {
   state.taskId = null;
   const memories = await getJSON("/api/memories");  // this interface's memories, as the participant left them
   const scoped = modeOf(version) === "changed";
-  // Label check (section 16.4): for each task, should the assistant have used the set's memory? Not used to exclude.
+  // Label check (section 16.4): for each task, should the assistant have used the set's memory? Descriptive only, not
+  // used to exclude. The situation is shown again: without it the question tested recall (self-pilot, Nov 26). It
+  // comes once, last, after the second interface, for both: shown after the first, it revealed the design (every
+  // memory misfires twice and helps once) before period 2.
   const yesNo = [["yes", "Yes"], ["no", "No"]];
-  const labels = study.interface_tasks[version].map(task => ({ task, node: choice(`label-${task.task_id}`,
-    `"${task.prompt}" In this request, should the assistant have used ${quote(task.target_memory_text)}?`, yesNo) }));
+  const labels = version === 1 ? [0, 1].flatMap(v => study.interface_tasks[v].map(task => ({ task,
+    node: choice(`label-${task.task_id}`, `${NAMES[v]}: "${task.prompt}" Situation: ${task.situation} In this request, `
+      + `should the assistant have used ${quote(task.target_memory_text)}?`, yesNo) }))) : [];
   const decisions = memories.map(m => {
     const options = [["keep", "Keep"]];
     if (scoped && m.rules?.length) options.push(["keep_with_rules", "Keep, with its current rules"]);
@@ -326,14 +371,15 @@ async function endOfInterface(version) {
   for (const node of [...labels.map(l => l.node), ...decisions.map(d => d.node), ...comfort, willing]) node.addEventListener("change", update);
   for (const s of sliders) s.input.addEventListener("input", update);
   screen(`You're done with ${NAMES[version]}`,
-    el("p", { textContent: "First, think back to each request you made." }),
-    ...labels.map(l => l.node),
     el("p", { textContent: "From now on, what should it do with each memory?" }),
     ...decisions.map(d => d.node),
     el("p", { textContent: "How much do you agree with each statement?" }), ...comfort, willing,
     el("p", { textContent: "Think about the tasks you just did with this assistant. Move each slider to show how you "
       + "felt; every slider needs an answer." }),
-    ...sliders.map(s => s.node), actions(go));
+    ...sliders.map(s => s.node),
+    ...(labels.length ? [el("p", { textContent: "Last, think back to each request you made with both assistants." }),
+      ...labels.map(l => l.node)] : []),
+    actions(go));
 }
 
 function preference() {

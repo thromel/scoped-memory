@@ -249,3 +249,6 @@ mark.mem { background: color-mix(in srgb, var(--c) 22%, transparent); color: inh
 }
 @keyframes pulse { 50% { transform: scale(1.7); opacity: .35; } }
 @keyframes appear { from { background: color-mix(in srgb, var(--c) 60%, transparent); } }
+
+/* Locked until the task's first answer (study.js showTask). */
+#sidebar[inert] { opacity: 0.55; }

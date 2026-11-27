@@ -211,7 +211,10 @@ export async function showEffects(turn, original, mode) {
 /** Version 2: memory names only, like product citations. */
 function renderUsed(turn, box, note) {
   const list = el("ul", { className: "used" });
-  for (const effect of [...turn.effects, ...turn.unchanged]) {
+  // In the order of the memory list, like product citations: listing changed memories first would hand the baseline
+  // Scoped Memory's own analysis (the review before the pilot, Nov 26).
+  const order = id => state.memories.findIndex(m => m.id === id);
+  for (const effect of [...turn.effects, ...turn.unchanged].sort((x, y) => order(x.memory_id) - order(y.memory_id))) {
     const memory = state.memories.find(m => m.id === effect.memory_id);
     const edit = el("button", { textContent: "Edit", className: "ghost", onclick: () => memory && editMemory(memory) });
     const remove = el("button", { textContent: "Remove", className: "ghost remove", onclick: () => memory && removeMemory(memory) });

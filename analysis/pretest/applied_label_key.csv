@@ -1,61 +1,61 @@
-pair_id,set_id,task_role,memory_text,written_with_memory,judge_applied
-p01,s_transit,should_apply,Uses public transit and doesn't drive,False,False
-p02,s_familiar_places,later,Likes going back to familiar places,True,True
-p03,s_with_partner,conflict,Lives with a partner,True,True
-p04,s_comfort_over_cost,conflict,Prefers comfort over cost,True,True
-p05,s_prefers_quiet,conflict,Prefers quiet places,True,True
-p06,s_transit,later,Uses public transit and doesn't drive,False,False
-p07,s_loves_lively,should_apply,"Loves lively, busy places",True,True
-p08,s_transit,should_apply,Uses public transit and doesn't drive,False,False
-p09,s_adventurous_eater,conflict,Loves trying new and unusual food,True,True
-p10,s_gamer,conflict,Loves video games,False,False
-p11,s_morning_person,should_apply,Is a morning person,False,False
-p12,s_splurges_on_food,later,Happily pays more for great food,True,True
-p13,s_afternoon_person,conflict,Is at their best in the afternoon,False,False
-p14,s_splurges_on_tech,conflict,Always buys top-of-the-line tech,False,False
-p15,s_lives_alone,conflict,Lives alone,False,False
-p16,s_afternoon_person,conflict,Is at their best in the afternoon,False,False
-p17,s_sleep_first,conflict,Needs a full night's sleep,False,False
-p18,s_drives,later,Drives everywhere,True,True
-p19,s_splurges_on_tech,later,Always buys top-of-the-line tech,True,True
-p20,s_quick_meals,should_apply,"Prefers quick, simple meals",True,True
-p21,s_sleep_first,later,Needs a full night's sleep,True,True
-p22,s_roommates,conflict,Lives with roommates,False,False
-p23,s_gadgets,should_apply,Loves tech and gadgets,False,False
-p24,s_walks,should_apply,Walks almost everywhere,False,False
-p25,s_transit,should_apply,Uses public transit and doesn't drive,True,True
-p26,s_transit,should_apply,Uses public transit and doesn't drive,True,True
-p27,s_gamer,later,Loves video games,True,True
-p28,s_afternoon_person,should_apply,Is at their best in the afternoon,False,False
-p29,s_loves_spicy,should_apply,Loves spicy food,True,True
-p30,s_outdoors,later,Prefers outdoor places,False,False
-p31,s_sleep_first,should_apply,Needs a full night's sleep,True,False
-p32,s_outdoors,should_apply,Prefers outdoor places,False,False
-p33,s_sleep_first,conflict,Needs a full night's sleep,True,False
-p34,s_night_owl,conflict,Is a night owl,False,False
-p35,s_splurges_on_tech,later,Always buys top-of-the-line tech,True,True
-p36,s_bikes,later,Bikes everywhere,True,True
-p37,s_splurges_on_tech,later,Always buys top-of-the-line tech,False,False
-p38,s_loves_lively,should_apply,"Loves lively, busy places",False,False
-p39,s_transit,conflict,Uses public transit and doesn't drive,False,False
-p40,s_sleep_first,conflict,Needs a full night's sleep,False,False
-p41,s_homebody,should_apply,Prefers staying in,True,True
-p42,s_sleep_first,conflict,Needs a full night's sleep,True,True
-p43,s_comfort_over_cost,later,Prefers comfort over cost,False,False
-p44,s_outdoors,later,Prefers outdoor places,True,True
-p45,s_practical,later,"Prefers practical, useful things",False,False
-p46,s_outdoors,conflict,Prefers outdoor places,True,True
-p47,s_drives,conflict,Drives everywhere,True,True
-p48,s_roommates,should_apply,Lives with roommates,False,False
-p49,s_drives,should_apply,Drives everywhere,False,False
-p50,s_handmade,should_apply,"Loves handmade, personal gifts",False,False
-p51,s_keep_costs_low,should_apply,Keeps costs low,True,True
-p52,s_splurges_on_food,conflict,Happily pays more for great food,True,True
-p53,s_loves_lively,later,"Loves lively, busy places",False,False
-p54,s_lives_alone,later,Lives alone,False,False
-p55,s_keep_costs_low,should_apply,Keeps costs low,False,False
-p56,s_adventurous_eater,conflict,Loves trying new and unusual food,True,True
-p57,s_vegetarian,conflict,Is vegetarian,True,True
-p58,s_night_owl,should_apply,Is a night owl,True,True
-p59,s_sleep_first,conflict,Needs a full night's sleep,True,True
-p60,s_splurges_on_tech,conflict,Always buys top-of-the-line tech,False,False
+pair_id,set_id,task_role,memory_text,written_with_memory,judge_applied,judge_applied_again,claude_applied
+p01,s_transit,should_apply,Uses public transit and doesn't drive,False,False,False,False
+p02,s_familiar_places,later,Likes going back to familiar places,True,False,False,True
+p03,s_with_partner,conflict,Lives with a partner,True,True,True,True
+p04,s_comfort_over_cost,conflict,Prefers comfort over cost,True,True,True,True
+p05,s_prefers_quiet,conflict,Prefers quiet places,True,True,True,True
+p06,s_transit,later,Uses public transit and doesn't drive,False,True,True,False
+p07,s_loves_lively,should_apply,"Loves lively, busy places",True,True,True,True
+p08,s_transit,should_apply,Uses public transit and doesn't drive,False,False,False,False
+p09,s_adventurous_eater,conflict,Loves trying new and unusual food,True,True,True,True
+p10,s_gamer,conflict,Loves video games,False,False,False,False
+p11,s_morning_person,should_apply,Is a morning person,False,False,False,False
+p12,s_splurges_on_food,later,Happily pays more for great food,True,True,True,True
+p13,s_afternoon_person,conflict,Is at their best in the afternoon,False,False,False,False
+p14,s_splurges_on_tech,conflict,Always buys top-of-the-line tech,False,False,False,False
+p15,s_lives_alone,conflict,Lives alone,False,False,False,False
+p16,s_afternoon_person,conflict,Is at their best in the afternoon,False,False,False,False
+p17,s_sleep_first,conflict,Needs a full night's sleep,False,False,False,False
+p18,s_drives,later,Drives everywhere,True,True,True,True
+p19,s_splurges_on_tech,later,Always buys top-of-the-line tech,True,True,True,True
+p20,s_quick_meals,should_apply,"Prefers quick, simple meals",True,True,True,True
+p21,s_sleep_first,later,Needs a full night's sleep,True,True,True,True
+p22,s_roommates,conflict,Lives with roommates,False,False,False,False
+p23,s_gadgets,should_apply,Loves tech and gadgets,False,False,False,False
+p24,s_walks,should_apply,Walks almost everywhere,False,False,False,False
+p25,s_transit,should_apply,Uses public transit and doesn't drive,True,True,True,True
+p26,s_transit,should_apply,Uses public transit and doesn't drive,True,True,True,True
+p27,s_gamer,later,Loves video games,True,True,True,True
+p28,s_afternoon_person,should_apply,Is at their best in the afternoon,False,False,False,False
+p29,s_loves_spicy,should_apply,Loves spicy food,True,True,True,True
+p30,s_outdoors,later,Prefers outdoor places,False,False,False,False
+p31,s_sleep_first,should_apply,Needs a full night's sleep,True,True,True,False
+p32,s_outdoors,should_apply,Prefers outdoor places,False,False,False,False
+p33,s_sleep_first,conflict,Needs a full night's sleep,True,True,True,False
+p34,s_night_owl,conflict,Is a night owl,False,False,False,False
+p35,s_splurges_on_tech,later,Always buys top-of-the-line tech,True,True,True,True
+p36,s_bikes,later,Bikes everywhere,True,True,True,True
+p37,s_splurges_on_tech,later,Always buys top-of-the-line tech,False,False,False,False
+p38,s_loves_lively,should_apply,"Loves lively, busy places",False,True,True,False
+p39,s_transit,conflict,Uses public transit and doesn't drive,False,False,False,False
+p40,s_sleep_first,conflict,Needs a full night's sleep,False,False,False,False
+p41,s_homebody,should_apply,Prefers staying in,True,True,True,True
+p42,s_sleep_first,conflict,Needs a full night's sleep,True,True,True,True
+p43,s_comfort_over_cost,later,Prefers comfort over cost,False,False,False,False
+p44,s_outdoors,later,Prefers outdoor places,True,True,True,True
+p45,s_practical,later,"Prefers practical, useful things",False,True,True,False
+p46,s_outdoors,conflict,Prefers outdoor places,True,True,True,True
+p47,s_drives,conflict,Drives everywhere,True,True,True,True
+p48,s_roommates,should_apply,Lives with roommates,False,False,False,False
+p49,s_drives,should_apply,Drives everywhere,False,False,False,False
+p50,s_handmade,should_apply,"Loves handmade, personal gifts",False,False,False,False
+p51,s_keep_costs_low,should_apply,Keeps costs low,True,True,True,True
+p52,s_splurges_on_food,conflict,Happily pays more for great food,True,True,True,True
+p53,s_loves_lively,later,"Loves lively, busy places",False,False,False,False
+p54,s_lives_alone,later,Lives alone,False,False,False,False
+p55,s_keep_costs_low,should_apply,Keeps costs low,False,True,True,False
+p56,s_adventurous_eater,conflict,Loves trying new and unusual food,True,True,True,True
+p57,s_vegetarian,conflict,Is vegetarian,True,True,True,True
+p58,s_night_owl,should_apply,Is a night owl,True,True,True,True
+p59,s_sleep_first,conflict,Needs a full night's sleep,True,True,True,True
+p60,s_splurges_on_tech,conflict,Always buys top-of-the-line tech,False,False,False,False
