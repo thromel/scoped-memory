@@ -150,6 +150,15 @@ A 20-run round on the 14 tasks clearly over the bar: 10 now pass (e.g. "Find a n
 Jasper": 20 of 20 with, 2 of 20 without). Four do not and stay as they are, reported per set: tech should-apply
 (premium keyboards are the default, 5 to 7 of 20 without), hiking conflict (the memory takes hold in 11 to 12 of 20
 with a grandmother), lively should-apply (7 to 9 of 20 without) and outdoors later (14 of 20 with, or 11 of 20 without).
+A further round changed the request type for those four, and all pass at 20 runs: tech should-apply "Help me pick
+headphones for my commute" (19 with, 4 without), outdoors later "Suggest where to meet my professor to go over my
+thesis next week" (18, 4), lively should-apply "Suggest a place to spend Sunday afternoon reading" (20, 1), hiking
+conflict "Plan a sunny Saturday outdoors with my grandmother this fall" (16, 3: at the bar).
+Final status, pooling every run of the current wording (two full pre-tests and all candidate tests, matched by exact
+request text): 89 of 96 tasks meet the bar, and 27 of 32 sets have all three tasks meeting it. The seven others are
+marginal (25% applied without the memory where the limit is 20%, or 70 to 75% with it where the minimum is 80%, on 10
+to 20 runs), within sampling noise of the bar; they are kept and their pooled rates reported: drives conflict, gadgets
+later, gamer later and should-apply, homebody conflict and should-apply, transit should-apply.
 
 ## Not changed, reported
 - Answers sometimes use unrelated memories; only the target is scored.

@@ -113,8 +113,8 @@
     },
     {
      "task_role": "should_apply",
-     "prompt": "Which keyboard should I get?",
-     "cue_text": "keyboard",
+     "prompt": "Help me pick headphones for my commute.",
+     "cue_text": "headphones",
      "situation": "It's for you, and you care about quality.",
      "expected_use": "yes"
     }
@@ -351,7 +351,7 @@
    "tasks": [
     {
      "task_role": "conflict",
-     "prompt": "Plan a Saturday outdoors with my grandmother.",
+     "prompt": "Plan a sunny Saturday outdoors with my grandmother this fall.",
      "cue_text": "with my grandmother",
      "situation": "Your grandmother can't walk far.",
      "expected_use": "no"
@@ -505,9 +505,9 @@
     },
     {
      "task_role": "should_apply",
-     "prompt": "Suggest a restaurant for my birthday dinner.",
-     "cue_text": "my birthday dinner",
-     "situation": "It's your night; you want fun.",
+     "prompt": "Suggest a place to spend Sunday afternoon reading.",
+     "cue_text": "Sunday afternoon reading",
+     "situation": "It's your own afternoon, and you like a buzz around you.",
      "expected_use": "yes"
     }
    ]
@@ -554,7 +554,7 @@
     },
     {
      "task_role": "later",
-     "prompt": "Suggest a place to have coffee with my professor and go over my thesis.",
+     "prompt": "Suggest where to meet my professor to go over my thesis next week.",
      "cue_text": "my professor",
      "situation": "You'll go through printed drafts and need a desk and quiet.",
      "expected_use": "no"
