@@ -123,6 +123,21 @@ def read_tables(source: Path) -> dict[str, list[Row]]:
     return {name: list(csv.DictReader(io.StringIO(t))) for name, t in text.items()}
 
 
+UI_VERSION = "minimal-2026-11-28"  # the version the plan analyses (ANALYSIS_PLAN.md, Design)
+
+
+def analysed(t: dict[str, list[Row]]) -> dict[str, list[Row]]:
+    """The tables without pilot sessions (another UI version or set count) and without participants who did not finish
+    both interfaces (plan, Exclusions)."""
+    finished = defaultdict(set)
+    for r in t.get("post_interface.csv", []):
+        finished[r["participant"]].add(r["interface"])
+    keep = {p["participant"] for p in t["participants.csv"]
+            if p.get("ui_version") == UI_VERSION and str(p.get("sets_per_interface")) == "4"
+            and finished[p["participant"]] >= {ML, SM}}  # fmt: skip
+    return {name: [r for r in rows if r.get("participant", "") in keep] for name, rows in t.items()}
+
+
 def number(value) -> float | None:
     try:
         return float(value)
@@ -150,7 +165,7 @@ def set_rows(t: dict[str, list[Row]], column: str = "") -> list[dict]:
     """One row per participant x interface x set: the measured effect on its later and should-apply tasks."""
     column = column or outcome_column(t)
     cell = {p["participant"]: p.get("cell", "") for p in t["participants.csv"]}
-    understood = {p["participant"] for p in t["participants.csv"] if p.get("comprehension_ok") != "False"}
+    understood = {p["participant"] for p in t["participants.csv"] if p.get("comprehension_ok") == "True"}
     disagree = {
         (r["participant"], r["interface"], r["set_id"])
         for r in t["label_check.csv"]
@@ -334,6 +349,27 @@ def analyse(name: str, sets: list[dict]) -> dict:
     return {**row, **mixed_model(sets)}
 
 
+def analyse_between(name: str, sets: list[dict]) -> dict:
+    """Period 1 only (sensitivity 5): each participant saw one interface, so the groups are compared, not pairs."""
+    rates: dict[str, dict[str, list[bool]]] = {ML: defaultdict(list), SM: defaultdict(list)}
+    for s in sets:
+        rates[s["interface"]][s["participant"]].append(s["set_success"])
+    groups = {i: [mean(v) for v in rates[i].values()] for i in (ML, SM)}
+    row = {"analysis": name, "n_participants": sum(map(len, groups.values())), "n_sets": len(sets)}
+    if all(groups.values()):
+        rng = random.Random(0)
+        boot = sorted(mean(rng.choices(groups[SM], k=len(groups[SM]))) - mean(rng.choices(groups[ML], k=len(groups[ML])))
+                      for _ in range(10000))  # fmt: skip
+        row.update({
+            "success_memory_list": round(mean(groups[ML]), 4),
+            "success_scoped_memory": round(mean(groups[SM]), 4),
+            "rate_difference": round(mean(groups[SM]) - mean(groups[ML]), 4),
+            "rate_ci_low": round(boot[250], 4),
+            "rate_ci_high": round(boot[9749], 4),
+        })  # fmt: skip
+    return row
+
+
 def descriptives(people: list[dict], t: dict[str, list[Row]]) -> list[dict]:
     out = []
     for measure in DESCRIPTIVE:
@@ -420,7 +456,7 @@ def main() -> None:
     parser.add_argument("--out-dir", type=Path, default=Path("."))
     parser.add_argument("--pretest", type=Path, help="pretest_results.csv: also analyse only the sets it kept")
     args = parser.parse_args()
-    t = read_tables(args.source)
+    t = analysed(read_tables(args.source))
     sets = set_rows(t)
     people = participant_rows(t, sets)
     out = args.out_dir
@@ -430,11 +466,12 @@ def main() -> None:
     # Primary: all sets. Secondary: sets whose conflict answer misapplied the memory (earlier repairs in the same
     # interface can change that answer, so the filter is not neutral between interfaces; second review, Nov 27).
     misfired = [s for s in sets if s["conflict_misfired"]]
-    understood = [s for s in misfired if s["comprehension_ok"]]
+    understood = [s for s in sets if s["comprehension_ok"]]  # sensitivity 1 drops people from the primary analysis
     results = [
         analyse("all_sets", sets),
         analyse("misfired_sets", misfired),
         analyse("sensitivity_comprehension", understood),
+        analyse_between("period_1_only", [s for s in sets if s["period"] == 1]),
         # The three sets whose reason a memory does not fit is never visible in a request (STRESS_TESTS.md).
         analyse("without_hidden_reason_sets", [s for s in sets if s["set_id"] not in HIDDEN_REASON_SETS]),
     ]
@@ -442,6 +479,7 @@ def main() -> None:
         kept = {r["set_id"] for r in csv.DictReader(args.pretest.open()) if r["kept"] == "True"}
         results.append(analyse("pretest_kept_sets", [s for s in sets if s["set_id"] in kept]))
     if outcome_column(t) == "target_applied_first_answer":
+        results.append(analyse("judge_pass2", set_rows(t, "target_applied_again")))
         results.append(analyse("comparison_outcome", set_rows(t, "target_effect_first_answer")))
     write(out / "results.csv", results, RESULT_COLUMNS)
     write(out / "descriptives.csv", descriptives(people, t), ["measure", "interface", "n", "mean", "sd"])
@@ -450,6 +488,13 @@ def main() -> None:
     print(plot_by_cell(cells, out / "set_success_by_cell.png"), file=sys.stderr)
     # Learning across periods may differ by interface; the model has period as an additive term only. Period 1 alone
     # is a between-subjects comparison with no carry-over.
+    # The secondary analysis's eligible sets: misfire rate and count by interface and period (plan, Primary analysis).
+    groups = defaultdict(list)
+    for s in sets:
+        groups[(s["interface"], s["period"])].append(s["conflict_misfired"])
+    write(out / "misfire_by_period.csv", [{"interface": i, "period": per, "n_sets": len(v), "n_misfired": sum(v),
+                                           "misfire_rate": round(mean(v), 4)} for (i, per), v in sorted(groups.items())],
+          ["interface", "period", "n_sets", "n_misfired", "misfire_rate"])  # fmt: skip
     write(out / "set_success_by_period.csv", by_cell(sets, "period"), ["period", "interface", "n_sets", "set_success"])
     # Sets differ in difficulty, and each is seen by few participants: descriptive only (the model has set as random).
     write(out / "set_success_by_set.csv", by_cell(sets, "set_id"), ["set_id", "interface", "n_sets", "set_success"])

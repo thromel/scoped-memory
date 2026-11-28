@@ -110,6 +110,7 @@ def chat(body: ChatIn, s: ServicesDep) -> StreamingResponse:
         turn_index=len(earlier) + 1,
         prompt_versions=s.prompts.versions(*ANSWER_PROMPTS),
         no_longer=no_longer,
+        tags={k: settings[k] for k in ("participant", "mode", "memory_set")},
     )
     s.log(
         "request_sent",
@@ -201,7 +202,19 @@ def _write(s, turn: Turn, memories: list[Memory]) -> None:
 def _check(s, turn: Turn, memories: list[Memory]) -> list:
     """Compare the finished answer with the answer without each memory (written now if not started yet)."""
     _write(s, turn, memories)
-    return [s.pool.submit(compare_one, s.llm, s.prompts, turn, m) for m in memories]
+    return [s.pool.submit(_compare, s, turn, m) for m in memories]
+
+
+def _compare(s, turn: Turn, memory: Memory) -> dict:
+    """compare_one, but a failed model call marks this memory as failed instead of breaking every other check."""
+    try:
+        return compare_one(s.llm, s.prompts, turn, memory)
+    except Exception as e:  # noqa: BLE001
+        s.log("error_shown", request_no=turn.number, type="effect_check_failed", memory_id=memory["id"],
+              detail=str(e)[:300])  # fmt: skip
+        return {"memory_id": memory["id"], "memory_text": memory["text"], "severity": "no_meaningful_change",
+                "line": "", "line_ok": False, "quote": "", "parsed": False, "raw": None, "verify": None,
+                "without": None, "failed": True}  # fmt: skip
 
 
 def check_used(s, turn: Turn) -> list:
@@ -249,6 +262,7 @@ def record_effects(s, turn: Turn) -> None:
             verify=e["verify"],
             effect_text_or_none=e["line"] if e["line_ok"] else "no_meaningful_change",
             severity=e["severity"],
+            failed=e.get("failed", False),  # the check broke: export treats its effect as missing
             temperature=ANSWER_TEMPERATURE,
             prompt_versions=turn.prompt_versions,
         )
@@ -311,10 +325,14 @@ def regenerate(number: int, body: RegenerateIn, s: ServicesDep) -> dict:
     if turn is None:
         raise HTTPException(404, "No such request")
     # One memory: its answer without it is already written, unless it was never checked (named only, see _unchecked).
+    # Requests can finish out of order (a slow rewrite after a quick one); the latest request decides what is shown.
+    asked = turn.shown_for = tuple(body.exclude)
     if len(body.exclude) < 2 and (not body.exclude or body.exclude[0] in turn.without):
         one = turn.without.get(body.exclude[0]) if body.exclude else None
-        turn.shown = one.result() if one else None
-        return {"answer": turn.shown or turn.answer}
+        answer = one.result() if one else None
+        if turn.shown_for == asked:
+            turn.shown = answer
+        return {"answer": answer or turn.answer}
     kept = [m for m in turn.memories if m["id"] not in body.exclude]
     answer = s.llm.complete(
         system_prompt(s.prompts, kept),
@@ -324,5 +342,6 @@ def regenerate(number: int, body: RegenerateIn, s: ServicesDep) -> dict:
         history=turn.history,
     )
     s.log("answer_regenerated", request_no=number, given_to_model=[{"id": m["id"], "text": m["text"]} for m in kept])
-    turn.shown = answer
+    if turn.shown_for == asked:
+        turn.shown = answer
     return {"answer": answer}

@@ -43,6 +43,8 @@ class Turn:
     used: list[str] | None = None  # memory ids the finished answer used; None if that check failed
     effects: list[Effect] | None = None
     unchanged: list[Effect] = field(default_factory=list)  # given to the model, no meaningful change
+    tags: dict[str, Any] = field(default_factory=dict)  # interface and mode when sent, for events logged later
+    shown_for: tuple[str, ...] = ()  # the memories switched off in the latest regenerate request
 
 
 class Turns:
@@ -52,6 +54,7 @@ class Turns:
     def __init__(self) -> None:
         self._lock = threading.Lock()
         self._turns: dict[int, Turn] = {}
+        self._old: dict[int, Turn] = {}  # before the last reset: background work still logs against them
         self._counter = 0
         self._conversation: list[Turn] = []
         self.retrievals: dict[tuple, list[str]] = {}  # deterministic relevance step: (text, memories) -> ids
@@ -69,7 +72,7 @@ class Turns:
             return turn
 
     def get(self, number: int) -> Turn | None:
-        return self._turns.get(number)
+        return self._turns.get(number) or self._old.get(number)
 
     def history(self, task_id: str | None = None) -> list[Message]:
         """The conversation so far as chat messages, for the next answer: only this study request's messages when
@@ -93,9 +96,11 @@ class Turns:
         return list(dict.fromkeys(t.text for t in self._turns.values()))
 
     def reset(self) -> None:
+        """Forget the conversation. Numbers keep counting, so a late check or an open tab never meets another
+        message under the same number (review, Nov 28)."""
         with self._lock:
-            self._turns.clear()
-            self._counter = 0
+            self._old |= self._turns
+            self._turns = {}
             self._conversation = []
 
 

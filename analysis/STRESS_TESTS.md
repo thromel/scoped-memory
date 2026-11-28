@@ -249,3 +249,47 @@ Tested and not changed:
 
 - Answers sometimes use unrelated memories; only the target is scored.
 - Participants carry what they learned into period 2 (the analysis reports success by period and interface).
+
+## Code review from three angles (Nov 28, evening)
+Three reviewers read the code without seeing earlier findings: clashing requests and state, whether what is logged
+matches this plan, and input, errors and keyboard use. All findings below were checked against the code; the clashes
+were reproduced in tests (`prototype/tests/test_races.py`), the browser fixes in the mock server.
+
+Data and analysis (would have changed numbers):
+- The analysis did not apply the plan's inclusion rule: pilot sessions (another `ui_version` or set count) and
+  participants who did not finish both interfaces entered every result. `compute_metrics.analysed` now filters them.
+- Sensitivity 1 (comprehension) ran on the misfired sets only, and a missing check counted as passed. It now drops
+  participants from the primary analysis, and only a recorded pass counts.
+- Sensitivity 2 (judge pass 2) and 5 (period 1, between subjects) were not computed; they are now. The misfire rate
+  and eligible sets by interface and period are written to `misfire_by_period.csv`.
+- `score.py sheet` and `merge` skipped answers where a rule or removal kept the target out, which the plan says are
+  judged too; merge also wrote "not applied" for them. Both now judge every first answer.
+- A resumed session restarted message numbering, so two answers of one task shared a `message_id` and the judge scored
+  the later one as the first. Export now numbers messages by their position in the log, and a resent task prompt is
+  not counted as a follow-up.
+- One failed effect check (a model call failing after retries) made every poll for that answer fail and logged no
+  effects for it; export then read "no effect". Each check now fails alone, is logged with `failed`, and export leaves
+  that effect empty (missing), as the plan's exclusion rule says.
+- Request numbers restarted at a phase start or resume, so checks finishing late were logged under the wrong task or
+  none. Numbers now keep counting, and events logged later carry the interface and mode the request was sent with.
+- Shutting the server down cancelled queued checks; it now lets them finish.
+- Export used the server's current set count, not the session's, and crashed on sessions run with another count.
+- Time on task restarted after a page reload; the start time is now kept for the tab.
+
+Interface:
+- After a redo or follow-up started while checks ran, the older answer could show "I'm done" and be logged as the final
+  answer. Only the newest answer can end a task now.
+- "Not for this answer" choices could finish out of order (a slow rewrite after a quick one), on screen and in what a
+  reply continues from. The latest choice now wins on both sides; a failed rewrite restores the memories in use.
+- After "Not for this answer" then Undo, Scoped Memory's underlines did not come back.
+- Saving a rule that already existed offered Undo, which deleted the existing rule.
+- Two memory changes at once could overwrite each other (read, change, write without a lock).
+- Study screens stayed stuck with a disabled button when a save failed; sidebar actions failed silently. Both now say
+  so and can be retried.
+- Keyboard focus fell to the top of the page after any sidebar action; it now stays on the same memory. Toasts are
+  also announced to screen readers.
+- Text fields had no length limit (now 2000 characters).
+
+Not changed: a double click on Add memory adds it twice; `memory_restore` and `dont_use_again` count as memory changes
+in `MEMORY_CHANGES`, and opening a Scoped Memory card logs `rule_suggested` (both matter only if memory actions are
+counted from `actions.csv`).

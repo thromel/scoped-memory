@@ -64,7 +64,7 @@ def create_app(config: Config | None = None, llm: ChatClient | None = None) -> F
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         yield
-        services.pool.shutdown(wait=False, cancel_futures=True)
+        services.pool.shutdown(wait=True)  # let pending checks finish and log their effects
 
     app = FastAPI(title="Scoped Memory", version=__version__, lifespan=lifespan)
     app.state.services = services

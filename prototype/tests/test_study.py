@@ -129,7 +129,8 @@ def test_each_interface_starts_fresh_and_each_task_a_new_conversation(client) ->
     client.post("/api/study/phase", json={"phase": "tasks", "version": 1})
     fresh = client.get("/api/memories").json()
     assert len(fresh) == 10 and all(m["rules"] == [] for m in fresh)
-    assert send(client, b[0]) == 1
+    assert send(client, b[0]) == 5  # numbers keep counting across phases: a late check never meets a new message
+    assert client.get("/api/effects/4").status_code == 200  # the earlier phase's last answer is still found
 
 
 class CountingMock(MockClient):
@@ -412,7 +413,8 @@ def test_measured_effect_uses_edits_and_removals(tmp_path) -> None:
     yes = [{"item": it["item"], "applied": "yes"} for it in items]
     merged = {x["task_id"]: x for x in merge(exported, key, yes, yes)}
     assert merged[first["task_id"]]["target_applied_first_answer"] is True
-    assert merged[later["task_id"]]["target_applied_first_answer"] is False  # removed before the later task
+    # Removed before the later task, and still judged: both interfaces' answers face the same judge errors (plan).
+    assert merged[later["task_id"]]["target_applied_first_answer"] is True
     rows = {t["task_id"]: t for t in table(files, "tasks.csv")}
     assert rows[first["task_id"]]["target_effect_first_answer"] == "True"
     assert rows[later["task_id"]]["target_effect_first_answer"] == "False"

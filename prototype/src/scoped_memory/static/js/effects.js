@@ -118,8 +118,10 @@ export async function showEffects(turn, original, mode) {
 
 /** Turn a memory on or off for this answer only, and show the matching answer. */
 export async function setUse(turn, effect, on, source = "not_relevant") {
+  const before = new Set(turn.off);
   if (on) turn.off.delete(effect.memory_id);
   else turn.off.add(effect.memory_id);
+  const seq = turn.seq = (turn.seq || 0) + 1;  // a slow rewrite must not replace what a later choice showed
   logEvent({ event: "switch_changed", request_no: turn.rn, memory_id: effect.memory_id, value: on ? "on" : "off", source });
   const off = [...turn.effects, ...turn.unchanged].filter(e => turn.off.has(e.memory_id));
   const banner = turn.querySelector(".banner");
@@ -143,9 +145,12 @@ export async function setUse(turn, effect, on, source = "not_relevant") {
     try {
       text = (await post(`/api/regenerate/${turn.rn}`, { exclude: [...turn.off] })).answer;
     } catch {
+      if (seq !== turn.seq) return;
+      turn.off = before;  // the answer on screen did not change, so neither did the memories in use
       banner.replaceChildren(el("span", { textContent: "Something went wrong while rewriting your answer." }));
       return;
     }
+    if (seq !== turn.seq) return;
   }
   showAnswer(turn, text, true);
   const undo = el("button", { className: "link", textContent: "Undo" });

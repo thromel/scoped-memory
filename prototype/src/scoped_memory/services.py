@@ -38,9 +38,9 @@ class Services:
     def log(self, event: str, *, request_no: int | None = None, **fields: Any) -> None:
         """Append one event to the current participant's log, tagged with the interface and the study request
         (from the request number) it belongs to."""
-        s = self.store.settings()
         number = self.turns.current if request_no is None else request_no
         turn = self.turns.get(number)
+        s = (turn.tags if turn and turn.tags else None) or self.store.settings()  # as when sent: checks finish later
         self.store.append_log(
             {
                 "ts": datetime.now(timezone.utc).isoformat(),

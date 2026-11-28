@@ -76,7 +76,7 @@ ACTIONS = {
 
 def _resent(turn: Row) -> bool:
     """A message that sends an earlier one again (after a reload, or "Answer again"), not a correction."""
-    return bool(turn["sent"].get("repeat_of_request") or turn["sent"].get("redo"))
+    return bool(turn["sent"].get("repeat_of_request") or turn["sent"].get("redo") or turn.get("resent"))
 
 
 def _ms(start: Row, end: Row) -> int | str:
@@ -97,10 +97,15 @@ def _turns(log: list[Row]) -> dict[str, list[Row]]:
             continue
         same = [t for t in turns[tid] if t["request_no"] == e.get("request_no")]
         if e["event"] == "request_sent":
-            turns[tid].append({"request_no": e["request_no"], "sent": e, "answer": None, "off": {}, "index": index,
-                               "effects": {}, "answer_ms": "", "controls_ms": ""})  # fmt: skip
+            # After a resume the server's message count starts again, so the logged turn_index repeats: the position
+            # in the log numbers messages, and a text sent earlier in the task is a resend (review, Nov 28).
+            prior = turns[tid]
+            resent = any(t["sent"].get("request_text") == e.get("request_text") for t in prior)
+            prior.append({"request_no": e["request_no"], "sent": e, "answer": None, "off": {}, "index": index,
+                          "effects": {}, "answer_ms": "", "controls_ms": "", "pos": len(prior) + 1, "resent": resent})
         elif e["event"] == "effect_computed" and same:
-            same[-1]["effects"][e["memory_id"]] = e.get("severity") != "no_meaningful_change"
+            # None: the check failed, so the effect is unknown, not absent
+            same[-1]["effects"][e["memory_id"]] = None if e.get("failed") else e.get("severity") != "no_meaningful_change"
         elif e["event"] == "answer_shown" and same:
             same[-1]["answer"] = e.get("answer_text")
             same[-1]["answer_ms"] = _ms(same[-1]["sent"], e)
@@ -131,7 +136,7 @@ def _last(log: list[Row], event: str, **match: Any) -> Row | None:
 
 
 def message_id(turn: Row) -> str:
-    return turn["sent"].get("message_id") or f"{turn['sent']['task_id']}-{turn['sent'].get('turn_index')}"
+    return f"{turn['sent']['task_id']}-{turn['pos']}"
 
 
 def first_and_final(turns: list[Row], done: Row | None) -> tuple[Row | None, Row | None]:
@@ -157,7 +162,11 @@ def effect(turn: Row | None, memory_id: str) -> bool | str:
     was not given to the model (removed, or kept out by a rule) made none."""
     if turn is None:
         return ""
-    return bool(given(turn, memory_id) and turn["effects"].get(memory_id))
+    if not given(turn, memory_id):
+        return False
+    # The target is always checked on a task; no result (a failed or lost check) is missing data, not "no change".
+    found = turn["effects"].get(memory_id)
+    return "" if found is None else found
 
 
 def tables(code: str, study: dict[str, Any], log: list[Row]) -> dict[str, list[Row]]:

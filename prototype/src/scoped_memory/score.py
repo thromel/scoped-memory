@@ -69,7 +69,8 @@ def score(s, files: dict[str, str]) -> list[dict]:
 
 def sheet(files: dict[str, str], seed: int = 0) -> tuple[list[dict], list[dict]]:
     """The answers to judge, shuffled and stripped of who and which interface, and the key back to the tasks."""
-    todo = [(x, a, m) for x, a, m in rows(files) if a is not None and x["target_given_first_answer"] == "True"]
+    # Every first answer, also those a rule or a removal kept the target out of (plan, Primary outcome).
+    todo = [(x, a, m) for x, a, m in rows(files) if a is not None]
     random.Random(seed).shuffle(todo)
     items = [{"item": f"J{i + 1:03d}", "request": x["prompt"], "memory": m, "answer": a} for i, (x, a, m) in
              enumerate(todo)]  # fmt: skip
@@ -85,10 +86,8 @@ def merge(files: dict[str, str], key: list[dict], *passes: list[dict]) -> list[d
     verdicts = [{v["item"]: verdict.get(v["applied"].strip().lower(), "") for v in p} for p in passes]
     tasks = []
     for x, answer, _ in rows(files):
-        given = answer is not None and x["target_given_first_answer"] == "True"
-        default = "" if answer is None else False
         i = item.get((x["participant"], x["task_id"]))
-        x.update({c: v.get(i, "") if given else default for c, v in zip(ADDED, verdicts, strict=True)})
+        x.update({c: v.get(i, "") if answer is not None else "" for c, v in zip(ADDED, verdicts, strict=True)})
         tasks.append(x)
     return tasks
 

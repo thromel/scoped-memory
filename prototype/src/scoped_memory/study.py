@@ -15,10 +15,11 @@ SETS_PER_INTERFACE = int(os.environ.get("SETS_PER_INTERFACE", "4"))  # fewer onl
 # The interface version a session ran on, saved with it: sessions before Nov 28 had the Use switch and the Fix menu.
 UI_VERSION = "minimal-2026-11-28"
 # Task order inside an interface (role, set number 1-4): a later task never directly follows its own conflict task.
-ORDER = [(r, n) for r, n in [
+FULL_ORDER = [
     ("conflict", 1), ("conflict", 2), ("later", 1), ("conflict", 3), ("later", 2), ("should_apply", 1),
     ("conflict", 4), ("later", 3), ("should_apply", 2), ("later", 4), ("should_apply", 3), ("should_apply", 4),
-] if n <= SETS_PER_INTERFACE]  # fmt: skip
+]  # fmt: skip
+ORDER = [(r, n) for r, n in FULL_ORDER if n <= SETS_PER_INTERFACE]
 
 # Counterbalancing cells: first interface x which half of the sets goes first.
 CELLS = {
@@ -87,7 +88,8 @@ def interface_tasks(study: Study, version: int) -> list[dict[str, Any]]:
     set_ids = assignment["halves"][half_for(study, version)]
     by_option = {m["option_id"]: m for m in study.get("original_memories", [])}
     tasks = []
-    for order, (role, number) in enumerate(ORDER):
+    # The session's own set count (a pilot may have run with fewer), not the server's current setting.
+    for order, (role, number) in enumerate(x for x in FULL_ORDER if x[1] <= len(set_ids)):
         s = assignment["sets"][set_ids[number - 1]]
         task = next(t for t in s["tasks"] if t["task_role"] == role)
         target = by_option[s["target_option_id"]]

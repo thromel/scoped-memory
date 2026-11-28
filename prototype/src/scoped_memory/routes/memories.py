@@ -31,32 +31,35 @@ def list_memories(s: ServicesDep) -> list[Memory]:
 
 @router.post("")
 def add_memory(body: TextIn, s: ServicesDep) -> Memory:
-    memory, current = new_memory(body.text), s.store.memories()
-    # Typing a removed questionnaire memory back in restores it under its own id, so the study still knows it.
-    same = (m for m in (s.store.study() or {}).get("original_memories", []) if m["text"].lower() == body.text.lower())
-    memory["id"] = next((m["id"] for m in same if find_memory(current, m["id"]) is None), memory["id"])
-    s.store.save_memories([*current, memory])
-    s.log("memory_added", memory_id=memory["id"], new_text=body.text)
-    return memory
+    with s.store.lock:  # read, change, write: two quick clicks must not overwrite each other
+        memory, current = new_memory(body.text), s.store.memories()
+        # Typing a removed questionnaire memory back in restores it under its own id, so the study still knows it.
+        same = (m for m in (s.store.study() or {}).get("original_memories", []) if m["text"].lower() == body.text.lower())
+        memory["id"] = next((m["id"] for m in same if find_memory(current, m["id"]) is None), memory["id"])
+        s.store.save_memories([*current, memory])
+        s.log("memory_added", memory_id=memory["id"], new_text=body.text)
+        return memory
 
 
 @router.put("/{memory_id}")
 def edit_memory(memory_id: str, body: TextIn, s: ServicesDep) -> Memory:
-    memories = s.store.memories()
-    memory = _find(memories, memory_id)
-    old, memory["text"] = memory["text"], body.text
-    s.store.save_memories(memories)
-    s.log("memory_edited", memory_id=memory_id, old_text=old, new_text=body.text)
-    return memory
+    with s.store.lock:  # read, change, write: two quick clicks must not overwrite each other
+        memories = s.store.memories()
+        memory = _find(memories, memory_id)
+        old, memory["text"] = memory["text"], body.text
+        s.store.save_memories(memories)
+        s.log("memory_edited", memory_id=memory_id, old_text=old, new_text=body.text)
+        return memory
 
 
 def _remove(memory_id: str, s: Services, event: str) -> Memory:
-    memories = s.store.memories()
-    memory = _find(memories, memory_id)
-    s.store.save_memories([m for m in memories if m["id"] != memory_id])
-    s.store.save_removed([*(m for m in s.store.removed() if m["id"] != memory_id), memory])
-    s.log(event, memory_id=memory_id, old_text=memory["text"], rules=[r["text"] for r in memory.get("rules", [])])
-    return memory  # the client keeps it for Undo
+    with s.store.lock:  # read, change, write: two quick clicks must not overwrite each other
+        memories = s.store.memories()
+        memory = _find(memories, memory_id)
+        s.store.save_memories([m for m in memories if m["id"] != memory_id])
+        s.store.save_removed([*(m for m in s.store.removed() if m["id"] != memory_id), memory])
+        s.log(event, memory_id=memory_id, old_text=memory["text"], rules=[r["text"] for r in memory.get("rules", [])])
+        return memory  # the client keeps it for Undo
 
 
 @router.delete("/{memory_id}")
@@ -67,13 +70,14 @@ def remove_memory(memory_id: str, s: ServicesDep) -> Memory:
 @router.post("/restore")
 def restore_memory(body: RestoreIn, s: ServicesDep) -> Memory:
     """Undo a removal: put the memory back with its id and rules."""
-    memory = body.model_dump()
-    memories = s.store.memories()
-    if find_memory(memories, body.id) is None:
-        s.store.save_memories([*memories, memory])
-        s.log("memory_restored", memory_id=body.id)
-    s.store.save_removed([m for m in s.store.removed() if m["id"] != body.id])
-    return memory
+    with s.store.lock:  # read, change, write: two quick clicks must not overwrite each other
+        memory = body.model_dump()
+        memories = s.store.memories()
+        if find_memory(memories, body.id) is None:
+            s.store.save_memories([*memories, memory])
+            s.log("memory_restored", memory_id=body.id)
+        s.store.save_removed([m for m in s.store.removed() if m["id"] != body.id])
+        return memory
 
 
 @router.get("/removed")
@@ -85,29 +89,31 @@ def removed_memories(s: ServicesDep) -> list[Memory]:
 # ---------- Rules ----------
 @router.post("/{memory_id}/rules")
 def add_rule(memory_id: str, body: TextIn, s: ServicesDep) -> dict:
-    memories = s.store.memories()
-    memory = _find(memories, memory_id)
-    same = next((r for r in memory.get("rules", []) if r["text"].strip().lower() == body.text.strip().lower()), None)
-    if same:  # saved again from a reopened card
-        return same
-    rule = {"id": uuid.uuid4().hex[:8], "text": body.text}
-    memory.setdefault("rules", []).append(rule)
-    s.store.save_memories(memories)
-    s.log("rule_saved", memory_id=memory_id, rule_id=rule["id"], rule_text=body.text)
-    return rule
+    with s.store.lock:  # read, change, write: two quick clicks must not overwrite each other
+        memories = s.store.memories()
+        memory = _find(memories, memory_id)
+        same = next((r for r in memory.get("rules", []) if r["text"].strip().lower() == body.text.strip().lower()), None)
+        if same:  # saved again from a reopened card
+            return same
+        rule = {"id": uuid.uuid4().hex[:8], "text": body.text}
+        memory.setdefault("rules", []).append(rule)
+        s.store.save_memories(memories)
+        s.log("rule_saved", memory_id=memory_id, rule_id=rule["id"], rule_text=body.text)
+        return rule
 
 
 @router.delete("/{memory_id}/rules/{rule_id}")
 def remove_rule(memory_id: str, rule_id: str, s: ServicesDep) -> dict:
-    memories = s.store.memories()
-    memory = _find(memories, memory_id)
-    rule = next((r for r in memory.get("rules", []) if r["id"] == rule_id), None)
-    if rule is None:
-        raise HTTPException(404, "No such rule")
-    memory["rules"] = [r for r in memory["rules"] if r["id"] != rule_id]
-    s.store.save_memories(memories)
-    s.log("rule_removed", memory_id=memory_id, rule_id=rule_id, rule_text=rule["text"])
-    return rule
+    with s.store.lock:  # read, change, write: two quick clicks must not overwrite each other
+        memories = s.store.memories()
+        memory = _find(memories, memory_id)
+        rule = next((r for r in memory.get("rules", []) if r["id"] == rule_id), None)
+        if rule is None:
+            raise HTTPException(404, "No such rule")
+        memory["rules"] = [r for r in memory["rules"] if r["id"] != rule_id]
+        s.store.save_memories(memories)
+        s.log("rule_removed", memory_id=memory_id, rule_id=rule_id, rule_text=rule["text"])
+        return rule
 
 
 @router.post("/{memory_id}/suggest")

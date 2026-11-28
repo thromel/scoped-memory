@@ -17,6 +17,7 @@ export function showAnswer(turn, text, highlight = false) {
   const before = new Set([...answer.querySelectorAll(BLOCKS)].map(b => b.textContent.trim()));
   answer.innerHTML = markdown(text);
   turn.shown = text;
+  turn.painted = null;  // the underlines went with the old markup (effects.js paint)
   if (!highlight) return;
   const changed = [...answer.querySelectorAll(BLOCKS)].filter(b => b.textContent.trim() && !before.has(b.textContent.trim()));
   changed.forEach(b => b.classList.add("changed"));
@@ -89,7 +90,8 @@ async function run(text, turn, redo = false) {
   addTools(turn);
   state.onAnswered?.(turn);  // memories unlock with the answer, so a card's Edit works while checks still run
   if (state.memories.length && mode !== "hidden") await showEffects(turn, answer, mode);
-  state.onTurnDone?.(turn);
+  // A redo or follow-up may have started while this answer's checks ran: only the newest answer can end the task.
+  if (turn === [...$("#chat").querySelectorAll(".turn")].at(-1)) state.onTurnDone?.(turn);
 }
 
 function collapseIfLong(turn) {

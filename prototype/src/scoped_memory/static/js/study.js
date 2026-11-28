@@ -4,7 +4,7 @@
 // "Assistant B".
 
 import { getJSON, logEvent, patch, post, put } from "./api.js";
-import { $, el, quote } from "./dom.js";
+import { $, el, quote, toast } from "./dom.js";
 import { autosize, clearChat, updateSend } from "./chat.js";
 import { renderMemories } from "./memories.js";
 import { applySettings } from "./settings.js";
@@ -66,7 +66,17 @@ export async function patchStudy(changes) {
   study = await patch("/api/study", changes);
 }
 const counter = () => el("p", { className: "counter", textContent: `Step ${study.step + 1} of ${STEPS}` });
-const primary = (label, onclick, disabled = false) => el("button", { className: "primary", textContent: label, onclick, disabled });
+/** A primary button. If its action fails (server error, offline), the button comes back and says so; answers stay. */
+const primary = (label, onclick, disabled = false) => {
+  const button = el("button", { className: "primary", textContent: label, disabled });
+  button.onclick = async e => {
+    try { await onclick(e); } catch {
+      button.disabled = false;
+      toast("That didn't save. Check your connection and try again.");
+    }
+  };
+  return button;
+};
 const actions = (...buttons) => el("div", { className: "foot-actions" }, ...buttons);
 const modeOf = version => ({ memory_list: "used", scoped_memory: "changed" })[study.order[version]];
 
@@ -266,7 +276,10 @@ function showTask(version) {
   const i = study.task_i;
   if (i >= all.length) return next();
   const task = all[i];
-  const started = performance.now();
+  // Kept across a page reload, so a reloaded task's time counts from when it was first shown (review, Nov 28).
+  const key = `started-${study.participant}-${task.task_id}`;
+  let started = Date.now();
+  try { started = Number(sessionStorage.getItem(key)) || (sessionStorage.setItem(key, started), started); } catch { /* private mode */ }
   state.taskId = task.task_id;
   lockComposer(false);
   chatView(true,  // every task starts a new conversation
@@ -299,7 +312,7 @@ function showTask(version) {
         nextTask.disabled = true;
         // The final answer: its request number, and its text as shown (without any memory switched off).
         logEvent({ event: "task_done", task_id: task.task_id, request_no: turn.rn, shown_text: turn.shown,
-          time_on_task_ms: Math.round(performance.now() - started) });
+          time_on_task_ms: Date.now() - started });
         await patchStudy({ task_i: i + 1 });
         showTask(version);
       }, true);

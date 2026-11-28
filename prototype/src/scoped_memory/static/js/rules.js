@@ -10,6 +10,8 @@ import { state } from "./state.js";
  * with your changes"); only "Not for this answer" changes the answer on screen, in both interfaces (Nov 28). */
 export async function saveRule(turn, effect, text) {
   const memoryId = effect.memory_id;
+  const had = state.memories.find(m => m.id === memoryId)?.rules?.some(r => r.text.toLowerCase() === text.toLowerCase());
+  if (had) return toast(`That rule is already saved.`);  // Undo here would delete the earlier rule
   await post(`/api/memories/${memoryId}/rules`, { text });
   await renderMemories();
   offerRedo();

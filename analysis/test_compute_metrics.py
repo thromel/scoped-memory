@@ -170,3 +170,27 @@ def test_misfire_flag_follows_the_conflict_answer() -> None:
                                  for x in TABLES["tasks.csv"]]}  # fmt: skip
     sets = {(s["participant"], s["set_id"]): s for s in set_rows(t)}
     assert (sets[("P1", "a")]["conflict_misfired"], sets[("P1", "b")]["conflict_misfired"]) == (False, True)
+
+
+def test_only_finished_sessions_of_the_analysed_version_count():
+    from compute_metrics import UI_VERSION, analysed
+
+    t = {
+        "participants.csv": [
+            {"participant": p, "ui_version": v, "sets_per_interface": n}
+            for p, v, n in [("A", UI_VERSION, "4"), ("B", "older", "4"), ("C", UI_VERSION, "2"), ("D", UI_VERSION, "4")]
+        ],
+        "post_interface.csv": [{"participant": p, "interface": i} for p in "ABC" for i in ("memory_list", "scoped_memory")]
+        + [{"participant": "D", "interface": "memory_list"}],  # D left during the second interface
+        "tasks.csv": [{"participant": p} for p in "ABCD"],
+    }
+    assert [r["participant"] for r in analysed(t)["tasks.csv"]] == ["A"]
+
+
+def test_period_one_compares_groups():
+    from compute_metrics import analyse_between
+
+    sets = [{"participant": "A", "interface": "memory_list", "set_success": False},
+            {"participant": "B", "interface": "scoped_memory", "set_success": True}]  # fmt: skip
+    row = analyse_between("period_1_only", sets)
+    assert row["n_participants"] == 2 and row["rate_difference"] == 1

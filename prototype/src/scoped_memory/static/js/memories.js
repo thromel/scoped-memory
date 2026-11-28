@@ -12,13 +12,19 @@ export function setSidebar(open) {
 }
 
 export async function renderMemories() {
+  // The list is rebuilt, so a focused Save, trash or Restore button is gone: keep keyboard focus on the same memory.
+  const focusedId = document.activeElement?.closest?.("#memories li[data-id]")?.dataset.id;
+  const inSidebar = $("#sidebar").contains(document.activeElement);
   state.memories = await getJSON("/api/memories");
   $("#mem-count").textContent = state.memories.length || "";
   const list = $("#memories");
   list.replaceChildren();
   if (!state.memories.length) list.append(el("li", { className: "label", textContent: "No memories yet." }));
   for (const memory of state.memories) list.append(memoryItem(memory));
-  renderRemoved();
+  await renderRemoved();
+  if (inSidebar && !$("#sidebar").contains(document.activeElement)) {
+    ($(`#memories li[data-id="${focusedId}"] button`) || $("#show-add")).focus();
+  }
 }
 
 /** Removed memories, newest first, each with Restore: the same in both interfaces, so a removal can be undone later. */

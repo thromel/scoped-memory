@@ -58,6 +58,7 @@ let toastTimer;
 export function toast(text, undo) {
   clearTimeout(toastTimer);
   $("#toast-text").textContent = text;
+  announce(text);  // #toast enters the page already filled, which most screen readers don't read
   $("#toast").hidden = false;
   $("#toast-undo").hidden = !undo;
   $("#toast-undo").onclick = () => { $("#toast").hidden = true; undo(); };

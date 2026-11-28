@@ -28,7 +28,7 @@ class Store:
         self.default_model = default_model
         self.code = code
         self.data_dir.mkdir(parents=True, exist_ok=True)
-        self._lock = threading.RLock()  # requests and background work share these files
+        self.lock = threading.RLock()  # requests and background work share these files
 
     # ---------- File helpers ----------
     @staticmethod
@@ -36,7 +36,7 @@ class Store:
         return json.loads(path.read_text()) if path.exists() else default
 
     def write_json(self, path: Path, data: Any) -> None:
-        with self._lock:
+        with self.lock:
             path.parent.mkdir(parents=True, exist_ok=True)
             tmp = path.with_suffix(".tmp")
             tmp.write_text(json.dumps(data, indent=2))
@@ -61,7 +61,7 @@ class Store:
         }
 
     def update_settings(self, **changes: Any) -> dict[str, Any]:
-        with self._lock:
+        with self.lock:
             new = {**self.settings(), **changes}
             self.write_json(self.settings_path, new)
             return new
@@ -112,7 +112,7 @@ class Store:
 
     # ---------- Event log ----------
     def append_log(self, record: dict[str, Any]) -> None:
-        with self._lock, (self.participant_dir() / "log.jsonl").open("a") as f:
+        with self.lock, (self.participant_dir() / "log.jsonl").open("a") as f:
             f.write(json.dumps(record) + "\n")
 
     def read_log(self, folder: Path | None = None) -> list[dict[str, Any]]:
