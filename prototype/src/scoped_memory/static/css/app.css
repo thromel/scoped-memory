@@ -46,6 +46,10 @@ textarea.box { width: 100%; border: 1px solid var(--line); border-radius: 10px; 
 #memories .mrow button.icon { min-height: 40px; min-width: 40px; color: var(--muted); }
 #memories .row { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
 #memories .row button { flex: 1; padding: 0 8px; }
+#removed { margin: 6px 10px; font-size: 13px; color: var(--muted); }
+#removed ul { list-style: none; margin: 4px 0 0; padding: 0; }
+#removed li { display: flex; align-items: center; gap: 4px; padding: 2px 0; }
+#removed li span { flex: 1; }
 .rules { list-style: none; margin: 4px 0 0; padding: 0; font-size: 13px; }
 .rules li { display: flex; align-items: center; gap: 4px; border-left: 3px solid var(--accent); padding-left: 8px; margin-top: 4px; }
 .rules li span { flex: 1; }
@@ -86,38 +90,21 @@ dialog select { min-height: 40px; border: 1px solid var(--line); border-radius: 
 }
 .error { color: var(--danger); margin-top: 8px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 
-/* Actions under an answer: copy, and the memory pill that shows or hides the details */
+/* Actions under an answer: copy */
 .tools { display: flex; align-items: center; gap: 4px; margin-top: 6px; min-height: 44px; }
 .tools button.icon { color: var(--muted); }
-.pill { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; font-size: 14px; padding: 0 14px;
-        min-height: 36px; color: var(--accent); border-color: var(--line); }
-.pill svg { width: 16px; height: 16px; }
-.pill[aria-expanded="true"] .chev { transform: rotate(180deg); }
-.pill .bar { width: 48px; margin: 0; }
 
-.effects { margin-top: 12px; border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px 4px; }
-.effects h3 { font-size: 13px; font-weight: 600; color: var(--muted); margin: 0 0 10px; }
-.effect { border-left: 3px solid var(--accent); padding: 2px 0 2px 12px; margin-bottom: 12px; font-size: 15px; }
-.effect .top { display: flex; gap: 8px; align-items: flex-start; }
-.effect .what { flex: 1; }
-.effect .what strong { color: var(--accent); display: flex; align-items: center; gap: 6px; }
-.effect .what strong svg { width: 15px; height: 15px; }
-.effect .kept { color: var(--ok); font-size: 13px; }
-.switch { display: flex; align-items: center; gap: 6px; min-height: 44px; font-size: 13px; cursor: pointer; }
-.switch input { appearance: none; width: 36px; height: 20px; border-radius: 10px; background: var(--line); position: relative; cursor: pointer; margin: 0; }
-.switch input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; }
-.switch input:checked { background: var(--accent); }
-.switch input:checked::after { left: 18px; }
-.menu { list-style: none; margin: 8px 0 0; padding: 4px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg);
-        max-width: 340px; box-shadow: 0 8px 24px rgba(0,0,0,.12); }
-.menu button { width: 100%; text-align: left; border: none; padding: 8px 12px; display: block; }
-.menu small { display: block; color: var(--muted); font-size: 13px; }
-.turn { position: relative; }
-.menu.at-phrase { position: absolute; z-index: 5; margin: 0; width: 340px; }
-.used { list-style: none; margin: 0 0 10px; padding: 0; }
-.used li { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; font-size: 15px; }
-.used li strong { flex: 1; display: flex; align-items: center; gap: 6px; }
-.used li strong svg { width: 15px; height: 15px; color: var(--accent); }
+/* Memories under an answer, minimal (Majeed's feedback, Nov 28): one "Used" line, a small card per memory. */
+.effects { margin-top: 4px; font-size: 14px; color: var(--muted); }
+.used-line { margin: 0 0 6px; line-height: 1.8; }
+.used-line .link { color: var(--muted); text-decoration: underline dotted; font-size: inherit; padding: 0; min-height: 0; }
+.used-line .link[aria-expanded="true"] { color: var(--text); text-decoration-style: solid; }
+.used-line .bar { display: inline-block; width: 48px; margin: 0 0 0 8px; vertical-align: middle; }
+.mem-card { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin: 4px 0 10px; max-width: 420px; color: var(--text); }
+.mem-card p { margin: 0 0 8px; }
+.mem-card input { width: 100%; box-sizing: border-box; }
+.mem-card small { display: block; color: var(--muted); font-size: 13px; min-height: 18px; margin: 4px 0 8px; }
+.mem-card .actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 
 /* Empty state: the composer sits in the middle, like a new ChatGPT chat */
 main.empty #chat { flex: 0 1 auto; }
@@ -133,21 +120,6 @@ form#composer { max-width: 800px; width: 100%; margin: 0 auto; padding: 0 16px 8
         background: var(--send); color: var(--send-text); border: none; }
 .foot { text-align: center; font-size: 12px; color: var(--muted); padding: 4px 16px 10px; }
 
-/* ---------- Rule editor (right) ---------- */
-#rule-editor { width: 420px; flex: none; border-left: 1px solid var(--line); background: var(--bg); padding: 16px;
-               overflow-y: auto; box-shadow: -4px 0 16px rgba(0,0,0,.08); display: flex; flex-direction: column; gap: 12px; }
-#rule-editor > * { flex-shrink: 0; }  /* scroll instead of squashing the text box */
-@media (max-width: 1399px) { body:has(#rule-editor:not([hidden])) #sidebar { display: none; } }  /* keep the answer readable */
-#rule-editor h2 { font-size: 17px; margin: 0; }
-.cards { display: flex; flex-direction: column; gap: 8px; }
-.card { text-align: left; padding: 12px; min-height: 48px; }
-.card[aria-pressed="true"] { border: 2px solid var(--accent); background: var(--accent-soft); }
-.choice { display: flex; gap: 8px; flex-wrap: wrap; }
-.choice button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
-.preview h3 { font-size: 13px; margin: 12px 0 4px; }
-.preview ul { list-style: none; margin: 0; padding: 0; }
-.preview li { display: flex; align-items: center; gap: 4px; font-size: 15px; border-bottom: 1px solid var(--line); }
-.preview li span:first-child { flex: 1; }  /* the request text grows; the "example" tag stays small */
 .tag { font-size: 13px; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
 .warn { background: var(--sidebar); border-radius: 10px; padding: 8px 12px; font-size: 15px; }
 .actions { display: flex; gap: 8px; }
@@ -226,29 +198,9 @@ dialog input[type="text"] { min-height: 40px; border: 1px solid var(--line); bor
 .rating fieldset.ticks label { display: flex; gap: 8px; align-items: center; min-height: 36px; }
 body.study .hero { display: none; }  /* task cards and practice: the situation, not a greeting */
 
-/* Live memory effects: one colour per memory, shared by its chip, its highlight in the answer and its line. */
-.c0 { --c: #2f6fd0; } .c1 { --c: #c2571a; } .c2 { --c: #1a8a5a; } .c3 { --c: #a13fb5; } .c4 { --c: #b8860b; } .c5 { --c: #c0392b; }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-.chip { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 10px; border-radius: 999px;
-        font-size: 13px; border: 1px solid var(--line); background: none; color: var(--text); }
-.chip i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
-.chip.checking { color: var(--muted); border-style: dashed; }
-.chip.changed { border-color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); }
-.chip.same { color: var(--muted); }
-.chip.same i { background: var(--muted); }
-mark.mem { background: color-mix(in srgb, var(--c) 22%, transparent); color: inherit; border-bottom: 2px solid var(--c);
-           border-radius: 3px; padding: 0 1px; cursor: pointer; }
-.effect[class*=" c"] { border-left-color: var(--c); }
-.effect[class*=" c"] .what strong { color: var(--c); }
-.unchanged .effect { border-left-color: var(--line); }
-.flash { outline: 2px solid var(--c); outline-offset: 2px; }
-@media (prefers-reduced-motion: no-preference) {
-  .chip.checking i { animation: pulse 1s ease-in-out infinite; }
-  mark.mem, .chip, .effect { transition: background-color .4s, border-color .4s, outline-color .4s; }
-  mark.mem { animation: appear .5s ease-out; }
-}
-@keyframes pulse { 50% { transform: scale(1.7); opacity: .35; } }
-@keyframes appear { from { background: color-mix(in srgb, var(--c) 60%, transparent); } }
+/* Changed phrases (Scoped Memory): one grey dotted underline, no colours; a phrase opens its memory's card. */
+mark.mem { background: none; color: inherit; border-bottom: 1px dotted var(--muted); cursor: pointer; }
+mark.mem:hover, mark.mem:focus-visible { border-bottom-style: solid; outline: none; }
 
 /* Locked until the task's first answer (study.js showTask). */
 #sidebar[inert] { opacity: 0.55; }

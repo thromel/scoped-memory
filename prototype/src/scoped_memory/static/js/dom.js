@@ -33,12 +33,6 @@ export function svg(name) {
   return node;
 }
 
-export function chevron() {
-  const node = svg("chev");
-  node.classList.add("chev");
-  return node;
-}
-
 /** An icon-only button with an accessible name and tooltip. */
 export function iconButton(name, label) {
   const button = el("button", { className: "icon ghost", title: label }, svg(name));

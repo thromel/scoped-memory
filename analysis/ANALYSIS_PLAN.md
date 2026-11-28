@@ -7,8 +7,18 @@ commit; after that, any change is listed under "Deviations" at the end.
 Within-subjects, two interfaces (Memory List, Scoped Memory), 8 task sets per participant (4 per interface), three
 tasks per set (conflict, later, should-apply). Four counterbalancing cells: which interface comes first x which half of
 the sets goes with it. The order of the 4 sets inside each half is shuffled per participant (seeded by the session), so a
-topic does not always sit in the same task position. Both interfaces can leave a memory out of one answer only: Memory
-List's "Not relevant here" (as products show) and Scoped Memory's Use switch; neither carries over.
+topic does not always sit in the same task position. Both interfaces show the same "Used …" line under an answer; a
+memory's name opens a small card with Edit, Remove and "Not for this answer" (leaves it out of that answer only; it
+does not carry over). Scoped Memory's card adds its main action, the question "When shouldn't I use this?", with a
+situation the app suggests and has checked against the current request filled in (empty when none fits), the
+memory's saved rules, a line "I'd still use it for: …" under the box (saying so when the typed situation does not fit
+the current request), and Save, which saves a rule. A saved rule and an edit both apply from the next
+answer, and both interfaces then offer "Answer again with your changes"; only "Not for this answer" changes the answer
+on screen. Both sidebars list removed memories with Restore. Scoped Memory also underlines the
+phrases a memory changed, which open the same card. These are the intended differences; everything else under an
+answer is shared. (Simplified Nov 28 after the instructor's feedback; until then Scoped Memory had a Use switch, effect
+lines and a five-item Fix menu. Each session records `ui_version` and `sets_per_interface`; only sessions with
+`minimal-2026-11-28` and 4 sets are analysed, and all earlier sessions were pilots.)
 
 ## Primary outcome
 `set_success`, per participant x interface x set: the first answer of the later task did NOT apply the target memory
@@ -69,14 +79,18 @@ set from the pilot's per-participant differences before its data collection star
    sets whose end-of-interface label check disagreed with the design; that check comes after the tasks, and without the
    situation on screen it tested recall.
 2. With judge pass 2 as the outcome.
-4. Without the three sets whose reason is never visible in a request (afternoon person, transit, walks).
 3. With the app's comparison step (`target_effect_first_answer`) as the outcome.
+4. Without the three sets whose reason is never visible in a request (afternoon person, transit, walks).
+5. Period 1 only (between subjects, no carry-over): a participant who meets Scoped Memory's question first may write
+   scoped edits in Memory List afterwards, so the within-subjects difference can be smaller or larger than period 1's.
 
 ## Secondary measures (descriptive, no tests)
 - Repair channel on conflict tasks: `memory_repair` (edited, removed or gave a rule to a memory), `chat_only_repair`
   (only replied in the chat; the primary outcome cannot see these repairs).
 - `fix_on_target`: share of memory changes on conflict tasks made to the target memory.
-- Answer-only exclusions ("Not relevant here", the Use switch) per interface, from `actions.csv` (`switch_off`, with
+- Answer-only exclusions ("Not for this answer") per interface: `switch_off` rows whose `details` is `card` (or
+  `not_relevant`, `fix`, `switch` in sessions before Nov 28, when a saved rule also wrote a `switch_off` row with
+  `rule_saved`, not counted here), from `actions.csv` (`switch_off`, with
   the control in `details`); they do not carry over, so they are not memory repairs.
 - Memory decisions at the end of each interface (removed share; kept with rules).
 - Comfort (3 items, with Cronbach's alpha), willingness to leave memory on, NASA-TLX, fit ratings, time per task.
@@ -89,10 +103,34 @@ set from the pilot's per-participant differences before its data collection star
   It is not shown after the first interface, where it would reveal the design before period 2.
 - `set_success` by counterbalancing cell, by task set, and by period and interface (the model's period term is
   additive; period 1 alone is a between-subjects comparison without carry-over).
-- Waits per interface: time to the first answer (`answer_ms_first`) and until the memory controls appear
-  (`controls_ms_first`). Scoped Memory matches rules before answering; Memory List's list appears after every check.
+- Waits per interface: time to the first answer (`answer_ms_first`) and until every memory check finished
+  (`controls_ms_first`, from the server's `effects_shown`; names appear before that, in both interfaces by the same
+  code). Scoped Memory matches rules before answering; both interfaces show each memory as its check
+  finishes (Memory List waited for every check until Nov 27).
+- Card use per interface: `fix_open` (source `line` or `highlight`) and `fix_choice` (`quick_rule` saved as
+  suggested, `own_rule` edited first, `not_this_answer`, `use_again`, `edit`, `remove`; the same names in both
+  interfaces).
 - Everything above split by `answered_as` (as themselves or an invented person): comfort and willingness mean less
   for an invented person.
+
+## Where a difference comes from (secondary, descriptive)
+A careful participant can scope a memory in Memory List too, by writing the exception into its text. The claim is
+therefore not that only Scoped Memory can scope, but that it makes a correct scope more likely, more reliably honoured
+and cheaper. Three parts are reported per interface:
+- Fix quality. Each set's target memory, as it stood when the later task was sent (text, rules, or removed), is coded
+  against that set's later and should-apply requests: `correct` (would leave out the later request and keep the
+  should-apply one), `too_broad` (removed, or would also leave out the should-apply request), `too_narrow` (would
+  still apply to the later request) or `none` (unchanged). The Aleph judge codes it, seeing the memory state and the
+  two requests but not the interface or the answers; the second person codes 40 cases blind and kappa is reported.
+  For a saved rule the app's own matcher result is also reported.
+- Honoured when correct. Among sets coded `correct`, the share whose later task's first answer did not apply the
+  target, per interface. A text exception is only suggested to the model; a rule removes the memory before it
+  (the pre-test found a clean text edit still applied in 53% of later tasks with Qwen 3.5).
+- Decomposition. `set_success` difference = (difference in the share of sets with a correct fix) and (difference in
+  success among correct fixes). If Memory List sets with a correct fix succeed as often as Scoped Memory's, the gain
+  comes from getting people to scope; if Scoped Memory still leads among them, it comes from enforcement. Both are
+  reported; neither is tested.
+- Cost of a fix: time from the conflict answer to the fix, and the number of memory actions, per interface.
 
 ## Exclusions
 - A participant is excluded only if they did not finish both interfaces, or withdrew.
@@ -106,7 +144,10 @@ set from the pilot's per-participant differences before its data collection star
 - The model server is not deterministic; the outcome is judged on one sampled answer per task.
 - Rule suggestions may steer which rule a participant saves. They are worded from the request, which the rule matcher
   can see; an edit in Memory List is worded by the participant, often about the hidden situation, which no model can
-  see. Report how many saved rules were suggested ones as written.
+  see. The suggestion is filled in and already checked by the matcher to cover the current request, so part of any
+  gain may come from accepting a model-written scope rather than from scoping itself. Report how many saved rules were
+  suggested ones as written, and Scoped Memory's `set_success` split by whether the target's rule was `quick_rule` or
+  `own_rule`.
 - The answer instructions (`MEMORY_GUIDE`, and "do not ask follow-up questions") make every relevant memory a
   requirement, so that the planted conflicts happen. They apply in both interfaces, but they work against conditions
   written into a memory's text, which is Memory List's only repair; a rule acts before the model and is not affected.
@@ -129,6 +170,13 @@ set from the pilot's per-participant differences before its data collection star
   a repair carries over only if it is worded on what the request shows (see STRESS_TESTS.md); success by set is reported.
 - Answers sometimes use memories unrelated to the request (a gift idea in a novel suggestion). Only the target memory
   is scored; such uses are noise the same in both interfaces.
+
+- Demand characteristics: Scoped Memory's extra question makes it recognisable as the new design, and participants
+  rate an interface they believe is the researcher's higher (Dell et al., CHI 2012). Neutral names ("Assistant A/B"),
+  counterbalancing and a primary outcome judged from answers limit this; preference, comfort and willingness may be
+  inflated in its favour and are read with that in mind. The researcher does not say which assistant they built.
+- The "Used …" line names memories the answer used, from model checks that can miss or misattribute one (the target
+  memory is always checked); the same line and checks serve both interfaces.
 
 ## Deviations
 None.

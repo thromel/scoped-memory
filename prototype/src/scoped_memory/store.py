@@ -81,8 +81,22 @@ class Store:
     def memories(self) -> list[Memory]:
         return self.read_json(self._memories_path(), [])
 
-    def save_memories(self, memories: list[Memory]) -> None:
+    def save_memories(self, memories: list[Memory], *, fresh: bool = False) -> None:
+        """Save the memory list. fresh: a new copy, so the removed list (for Restore) starts empty too."""
         self.write_json(self._memories_path(), memories)
+        if fresh:
+            self.save_removed([])
+
+    def _removed_path(self) -> Path:
+        path = self._memories_path()
+        return path.with_name(f"{path.stem}_removed.json")
+
+    def removed(self) -> list[Memory]:
+        """Memories removed from this memory list, newest last, for the sidebar's Restore."""
+        return self.read_json(self._removed_path(), [])
+
+    def save_removed(self, removed: list[Memory]) -> None:
+        self.write_json(self._removed_path(), removed)
 
     def study(self) -> dict[str, Any] | None:
         if not self.code:

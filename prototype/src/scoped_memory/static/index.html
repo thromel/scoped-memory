@@ -19,6 +19,7 @@
   <div id="mem-area">
     <h2 id="mem-title"><span>Your memories</span><span id="mem-count"></span></h2>
     <ul id="memories" aria-labelledby="mem-title"></ul>
+    <details id="removed" hidden><summary></summary><ul></ul></details>
     <button class="side-item" id="show-add" aria-expanded="false"><span data-icon="plus"></span>Add memory</button>
     <div id="add-row" hidden>
       <label class="sr-only" for="new-memory">New memory</label>
@@ -53,7 +54,6 @@
   <p class="foot">The assistant can make mistakes. Check important info.</p>
 </main>
 
-<aside id="rule-editor" hidden aria-labelledby="rule-title"></aside>
 
 <dialog id="settings" aria-labelledby="settings-title">
   <div class="head"><h2 id="settings-title">Settings</h2>

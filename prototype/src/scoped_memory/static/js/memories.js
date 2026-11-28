@@ -18,6 +18,25 @@ export async function renderMemories() {
   list.replaceChildren();
   if (!state.memories.length) list.append(el("li", { className: "label", textContent: "No memories yet." }));
   for (const memory of state.memories) list.append(memoryItem(memory));
+  renderRemoved();
+}
+
+/** Removed memories, newest first, each with Restore: the same in both interfaces, so a removal can be undone later. */
+async function renderRemoved() {
+  const removed = (await getJSON("/api/memories/removed").catch(() => [])).reverse();
+  const box = $("#removed");
+  box.hidden = !removed.length;
+  box.querySelector("summary").textContent = `Removed (${removed.length})`;
+  box.querySelector("ul").replaceChildren(...removed.map(memory => {
+    const restore = el("button", { className: "link", textContent: "Restore" });
+    restore.setAttribute("aria-label", `Restore ${quote(memory.text)}`);
+    restore.onclick = async () => {
+      await post("/api/memories/restore", memory);
+      await renderMemories();
+      offerRedo();
+    };
+    return el("li", {}, el("span", { textContent: memory.text }), restore);
+  }));
 }
 
 function memoryItem(memory) {

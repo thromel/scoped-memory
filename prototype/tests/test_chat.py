@@ -46,6 +46,23 @@ def test_all_memories_in_the_prompt_and_likely_ones_checked(client, tmp_path) ->
     assert shown_log["used_in_answer"] == [last] and shown_log["checked_after_answer"] == [last]
 
 
+def test_used_memory_beyond_the_checks_is_still_named(client, tmp_path, monkeypatch) -> None:
+    import scoped_memory.routes.chat as chat_route
+
+    monkeypatch.setattr(chat_route, "MAX_EXTRA", 0)  # the used memory the relevance step missed goes unchecked
+    add_memories(client, *FACTS)
+    number, _ = chat(client, "Plan my Saturday.")
+    body = client.get(f"/api/effects/{number}").json()
+    (named,) = [e for e in body["unchanged"] if e.get("unchecked")]
+    assert "without" not in named
+    shown = next(e for e in log_events(tmp_path) if e["event"] == "effects_shown")
+    assert shown["used_unchecked_ids"] == [named["memory_id"]]
+    # "Not for this answer" on it writes the answer without it now
+    assert client.post(f"/api/regenerate/{number}", json={"exclude": [named["memory_id"]]}).json()["answer"]
+    regenerated = next(e for e in log_events(tmp_path) if e["event"] == "answer_regenerated")
+    assert named["memory_id"] not in {m["id"] for m in regenerated["given_to_model"]}
+
+
 def test_redo_answers_again_without_the_earlier_answer(client, tmp_path) -> None:
     add_memories(client, *FACTS[:2])
     chat(client, "Plan my Saturday.")

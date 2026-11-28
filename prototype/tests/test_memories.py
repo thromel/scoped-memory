@@ -15,10 +15,12 @@ def test_add_edit_remove_restore(client) -> None:
 
     removed = client.delete(f"/api/memories/{memory['id']}").json()
     assert client.get("/api/memories").json() == []
+    assert client.get("/api/memories/removed").json() == [removed]  # listed for Restore
 
     client.post("/api/memories/restore", json=removed)
     client.post("/api/memories/restore", json=removed)  # Undo twice does not duplicate
     assert client.get("/api/memories").json() == [removed]  # same id and text come back
+    assert client.get("/api/memories/removed").json() == []
 
 
 def test_empty_text_is_rejected(client) -> None:
@@ -34,6 +36,7 @@ def test_rules(client) -> None:
     (memory,) = add_memories(client, "Has two young kids.")
     rule = client.post(f"/api/memories/{memory['id']}/rules", json={"text": "Date nights"}).json()
     assert client.get("/api/memories").json()[0]["rules"] == [rule]
+    assert client.post(f"/api/memories/{memory['id']}/rules", json={"text": "date nights "}).json() == rule  # no duplicate
 
     assert client.delete(f"/api/memories/{memory['id']}/rules/{rule['id']}").json() == rule
     assert client.get("/api/memories").json()[0]["rules"] == []

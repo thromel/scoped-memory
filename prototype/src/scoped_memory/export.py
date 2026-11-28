@@ -18,6 +18,7 @@ Row = dict[str, Any]
 COLUMNS = {
     "participants.csv": [
         "participant", "cell", "first_interface", "set_swap", "answered_as", "comprehension_ok", "start", "end",
+        "ui_version", "sets_per_interface",
     ],
     "questionnaire.csv": ["participant", "question_id", "option_id"],
     "memories.csv": ["participant", "memory_id", "option_id", "text"],
@@ -175,6 +176,8 @@ def tables(code: str, study: dict[str, Any], log: list[Row]) -> dict[str, list[R
             "comprehension_ok": comprehension_ok,
             "start": study.get("created"),
             "end": study.get("completed"),
+            "ui_version": study.get("ui_version", ""),
+            "sets_per_interface": study.get("sets_per_interface", 4),
         }
     )
     for qid, oid in (study.get("answers") or {}).items():

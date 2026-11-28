@@ -18,7 +18,7 @@ from ..config import INTERFACES, MODELS
 from ..memory import as_memories
 from ..schemas import AnswersIn, PhaseIn, PostInterfaceIn, PreferenceIn, StudyStartIn
 from ..services import PARTICIPANT_COOKIE, RootDep, Services, ServicesDep, require_researcher
-from ..study import CELLS, assign_sets, interface_of, interface_tasks, original_memories
+from ..study import CELLS, SETS_PER_INTERFACE, UI_VERSION, assign_sets, interface_of, interface_tasks, original_memories
 
 router = APIRouter(prefix="/api", tags=["study"])
 
@@ -89,6 +89,8 @@ def start_study(body: StudyStartIn, request: Request, root: RootDep) -> dict:
             "phase": "tutorial",
             "task_i": 0,
             "created": _now(),
+            "ui_version": UI_VERSION,
+            "sets_per_interface": SETS_PER_INTERFACE,
         }
     )
     s.log("study_started", cell=body.cell, first_interface=first, swap=swap)
@@ -168,12 +170,12 @@ def start_phase(body: PhaseIn, s: ServicesDep) -> dict:
     mode = INTERFACES[iface]
     if body.phase == "practice":
         s.store.update_settings(memory_set="practice", mode=mode)
-        s.store.save_memories(as_memories(_practice_memories()))
+        s.store.save_memories(as_memories(_practice_memories()), fresh=True)
         s.turns.reset()
     else:
         s.store.update_settings(memory_set=iface, mode=mode)
         if body.fresh or not s.store.memories():
-            s.store.save_memories(copy.deepcopy(study.get("original_memories", [])))
+            s.store.save_memories(copy.deepcopy(study.get("original_memories", [])), fresh=True)
             s.turns.reset()
     s.log("phase_started", phase=body.phase, version=body.version + 1, fresh=body.fresh)
     return {**s.store.settings(), "models": MODELS}

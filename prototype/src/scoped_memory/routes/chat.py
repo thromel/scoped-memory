@@ -218,6 +218,15 @@ def check_used(s, turn: Turn) -> list:
 _effects_lock = threading.Lock()
 
 
+def _unchecked(turn: Turn) -> list[dict]:
+    """Memories the answer used that were not checked (beyond MAX_EXTRA): named under the answer like the others, with
+    no comparison. Their "Not for this answer" writes the answer without them when chosen."""
+    checked = {m["id"] for m in turn.checked}
+    return [{"memory_id": m["id"], "memory_text": m["text"], "severity": "no_meaningful_change", "line": "",
+             "quote": "", "unchecked": True}
+            for m in turn.memories if m["id"] in (turn.used or ()) and m["id"] not in checked]  # fmt: skip
+
+
 def record_effects(s, turn: Turn) -> None:
     """Wait for the comparisons of a finished answer and log them once (Study 2 spec 8, and section 16.1: the
     comparison runs and is logged in Memory List too, which only shows names)."""
@@ -252,6 +261,7 @@ def record_effects(s, turn: Turn) -> None:
         line_check=[e["line_ok"] for e in turn.effects],
         judge_parsed=[e["parsed"] for e in judged],
         unchanged_memory_ids=[e["memory_id"] for e in turn.unchanged],
+        used_unchecked_ids=[e["memory_id"] for e in _unchecked(turn)],
         used_in_answer=sorted(turn.used) if turn.used is not None else None,
         checked_after_answer=[f.result()["memory_id"] for f in extra],
         shown_early_then_withdrawn=[e["memory_id"] for e in judged
@@ -277,7 +287,8 @@ def effects(number: int, s: ServicesDep, partial: bool = False) -> dict:
         return {
             "done": False,
             "effects": shown_effects([*finished, *early]),
-            "unchanged": [e for e in unchanged_effects(finished) if used_now and e["memory_id"] in used_now],
+            "unchanged": [e for e in unchanged_effects(finished) if used_now and e["memory_id"] in used_now]
+            + (_unchecked(turn) if extra_done else []),
             "checking": [{"id": m["id"], "text": m["text"]} for m in turn.checked
                          if m["id"] not in seen and m["id"] not in turn.early],
             **notes,
@@ -286,7 +297,7 @@ def effects(number: int, s: ServicesDep, partial: bool = False) -> dict:
     return {
         "done": True,
         "effects": turn.effects,
-        "unchanged": turn.unchanged,
+        "unchanged": [*turn.unchanged, *_unchecked(turn)],
         "checking": [],
         **notes,
     }
@@ -299,7 +310,8 @@ def regenerate(number: int, body: RegenerateIn, s: ServicesDep) -> dict:
     turn = s.turns.get(number)
     if turn is None:
         raise HTTPException(404, "No such request")
-    if len(body.exclude) < 2:
+    # One memory: its answer without it is already written, unless it was never checked (named only, see _unchecked).
+    if len(body.exclude) < 2 and (not body.exclude or body.exclude[0] in turn.without):
         one = turn.without.get(body.exclude[0]) if body.exclude else None
         turn.shown = one.result() if one else None
         return {"answer": turn.shown or turn.answer}

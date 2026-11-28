@@ -87,6 +87,7 @@ async function run(text, turn, redo = false) {
   if (answer === null) return;
   collapseIfLong(turn);
   addTools(turn);
+  state.onAnswered?.(turn);  // memories unlock with the answer, so a card's Edit works while checks still run
   if (state.memories.length && mode !== "hidden") await showEffects(turn, answer, mode);
   state.onTurnDone?.(turn);
 }

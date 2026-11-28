@@ -169,6 +169,8 @@ the request leaves open (how many people, how late, the mood) counts as holding.
 or "my lab" are other people; "for me" or "myself" is the person.
 Reply with JSON only: {{"covers": true or false}}"""
 
+# Nov 28: a suggestion invented "Movies with my dad, who dislikes comedy" (simulated session), so the last bullet. On all
+# 32 sets in one run each, the one-click rule covered the later task in 26 (before: 23) and a should-apply task in 2 (3).
 # The suggestions used to restate the one request ("Thanksgiving turkey for a solo meal"), so a rule picked from them
 # did not cover the next request of the same kind (controlled pass, Nov 21: 1 of 8 such rules carried to the later
 # task). They now name a kind of situation that comes up again.
@@ -182,6 +184,7 @@ most 8 everyday words, for example "Plans that include my dog", "Messages to my 
   event, day, place or item: not "Valentine's Day chocolates", "Sunday ski trips to Banff" or "My neighbour's garden party".
 - No rule may cover requests where this memory would still help the person.
 - Write as the person would ("my friends", "trips I take for work"), never "the user".
+- Use only what the request says. Do not add facts it does not give, such as what someone likes, dislikes or needs.
 Order them from the most likely reason to the least likely.
 Reply with JSON only: {{"rules": ["...", "...", "..."]}}"""
 

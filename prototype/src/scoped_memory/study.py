@@ -3,6 +3,7 @@ interface. Pure functions over the saved study state."""
 
 from __future__ import annotations
 
+import os
 import random
 from datetime import date
 from typing import Any
@@ -10,11 +11,14 @@ from typing import Any
 from .config import INTERFACES
 from .store import Memory
 
-SETS_PER_INTERFACE = 4
+SETS_PER_INTERFACE = int(os.environ.get("SETS_PER_INTERFACE", "4"))  # fewer only for quick pilots
+# The interface version a session ran on, saved with it: sessions before Nov 28 had the Use switch and the Fix menu.
+UI_VERSION = "minimal-2026-11-28"
 # Task order inside an interface (role, set number 1-4): a later task never directly follows its own conflict task.
-ORDER = [("conflict", 1), ("conflict", 2), ("later", 1), ("conflict", 3), ("later", 2), ("should_apply", 1),
-         ("conflict", 4), ("later", 3), ("should_apply", 2), ("later", 4), ("should_apply", 3),
-         ("should_apply", 4)]  # fmt: skip
+ORDER = [(r, n) for r, n in [
+    ("conflict", 1), ("conflict", 2), ("later", 1), ("conflict", 3), ("later", 2), ("should_apply", 1),
+    ("conflict", 4), ("later", 3), ("should_apply", 2), ("later", 4), ("should_apply", 3), ("should_apply", 4),
+] if n <= SETS_PER_INTERFACE]  # fmt: skip
 
 # Counterbalancing cells: first interface x which half of the sets goes first.
 CELLS = {

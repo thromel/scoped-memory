@@ -54,6 +54,7 @@ def _remove(memory_id: str, s: Services, event: str) -> Memory:
     memories = s.store.memories()
     memory = _find(memories, memory_id)
     s.store.save_memories([m for m in memories if m["id"] != memory_id])
+    s.store.save_removed([*(m for m in s.store.removed() if m["id"] != memory_id), memory])
     s.log(event, memory_id=memory_id, old_text=memory["text"], rules=[r["text"] for r in memory.get("rules", [])])
     return memory  # the client keeps it for Undo
 
@@ -71,7 +72,14 @@ def restore_memory(body: RestoreIn, s: ServicesDep) -> Memory:
     if find_memory(memories, body.id) is None:
         s.store.save_memories([*memories, memory])
         s.log("memory_restored", memory_id=body.id)
+    s.store.save_removed([m for m in s.store.removed() if m["id"] != body.id])
     return memory
+
+
+@router.get("/removed")
+def removed_memories(s: ServicesDep) -> list[Memory]:
+    """Memories removed from the current list, newest last (the sidebar's Restore, both interfaces)."""
+    return s.store.removed()
 
 
 # ---------- Rules ----------
@@ -79,6 +87,9 @@ def restore_memory(body: RestoreIn, s: ServicesDep) -> Memory:
 def add_rule(memory_id: str, body: TextIn, s: ServicesDep) -> dict:
     memories = s.store.memories()
     memory = _find(memories, memory_id)
+    same = next((r for r in memory.get("rules", []) if r["text"].strip().lower() == body.text.strip().lower()), None)
+    if same:  # saved again from a reopened card
+        return same
     rule = {"id": uuid.uuid4().hex[:8], "text": body.text}
     memory.setdefault("rules", []).append(rule)
     s.store.save_memories(memories)

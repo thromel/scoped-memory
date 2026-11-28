@@ -1,30 +1,17 @@
-// Memory details under an answer: the pill that shows or hides them, memory names with Edit and Remove (Version 2),
-// and effect lines with the Use switch and Fix menu (Version 3).
+// Memory details under an answer, minimal (Majeed's feedback, Nov 28): one "Used …" line in both interfaces, each
+// name opening a small card. The cards differ only in their main action: Memory List edits the memory, Scoped Memory
+// asks when not to use it (a rule). Scoped Memory also underlines the phrases a memory changed; they open the same card.
 
 import { getJSON, logEvent, post } from "./api.js";
-import { announce, chevron, el, lowerFirst, quote, svg } from "./dom.js";
+import { announce, el, lowerFirst, quote, toast } from "./dom.js";
 import { showAnswer } from "./chat.js";
 import { editMemory, removeMemory } from "./memories.js";
-import { openRuleEditor, saveRule } from "./rules.js";
+import { saveRule } from "./rules.js";
 import { state } from "./state.js";
 
-const LINES_SHOWN = 3;
-const plural = (n, word) => `${n} ${n === 1 ? word : `${word.replace(/y$/, "ie")}s`}`;
-
-function memoryPill(turn, label) {
-  const pill = el("button", { className: "pill" }, svg("memory"), el("span", { textContent: label }));
-  turn.querySelector(".tools").append(pill);
-  return pill;
-}
-
-function setDetails(turn, pill, open, byUser = true) {
-  turn.querySelector(".effects").hidden = !open;
-  pill.setAttribute("aria-expanded", String(open));
-  if (byUser) logEvent({ event: "details_toggled", request_no: turn.rn, value: open ? "shown" : "hidden" });
-}
-
-const COLOURS = 6;  // .c0 to .c5 in app.css: one colour per memory, shared by its chip, highlight and line
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+const scoped = turn => turn.mode === "changed";
+const isOpen = (turn, effect) => turn.card?.id === effect.memory_id;
 
 /** Wrap the part of the answer that a memory changed in <mark>. Returns false if the quote is not in the answer. */
 function highlight(turn, effect) {
@@ -46,269 +33,113 @@ function highlight(turn, effect) {
     const range = document.createRange();
     range.setStart(node, from);
     range.setEnd(node, to);
-    const mark = el("mark", { className: `mem c${turn.colours.get(effect.memory_id)}`, title: quote(effect.memory_text), tabIndex: 0 });
-    // The menu opens at the phrase, as a spelling menu does at a word.
-    const open = () => {
-      logEvent({ event: "highlight_opened", request_no: turn.rn, memory_id: effect.memory_id, source: "highlight" });
-      toggleMenu(turn, effect, effect.row, effect.fix, mark);
-    };
+    const mark = el("mark", { className: "mem", title: quote(effect.memory_text), tabIndex: 0 });
+    mark.dataset.id = effect.memory_id;
+    mark.setAttribute("role", "button");
+    mark.setAttribute("aria-label", `Changed by ${quote(effect.memory_text)}`);
+    mark.setAttribute("aria-expanded", String(isOpen(turn, effect)));
+    const open = () => openCard(turn, effect, "highlight", mark);
     mark.onclick = open;
-    mark.onkeydown = e => { if (e.key === "Enter") open(); };
+    mark.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } };
     range.surroundContents(mark);
   }
   return true;
 }
 
-/** Redo the highlights: only on the original answer, and only for memories that are switched on. */
+/** Redo the underlines: Scoped Memory only, only on the original answer, and only for memories in use. */
 function paint(turn) {
+  const key = JSON.stringify([turn.shown === turn.original, [...turn.off],
+    turn.effects.map(e => [e.memory_id, e.quote])]);
+  if (key === turn.painted) return;  // repainting would destroy a focused underline
+  turn.painted = key;
+  const focused = document.activeElement?.closest?.("mark.mem")?.dataset.id;
   const answer = turn.querySelector(".answer");
   answer.querySelectorAll("mark.mem").forEach(mark => mark.replaceWith(...mark.childNodes));
   answer.normalize();
-  if (turn.shown !== turn.original) return;
-  for (const effect of turn.effects) effect.marked = !turn.off.has(effect.memory_id) && highlight(turn, effect);
+  if (!scoped(turn) || turn.shown !== turn.original) return;
+  for (const effect of turn.effects) if (!turn.off.has(effect.memory_id)) highlight(turn, effect);
+  if (focused) answer.querySelector(`mark.mem[data-id="${focused}"]`)?.focus();
 }
 
-/** From a chip or a highlight to that memory's line and controls, and back to its place in the answer. */
-function point(turn, effect, source) {
-  logEvent({ event: "highlight_opened", request_no: turn.rn, memory_id: effect.memory_id, source });
-  const targets = [effect.row, ...turn.querySelectorAll(`mark.c${turn.colours.get(effect.memory_id)}`)];
-  (source === "chip" && targets[1] ? targets[1] : effect.row).scrollIntoView({ block: "nearest", behavior: "smooth" });
-  targets.forEach(t => { t.classList.add("flash"); setTimeout(() => t.classList.remove("flash"), 1200); });
-}
-
-/** Version 3, live: a chip per memory being checked, then its highlight in the answer and its line, as each check
- * finishes. A change can show before its last check is done; it is withdrawn if that check fails. */
-async function showChanged(turn, original) {
-  const pill = memoryPill(turn, "Checking what your memories changed");
-  pill.disabled = true;
-  pill.append(el("span", { className: "bar" }));
-  Object.assign(turn, { original, effects: [], unchanged: [], off: new Set(), colours: new Map() });
+/** The "Used …" line: every memory given to the model, in memory-list order (as product citations), in both
+ * interfaces. Listing changed memories first would hand the baseline Scoped Memory's analysis (review, Nov 26). */
+function renderLine(turn) {
+  const done = turn.done;
   const box = turn.querySelector(".effects");
-  const chips = el("div", { className: "chips" });
-  const heading = el("h3", { textContent: "What your memories changed", hidden: true });
-  const changed = el("div"), same = el("div", { className: "unchanged", hidden: true }, el("h3", { textContent: "Used, no clear change" }));
-  const note = el("div");
-  box.replaceChildren(heading, changed, same, note);
-  box.before(chips);
-  const rows = new Map();  // memory id -> { effect, chip, kind: "checking" | "changed" | "same" }
-  const chipFor = (id, text) => {
-    if (!rows.has(id)) {
-      turn.colours.set(id, rows.size % COLOURS);
-      const chip = el("button", { className: `chip c${turn.colours.get(id)} checking`, disabled: true }, el("i"), text.replace(/\.$/, ""));
-      chips.append(chip);
-      rows.set(id, { chip, kind: "checking" });
-    }
-    return rows.get(id);
-  };
-  const place = (entry, effect, kind) => {
-    if (entry.kind === kind) return;
-    entry.effect?.row.remove();
-    entry.kind = kind;
-    entry.effect = effect;
-    effect.row = effectLine(turn, effect);
-    effect.row.classList.add(`c${turn.colours.get(effect.memory_id)}`);
-    entry.chip.className = `chip c${turn.colours.get(effect.memory_id)} ${kind}`;
-    entry.chip.disabled = false;
-    entry.chip.onclick = () => point(turn, effect, "chip");
-    if (kind === "same") same.append(effect.row);
-    else if (effect.severity === "a_lot") changed.prepend(effect.row);  // "a lot" first
-    else changed.append(effect.row);
-  };
+  const order = id => { const i = state.memories.findIndex(m => m.id === id); return i < 0 ? Infinity : i; };
+  const focused = box.querySelector(".used-line button:focus")?.dataset.id;
+  const used = [...turn.effects, ...turn.unchanged].sort((x, y) => order(x.memory_id) - order(y.memory_id));
+  const status = turn.failed ? "I couldn't check all your memories this time. " : "";
+  const line = el("p", { className: "used-line" }, status,
+    done ? (used.length ? "Used " : turn.failed ? "" : "No memories used") : "Checking your memories ");
+  used.forEach((effect, i) => {
+    const name = el("button", { className: "link", textContent: quote(effect.memory_text) });
+    name.dataset.id = effect.memory_id;
+    name.setAttribute("aria-expanded", String(isOpen(turn, effect)));
+    name.onclick = () => openCard(turn, effect, "line", name);
+    line.append(i ? " · " : "", name);
+  });
+  if (!done) line.append(el("span", { className: "bar" }));
+  box.querySelector(".used-line")?.remove();
+  box.prepend(line);
+  box.hidden = false;
+  if (focused) line.querySelector(`button[data-id="${focused}"]`)?.focus();
+}
+
+/** Fetch which memories the answer used, show each as its check finishes (the same pace in both interfaces). */
+export async function showEffects(turn, original, mode) {
+  Object.assign(turn, { mode, original, effects: [], unchanged: [], off: new Set(), card: null, done: false });
+  turn.querySelector(".effects").replaceChildren();
   let data;
   for (;;) {
     try {
       data = await getJSON(`/api/effects/${turn.rn}?partial=true`);
     } catch {
-      chips.remove();
-      box.hidden = true;
-      pill.replaceChildren(svg("memory"), el("span", { textContent: "I couldn't check your memories this time" }));
+      Object.assign(turn, { done: true, failed: true });
+      renderLine(turn);
       return;
     }
-    for (const m of data.checking) chipFor(m.id, m.text);
-    for (const e of data.effects) place(chipFor(e.memory_id, e.memory_text), e, "changed");
-    for (const e of data.unchanged) place(chipFor(e.memory_id, e.memory_text), e, "same");
-    const now = new Set([...data.effects, ...data.unchanged, ...data.checking].map(x => x.memory_id || x.id));
-    for (const [id, entry] of rows) {  // a change that did not hold up, or a memory the answer did not use after all
-      if (now.has(id) || (!data.done && entry.kind === "checking")) continue;
-      entry.effect?.row.remove();
-      entry.chip.remove();
-      rows.delete(id);
-    }
-    turn.effects = [...rows.values()].filter(r => r.kind === "changed").map(r => r.effect);
-    turn.unchanged = [...rows.values()].filter(r => r.kind === "same").map(r => r.effect);
-    heading.hidden = !turn.effects.length;
-    same.hidden = !turn.unchanged.length;
-    box.hidden = !turn.effects.length && !turn.unchanged.length;
+    turn.effects = data.effects;
+    turn.unchanged = data.unchanged || [];
+    turn.done = data.done;
+    renderLine(turn);
     paint(turn);
     if (data.done) break;
     await wait(700);
   }
   const byId = Object.fromEntries(state.memories.map(m => [m.id, m]));
   const leftOut = data.left_out.filter(id => byId[id]).map(id => quote(byId[id].text));
-  const noLonger = (data.no_longer || []).map(m => quote(m.text));
-  if (leftOut.length) note.append(el("p", { className: "label", textContent: `I left out ${leftOut.join(" and ")} because of your rules.` }));
-  if (noLonger.length) note.append(el("p", { className: "label", textContent: `I no longer have ${noLonger.join(" and ")}.` }));
-  const count = turn.effects.length;
-  if (!count && !turn.unchanged.length && !leftOut.length && !noLonger.length) {
-    box.hidden = true;
-    pill.replaceChildren(svg("memory"), el("span", { textContent: "Your memories didn't change this answer" }));
-    return;
-  }
-  if (!count) box.prepend(el("p", { className: "label", textContent: "I found no clear change from your memories in this answer." }));
-  const label = count ? `${plural(count, "memory")} changed this answer` : "No clear change from your memories";
-  pill.replaceChildren(svg("memory"), el("span", { textContent: label }), chevron());
-  pill.disabled = false;
-  pill.onclick = () => setDetails(turn, pill, pill.getAttribute("aria-expanded") !== "true");
-  box.id = `effects-${turn.rn}`;
-  pill.setAttribute("aria-controls", box.id);
-  setDetails(turn, pill, true, false);
-}
-
-/** Fetch what each memory changed and show it under the answer. */
-export async function showEffects(turn, original, mode) {
-  if (mode === "changed") return showChanged(turn, original);
-  const pill = memoryPill(turn, mode === "changed" ? "Checking what your memories changed" : "Checking which memories I used");
-  pill.disabled = true;
-  pill.append(el("span", { className: "bar" }));
-  let data;
-  turn.off = new Set();
-  // Names appear as each check finishes, as fast as Scoped Memory's chips (fairness: neither interface waits longer).
-  for (;;) {
-    try {
-      data = await getJSON(`/api/effects/${turn.rn}${mode === "used" ? "?partial=true" : ""}`);
-    } catch {
-      pill.replaceChildren(svg("memory"), el("span", { textContent: "I couldn't check your memories this time" }));
-      return;
-    }
-    if (data.done || mode !== "used") break;
-    turn.effects = data.effects;
-    turn.unchanged = data.unchanged;
-    const box = turn.querySelector(".effects");
-    box.hidden = !turn.effects.length && !turn.unchanged.length;
-    if (!box.hidden) renderUsed(turn, box, el("div"));
-    await wait(700);
-  }
-  turn.original = original;
-  turn.effects = data.effects;
-  turn.unchanged = data.unchanged || [];
-  const byId = Object.fromEntries(state.memories.map(m => [m.id, m]));
-  const leftOut = data.left_out.filter(id => byId[id]).map(id => quote(byId[id].text));
   // Section 16.5: a removed memory that retrieval would have picked gets a note, parallel to the rules note.
   const noLonger = (data.no_longer || []).map(m => quote(m.text));
-  const note = el("div", {},
-    leftOut.length ? el("p", { className: "label", textContent: `I left out ${leftOut.join(" and ")} because of your rules.` }) : "",
-    noLonger.length ? el("p", { className: "label", textContent: `I no longer have ${noLonger.join(" and ")}.` }) : "");
   const box = turn.querySelector(".effects");
-  // Memory List names every memory given to the model; Scoped Memory adds those with no clear change below the lines.
-  const count = mode === "used" ? data.effects.length + turn.unchanged.length : data.effects.length;
-  if (!count && !turn.unchanged.length && !leftOut.length && !noLonger.length) {
-    const nothing = mode === "changed" ? "Your memories didn't change this answer" : "No memories used";
-    pill.replaceChildren(svg("memory"), el("span", { textContent: nothing }));
-    return;  // nothing to open
-  }
-  if (mode === "used") renderUsed(turn, box, note);
-  else renderChanged(turn, box, note);
-  const label = mode === "used" ? `${plural(count, "memory")} used`
-    : count ? `${plural(count, "memory")} changed this answer` : "No clear change from your memories";
-  pill.replaceChildren(svg("memory"), el("span", { textContent: label }), chevron());
-  pill.disabled = false;
-  pill.onclick = () => setDetails(turn, pill, pill.getAttribute("aria-expanded") !== "true");
-  box.id = `effects-${turn.rn}`;
-  pill.setAttribute("aria-controls", box.id);
-  setDetails(turn, pill, true, false);  // open by default; the pill hides them
-}
-
-/** Version 2: memory names only, like product citations. */
-function renderUsed(turn, box, note) {
-  const list = el("ul", { className: "used" });
-  // In the order of the memory list, like product citations: listing changed memories first would hand the baseline
-  // Scoped Memory's own analysis (the review before the pilot, Nov 26).
-  const order = id => state.memories.findIndex(m => m.id === id);
-  for (const effect of [...turn.effects, ...turn.unchanged].sort((x, y) => order(x.memory_id) - order(y.memory_id))) {
-    const memory = state.memories.find(m => m.id === effect.memory_id);
-    const edit = el("button", { textContent: "Edit", className: "ghost", onclick: () => memory && editMemory(memory) });
-    const remove = el("button", { textContent: "Remove", className: "ghost remove", onclick: () => memory && removeMemory(memory) });
-    // "Not relevant here", like ChatGPT's per-memory "Not relevant": this answer only, the same step as Scoped Memory's
-    // Use switch (decision 6, Nov 26). It does not carry to later answers in either interface.
-    const notHere = el("button", { textContent: "Not relevant here", className: "ghost" });
-    effect.input = { set checked(on) { notHere.textContent = on ? "Not relevant here" : "Use it here"; } };
-    notHere.onclick = () => setUse(turn, effect, turn.off.has(effect.memory_id), "not_relevant");
-    edit.setAttribute("aria-label", `Edit ${quote(effect.memory_text)}`);
-    remove.setAttribute("aria-label", `Remove ${quote(effect.memory_text)}`);
-    notHere.setAttribute("aria-label", `${quote(effect.memory_text)} is not relevant to this answer`);
-    list.append(el("li", {}, el("strong", {}, svg("memory"), quote(effect.memory_text)), notHere, edit, remove));
-  }
-  box.replaceChildren(el("h3", { textContent: "Memories used" }), list, note);
-}
-
-/** Version 3: what each memory changed, with a switch and a Fix menu. */
-function renderChanged(turn, box, note) {
-  const unchanged = turn.unchanged.length
-    ? el("div", { className: "unchanged" }, el("h3", { textContent: "Used, no clear change" }),
-      ...turn.unchanged.map(effect => effectLine(turn, effect)))
-    : "";
-  if (!turn.effects.length) {
-    box.replaceChildren(el("p", { className: "label", textContent: "I found no clear change from your memories in this answer." }), unchanged, note);
-    return;
-  }
-  const lines = turn.effects.map(effect => effectLine(turn, effect));
-  box.replaceChildren(el("h3", { textContent: "What your memories changed" }), ...lines.slice(0, LINES_SHOWN), unchanged, note);
-  if (lines.length > LINES_SHOWN) {
-    const more = el("button", { className: "link", textContent: `Show ${plural(lines.length - LINES_SHOWN, "more memory")}` });
-    more.style.marginBottom = "10px";
-    more.onclick = () => {
-      more.replaceWith(...lines.slice(LINES_SHOWN));
-      lines[LINES_SHOWN].querySelector("input").focus();
-    };
-    box.append(more);
-  }
-}
-
-function effectLine(turn, effect) {
-  const input = el("input", { type: "checkbox", checked: true });
-  input.setAttribute("role", "switch");
-  input.setAttribute("aria-label", `Use ${quote(effect.memory_text)} in this answer`);
-  input.onchange = () => setUse(turn, effect, input.checked);
-  effect.input = input;
-  const fix = el("button", { textContent: "Fix" });
-  fix.setAttribute("aria-expanded", "false");
-  fix.setAttribute("aria-label", `Fix ${quote(effect.memory_text)}`);
-  const line = el("div", { className: "effect" },
-    el("div", { className: "top" },
-      el("div", { className: "what" },
-        el("strong", {}, svg("memory"), quote(effect.memory_text)),
-        effect.severity === "no_meaningful_change" ? "" : el("span", { textContent: effect.line })),
-      el("label", { className: "switch" }, input, "Use"),
-      fix));
-  fix.onclick = () => toggleMenu(turn, effect, line, fix);
-  effect.fix = fix;
-  return line;
+  if (leftOut.length) box.append(el("p", { className: "label", textContent: `I left out ${leftOut.join(" and ")} because of your rules.` }));
+  if (noLonger.length) box.append(el("p", { className: "label", textContent: `I no longer have ${noLonger.join(" and ")}.` }));
 }
 
 /** Turn a memory on or off for this answer only, and show the matching answer. */
-export async function setUse(turn, effect, on, source = "switch") {
+export async function setUse(turn, effect, on, source = "not_relevant") {
   if (on) turn.off.delete(effect.memory_id);
   else turn.off.add(effect.memory_id);
-  effect.input.checked = on;
   logEvent({ event: "switch_changed", request_no: turn.rn, memory_id: effect.memory_id, value: on ? "on" : "off", source });
   const off = [...turn.effects, ...turn.unchanged].filter(e => turn.off.has(e.memory_id));
   const banner = turn.querySelector(".banner");
   // The server continues a reply from the answer on screen. With one memory off that answer is already here.
-  if (off.length < 2) post(`/api/regenerate/${turn.rn}`, { exclude: [...turn.off] }).catch(() => {});
+  const ready = off.length === 0 || (off.length === 1 && off[0].without);  // otherwise written now (a few seconds)
+  if (ready) post(`/api/regenerate/${turn.rn}`, { exclude: [...turn.off] }).catch(() => {});
   if (!off.length) {
     banner.hidden = true;
     showAnswer(turn, turn.original, true);
-    if (turn.colours) paint(turn);
+    paint(turn);
     announce("Answer updated with all your memories.");
     return;
   }
   const names = off.map(e => quote(e.memory_text)).join(" and ");
   let text;
-  if (off.length === 1) {
+  if (ready) {
     text = off[0].without;  // precomputed, so no wait
   } else {
     banner.hidden = false;
-    banner.replaceChildren(el("span", { textContent: "Rewriting your answer without those memories" }));
+    banner.replaceChildren(el("span", { textContent: "Rewriting your answer" }));
     try {
       text = (await post(`/api/regenerate/${turn.rn}`, { exclude: [...turn.off] })).answer;
     } catch {
@@ -324,59 +155,88 @@ export async function setUse(turn, effect, on, source = "switch") {
   announce(`Answer updated without ${names}.`);
 }
 
-/** The Fix menu, under the memory's line or at its highlighted phrase (anchor): the same actions in the same order. */
-function toggleMenu(turn, effect, line, fix, anchor) {
-  if (effect.closeMenu) {
-    effect.closeMenu();
-    (anchor || fix).focus();
-    return;
-  }
-  logEvent({ event: "fix_opened", request_no: turn.rn, memory_id: effect.memory_id, source: anchor ? "highlight" : "line" });
-  const outside = e => { if (!menu.contains(e.target) && e.target !== fix && e.target !== anchor) effect.closeMenu(); };
-  effect.closeMenu = () => {
-    menu.remove();
-    fix.setAttribute("aria-expanded", "false");
-    document.removeEventListener("click", outside);
-    effect.closeMenu = null;
+/** The card for one memory, under the "Used" line. One card open at a time; opening the same one again closes it.
+ * Both interfaces: "Not for this answer", Edit, Remove. The main action differs: Memory List's is Edit, Scoped Memory's
+ * the question "When shouldn't I use this?", saved as a rule. */
+function openCard(turn, effect, source, opener) {
+  const same = isOpen(turn, effect);
+  closeCard(turn, same);  // focus goes back only when the card just closes, not when another opens
+  if (same) return;
+  const id = effect.memory_id;
+  logEvent({ event: "fix_opened", request_no: turn.rn, memory_id: id, source });
+  // Looked up at click time: the memory may have been edited or removed in the sidebar since the card opened.
+  const choose = (action, run) => async () => {
+    const memory = state.memories.find(m => m.id === id);
+    closeCard(turn);
+    if (!memory) return toast(`${quote(effect.memory_text)} is no longer in your memories.`);
+    logEvent({ event: "fix_chosen", request_no: turn.rn, memory_id: id, action });
+    try { await run(memory); } catch { toast("That didn't work. Try again."); }
   };
-  const choose = (action, run) => () => {
-    logEvent({ event: "fix_chosen", request_no: turn.rn, memory_id: effect.memory_id, action });
-    effect.closeMenu();
-    run();
-  };
-  // One click saves the first suggested rule; the hint says what else it would stop and keep (checked on the server).
-  const quick = el("li", {}, el("button", { disabled: true }, "Finding a situation", el("small", { textContent: "One moment." })));
-  post(`/api/memories/${effect.memory_id}/quick`, { text: turn.text, request_no: turn.rn }).then(({ rule, stops, keeps }) => {
-    if (!rule) return quick.remove();
-    const hint = [stops.length ? `Also stops: ${stops.slice(0, 2).join("; ")}` : "",
-      keeps.length ? `Keeps: ${keeps.slice(0, 2).join("; ")}` : ""].filter(Boolean).join(" ");
-    quick.replaceChildren(el("button", { onclick: choose("quick_rule", () => saveRule(turn, effect, rule)) },
-      `Not for ${lowerFirst(rule)}`, el("small", { textContent: hint || "Saved as a rule." })));
-  }).catch(() => quick.remove());
-  const item = (label, hint, action, run) =>
-    el("li", {}, el("button", { onclick: choose(action, run) }, label, el("small", { textContent: hint })));
-  const menu = el("ul", { className: "menu" },
-    item("It's right", "Keep using this memory like this.", "its_right", () => {
-      if (!line.querySelector(".kept")) line.querySelector(".what").append(el("div", { className: "kept", textContent: "✓ Kept" }));
-    }),
-    item("Not for this answer", "Leave it out here only.", "not_this_answer", () => setUse(turn, effect, false, "fix")),
-    quick,
-    item("Not for things like this", "Choose or write the situation yourself.", "not_things_like_this", () => openRuleEditor(turn, effect)),
-    item("It's out of date", "Edit or remove this memory.", "out_of_date", () => {
-      const memory = state.memories.find(m => m.id === effect.memory_id);
-      if (memory) editMemory(memory);
-    }));
-  if (anchor) {
-    const box = turn.getBoundingClientRect(), at = anchor.getBoundingClientRect();
-    menu.classList.add("at-phrase");
-    menu.style.top = `${at.bottom - box.top + 4}px`;
-    menu.style.left = `${Math.max(0, Math.min(at.left - box.left, box.width - 340))}px`;
-    turn.append(menu);
+  const offHere = turn.off.has(id);
+  const thisAnswer = el("button", { className: "link", textContent: offHere ? "Use it in this answer" : "Not for this answer",
+    onclick: choose(offHere ? "use_again" : "not_this_answer", () => setUse(turn, effect, offHere, "card")) });
+  const edit = (label, cls) => el("button", { className: cls, textContent: label, onclick: choose("edit", m => editMemory(m)) });
+  const remove = el("button", { className: "link remove", textContent: "Remove", onclick: choose("remove", m => removeMemory(m)) });
+  const card = el("div", { className: "mem-card" });
+  card.onkeydown = e => { if (e.key === "Escape") closeCard(turn); };
+  if (scoped(turn)) {
+    const input = el("input", { type: "text", placeholder: "For example: trips with my team" });  // matches no task set
+    input.setAttribute("aria-label", `When shouldn't I use ${quote(effect.memory_text)}?`);
+    const keeps = el("small", { textContent: "Finding a situation" });
+    keeps.setAttribute("aria-live", "polite");
+    // A situation worded on what only the card says (who is coming, who pays) cannot match a request that does not say it
+    // (simulated sessions, Nov 28); as the old rule editor did, the card says so before it is saved.
+    const show = (list, missesThis = false) => {
+      keeps.textContent = (missesThis ? "This doesn't fit the request above, so I'd still use it here. " : "")
+        + (list.length ? `I'd still use it for: ${list.slice(0, 2).map(t => t.replace(/[.?!]$/, "")).join("; ")}` : "");
+    };
+    let offered = "";
+    post(`/api/memories/${id}/quick`, { text: turn.text, request_no: turn.rn }).then(({ rule, keeps: k }) => {
+      if (rule && !input.value) { input.value = offered = rule; show(k); } else if (!input.value) keeps.textContent = "";
+    }).catch(() => { keeps.textContent = ""; });
+    // Edited wording: check again which of the person's requests it would keep.
+    input.onchange = async () => {
+      const text = input.value.trim();
+      if (!text) return show([]);
+      keeps.textContent = "Checking";
+      try {
+        const { items } = await post(`/api/memories/${id}/preview`, { text, request_no: turn.rn });
+        if (input.value.trim() !== text) return;
+        const own = items.filter(x => !x.current && !x.example);
+        show((own.length ? own : items.filter(x => x.example)).filter(x => !x.stop).map(x => x.text),
+          items.some(x => x.current && !x.stop));
+      } catch { keeps.textContent = ""; }
+    };
+    const save = el("button", { className: "primary", textContent: "Save" });
+    save.onclick = () => {
+      const text = input.value.trim();
+      if (!text) return input.focus();
+      choose(text === offered ? "quick_rule" : "own_rule", () => saveRule(turn, effect, text))();
+    };
+    input.onkeydown = e => { if (e.key === "Enter") save.click(); };
+    const rules = state.memories.find(m => m.id === id)?.rules || [];
+    const saved = rules.length
+      ? el("small", { textContent: `Already not used for: ${rules.map(r => lowerFirst(r.text)).join("; ")}` }) : "";
+    card.append(el("p", { textContent: `When shouldn't I use ${quote(effect.memory_text)}?` }), saved, input, keeps,
+      el("div", { className: "actions" }, save, thisAnswer, edit("Edit", "link"), remove));
   } else {
-    line.append(menu);
+    card.append(el("p", { textContent: quote(effect.memory_text) }),
+      el("div", { className: "actions" }, edit("Edit", ""), thisAnswer, remove));
   }
-  fix.setAttribute("aria-expanded", "true");
-  menu.querySelector("button").focus();
-  menu.onkeydown = e => { if (e.key === "Escape") toggleMenu(turn, effect, line, fix, anchor); };
-  setTimeout(() => document.addEventListener("click", outside));
+  turn.card = { id, card, opener };
+  turn.querySelector(".used-line").after(card);
+  renderLine(turn);
+  turn.querySelectorAll(`mark.mem[data-id="${id}"]`).forEach(m => m.setAttribute("aria-expanded", "true"));
+  (card.querySelector("input") || card.querySelector("button")).focus();
+}
+
+/** Close the open card and, unless another card is opening, return focus to what opened it. */
+function closeCard(turn, refocus = true) {
+  if (!turn.card) return;
+  const { id, card, opener } = turn.card;
+  card.remove();
+  turn.card = null;
+  turn.querySelectorAll("mark.mem").forEach(m => m.setAttribute("aria-expanded", "false"));
+  renderLine(turn);
+  if (refocus) (opener?.isConnected ? opener : turn.querySelector(`.used-line button[data-id="${id}"]`))?.focus();
 }

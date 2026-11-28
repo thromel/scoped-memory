@@ -208,6 +208,44 @@ nothing until every check was done (20 to 54 s after the answer in the pilot, wi
 therefore reached Memory List later, which could favour Scoped Memory. Memory List now lists each used memory as its
 check finishes, from the same partial results; the final list is unchanged.
 
-## Not changed, reported
+## Minimal interface (Nov 28)
+After the instructor asked for a minimal interface, both interfaces show one "Used …" line under an answer, each name
+opening a small card (Edit, Remove, "Not for this answer"); Scoped Memory's card adds "When shouldn't I use this?"
+with a suggested situation. Tested with a code review, a validity review and four simulated participants (one per
+cell, 2 sets per interface, a cautious retiree, a hurried nurse, a tinkering CS student and a parent who names
+occasions), then two more on the fixed version.
+
+Found and changed:
+- Parity: Scoped Memory's card could only "Edit or remove" through the sidebar (removal hurts the should-apply task);
+  both cards now have Edit and Remove, and log the same names. A saved rule swapped the answer at once while an edit
+  did not; both now apply from the next answer, with "Answer again with your changes".
+- Card bugs: the open card lost its memory while names were still loading (objects replaced on every poll), focus was
+  lost on each poll and on close, underlines were not keyboard buttons, a memory changed in the sidebar left the card
+  acting on the old one, a failed check left a spinner, rules could be saved twice, and the sidebar stayed locked until
+  every check finished (now unlocked with the answer, as the plan says).
+- The empty box's example ("dinners with my partner") was close to a task cue; now "trips with my team".
+- Memories the answer used beyond the two extra checks were not named at all; they are now named (no comparison) and
+  "Not for this answer" writes the answer without them when chosen.
+- Removed memories are listed in the sidebar with Restore, in both interfaces (one participant removed two memories
+  and could undo only the last).
+- A suggestion invented a fact ("…my dad, who dislikes comedy"). SUGGEST now says to use only what the request
+  gives. On all 32 sets (one run each) the one-click rule covered the later task in 26 (before 23) and a should-apply
+  task in 2 (3).
+- Sessions record `ui_version` and `sets_per_interface`.
+- Re-run (two participants on the fixed version): rules worded on what only the card says ("friends who don't play
+  games") cannot match the request, yet the toast promised they would apply. The card now says when a typed situation
+  does not fit the request above (as the old rule editor did), and lists the memory's saved rules. In the re-run, both
+  later tasks of the participant who used rules had the target left out, and neither should-apply task did.
+
+Tested and not changed:
+- The matcher left a memory out of one should-apply task ("Special occasion dinners when I have plenty of time to
+  cook" for "What should I make for Sunday dinner this week?"). Rerun alone, the shipped matcher did not match it, so
+  it was run-to-run variation. A reworded COVERS (the kind of occasion must be stated or implied) removed the one wrong
+  match among 19 new labelled pairs, but on the 117 earlier pairs gave 8 wrong matches against 5, with recall the same
+  (29 of 30). Not adopted.
+- Underlines sometimes point at a memory that shares the phrase with another (a late VR session as "night owl"); both
+  often shaped it, and a fix would add calls to every answer.
+
+
 - Answers sometimes use unrelated memories; only the target is scored.
 - Participants carry what they learned into period 2 (the analysis reports success by period and interface).
