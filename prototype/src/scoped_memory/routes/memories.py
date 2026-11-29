@@ -34,7 +34,8 @@ def add_memory(body: TextIn, s: ServicesDep) -> Memory:
     with s.store.lock:  # read, change, write: two quick clicks must not overwrite each other
         memory, current = new_memory(body.text), s.store.memories()
         # Typing a removed questionnaire memory back in restores it under its own id, so the study still knows it.
-        same = (m for m in (s.store.study() or {}).get("original_memories", []) if m["text"].lower() == body.text.lower())
+        originals = (s.store.study() or {}).get("original_memories", [])
+        same = (m for m in originals if m["text"].lower() == body.text.lower())
         memory["id"] = next((m["id"] for m in same if find_memory(current, m["id"]) is None), memory["id"])
         s.store.save_memories([*current, memory])
         s.log("memory_added", memory_id=memory["id"], new_text=body.text)
@@ -92,7 +93,8 @@ def add_rule(memory_id: str, body: TextIn, s: ServicesDep) -> dict:
     with s.store.lock:  # read, change, write: two quick clicks must not overwrite each other
         memories = s.store.memories()
         memory = _find(memories, memory_id)
-        same = next((r for r in memory.get("rules", []) if r["text"].strip().lower() == body.text.strip().lower()), None)
+        wanted = body.text.strip().lower()
+        same = next((r for r in memory.get("rules", []) if r["text"].strip().lower() == wanted), None)
         if same:  # saved again from a reopened card
             return same
         rule = {"id": uuid.uuid4().hex[:8], "text": body.text}

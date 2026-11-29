@@ -49,9 +49,10 @@ Settings also picks the model (Qwen 3.5 122B was the fastest always-on Aleph mod
 hides the header model picker for participants.
 
 ## Study sessions
-Press Ctrl+Shift+Y for the researcher panel: enter a participant code, pick the
-counterbalancing cell (1-4: first interface x which half of the task sets goes first; the
-panel suggests the next one and counts completed participants per cell), and start. An
+Press Ctrl+Shift+Y for the researcher panel: enter a participant code and start. The
+counterbalancing cell (1-4: first interface x which half of the task sets goes first) is drawn
+by the server in random blocks of four ("Random", the default); pick a cell only for pilots,
+which then have no block. The panel counts completed participants per cell. An
 existing code resumes where it stopped. Starting gives the participant's join link: "Open
 here" shows their session in this browser; "Copy link" is for another device. The panel lists
 every participant with their progress and link. Participants only ever see "Assistant A" (the

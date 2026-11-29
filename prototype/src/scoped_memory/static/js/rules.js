@@ -12,15 +12,11 @@ export async function saveRule(turn, effect, text) {
   const memoryId = effect.memory_id;
   const had = state.memories.find(m => m.id === memoryId)?.rules?.some(r => r.text.toLowerCase() === text.toLowerCase());
   if (had) return toast(`That rule is already saved.`);  // Undo here would delete the earlier rule
-  await post(`/api/memories/${memoryId}/rules`, { text });
+  const rule = await post(`/api/memories/${memoryId}/rules`, { text });
   await renderMemories();
   offerRedo();
   toast(`Rule saved. From the next answer, I won't use ${quote(effect.memory_text)} for ${lowerFirst(text)}.`, async () => {
-    const memory = state.memories.find(m => m.id === memoryId);
-    const rule = memory?.rules?.find(r => r.text === text);
-    if (rule) {
-      await del(`/api/memories/${memoryId}/rules/${rule.id}`);
-      renderMemories();
-    }
+    await del(`/api/memories/${memoryId}/rules/${rule.id}`);
+    renderMemories();
   });
 }

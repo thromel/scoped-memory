@@ -46,9 +46,11 @@ def relevant(llm: ChatClient, prompts: Prompts, memories: list[Memory], text: st
     out = llm.complete_json(
         prompts.get("json_system"), prompts.get("relevant").format(request=text, k=MAX_RELEVANT, facts=facts), model
     )
-    if out is None:  # the helper failed: fall back to all memories rather than none
+    if out is None or not isinstance(out.get("ids"), list):  # the helper failed: fall back to all memories, not none
         return memories
-    ids = [i for i in out.get("ids", []) if isinstance(i, str)][:MAX_RELEVANT]
+    known = {m["id"] for m in memories}
+    ids = [i.strip("[] ") for i in out["ids"] if isinstance(i, str)]  # facts are listed as "[id] text"
+    ids = [i for i in ids if i in known][:MAX_RELEVANT]  # unknown ids must not push real ones past the limit
     return [m for m in memories if m["id"] in ids]
 
 
@@ -65,7 +67,8 @@ def used(
     if out is None:
         return None
     known = {m["id"] for m in memories}
-    return list(dict.fromkeys(i for i in out.get("ids", []) if isinstance(i, str) and i in known))
+    ids = (i.strip("[] ") for i in out.get("ids", []) if isinstance(i, str))
+    return list(dict.fromkeys(i for i in ids if i in known))
 
 
 def applied(llm: ChatClient, prompts: Prompts, memory: str, request: str, answer: str, model: str) -> bool | None:
@@ -103,7 +106,7 @@ def match(llm: ChatClient, prompts: Prompts, rules: list[str], requests: list[st
 def covers(llm: ChatClient, prompts: Prompts, rule: str, request: str, model: str) -> bool:
     """A match confirmed on its own: the list of matches differs from run to run and fires on a shared word."""
     out = llm.complete_json(prompts.get("json_system"), prompts.get("covers").format(rule=rule, request=request), model)
-    return (out or {}).get("covers") is True
+    return str((out or {}).get("covers")).strip().lower() == "true"  # True or "true"
 
 
 # Typical requests: shown in the rule preview, marked "example", and matched alongside a real request.

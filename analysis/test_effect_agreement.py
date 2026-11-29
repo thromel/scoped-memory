@@ -21,3 +21,13 @@ if __name__ == "__main__":
     test_kappa()
     test_agreement_reads_the_sheet_and_key()
     print("ok")
+
+
+def test_blank_judge_verdicts_are_missing_and_one_label_has_no_kappa():
+    from effect_agreement import agreement
+
+    sheet = [{"pair_id": str(i), "applies_memory": "no"} for i in range(4)]
+    out = agreement(sheet, [{"pair_id": str(i), "judge_applied": ""} for i in range(4)])
+    assert out["answers_rated"] == 0 and out["cohen_kappa"] is None
+    out = agreement(sheet, [{"pair_id": str(i), "judge_applied": "False"} for i in range(4)])
+    assert out["agreement"] == 1 and out["cohen_kappa"] is None

@@ -129,7 +129,8 @@ export function initMemories() {
   $("#add-memory").onclick = async () => {
     const text = $("#new-memory").value.trim();
     if (!text) return $("#new-memory").focus();
-    await post("/api/memories", { text });
+    $("#add-memory").disabled = true;  // a double click must not add it twice
+    try { await post("/api/memories", { text }); } finally { $("#add-memory").disabled = false; }
     $("#new-memory").value = "";
     await renderMemories();
     $("#new-memory").focus();

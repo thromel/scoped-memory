@@ -54,6 +54,7 @@ SET_COLUMNS = [
     "interface",
     "period",
     "cell",
+    "block",
     "set_id",
     "later_effect",
     "should_apply_effect",
@@ -92,6 +93,7 @@ RESULT_COLUMNS = [
     "rate_ci_low",
     "rate_ci_high",
     "permutation_p",
+    "pair_permutation_p",
     "odds_ratio",
     "or_ci_low",
     "or_ci_high",
@@ -165,6 +167,7 @@ def set_rows(t: dict[str, list[Row]], column: str = "") -> list[dict]:
     """One row per participant x interface x set: the measured effect on its later and should-apply tasks."""
     column = column or outcome_column(t)
     cell = {p["participant"]: p.get("cell", "") for p in t["participants.csv"]}
+    block = {p["participant"]: p.get("block", "") for p in t["participants.csv"]}
     understood = {p["participant"] for p in t["participants.csv"] if p.get("comprehension_ok") == "True"}
     disagree = {
         (r["participant"], r["interface"], r["set_id"])
@@ -190,6 +193,7 @@ def set_rows(t: dict[str, list[Row]], column: str = "") -> list[dict]:
                 "interface": iface,
                 "period": int(later.get("period") or 0),
                 "cell": cell.get(p, ""),
+                "block": block.get(p, ""),
                 "set_id": set_id,
                 "later_effect": later_effect,
                 "should_apply_effect": should_effect,
@@ -327,6 +331,22 @@ def mixed_model(sets: list[dict]) -> dict:
     }
 
 
+SWAPPED_CELLS = {"2", "4"}  # the second half of the sets goes with the first interface (study.py CELLS)
+
+
+def pair_totals(people: list[str], diffs: list[float], sets: list[dict]) -> list[float]:
+    """The units of the primary test. Cells are drawn in random blocks of four, so inside a block the two participants
+    with the same half of the sets first (cells 1 and 3, or 2 and 4) differ only in interface order: their differences
+    are summed, and flipping a pair's sign swaps their orders. A completer whose partner dropped out is their pair's
+    total alone; a participant with no block (cell chosen by the researcher) is their own unit (review with Astra)."""
+    unit = {s["participant"]: (s["block"], s["cell"] in SWAPPED_CELLS) if s.get("block") else s["participant"]
+            for s in sets}  # fmt: skip
+    totals: dict = defaultdict(float)
+    for p, d in zip(people, diffs, strict=True):
+        totals[unit[p]] += d
+    return list(totals.values())
+
+
 def analyse(name: str, sets: list[dict]) -> dict:
     rates: dict[tuple[str, str], list[bool]] = defaultdict(list)
     for s in sets:
@@ -344,6 +364,7 @@ def analyse(name: str, sets: list[dict]) -> dict:
                 "rate_ci_low": round(low, 4),
                 "rate_ci_high": round(high, 4),
                 "permutation_p": round(sign_flip_p(diffs), 4),
+                "pair_permutation_p": round(sign_flip_p(pair_totals(people, diffs, sets)), 4),
             }
         )
     return {**row, **mixed_model(sets)}
@@ -455,8 +476,13 @@ def main() -> None:
     parser.add_argument("source", type=Path, help="export zip, or a folder with its CSV files")
     parser.add_argument("--out-dir", type=Path, default=Path("."))
     parser.add_argument("--pretest", type=Path, help="pretest_results.csv: also analyse only the sets it kept")
+    parser.add_argument("--comparison-only", action="store_true",
+                        help="allow a raw export with no judge column (the app's comparison as outcome; not primary)")
     args = parser.parse_args()
     t = analysed(read_tables(args.source))
+    if outcome_column(t) != "target_applied_first_answer" and not args.comparison_only:
+        sys.exit("No judge verdicts (target_applied_first_answer): score the export first (score.py), or pass "
+                 "--comparison-only for a non-primary look at the app's comparison.")
     sets = set_rows(t)
     people = participant_rows(t, sets)
     out = args.out_dir

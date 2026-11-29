@@ -36,7 +36,8 @@ def test_rules(client) -> None:
     (memory,) = add_memories(client, "Has two young kids.")
     rule = client.post(f"/api/memories/{memory['id']}/rules", json={"text": "Date nights"}).json()
     assert client.get("/api/memories").json()[0]["rules"] == [rule]
-    assert client.post(f"/api/memories/{memory['id']}/rules", json={"text": "date nights "}).json() == rule  # no duplicate
+    again = client.post(f"/api/memories/{memory['id']}/rules", json={"text": "date nights "}).json()
+    assert again == rule  # no duplicate
 
     assert client.delete(f"/api/memories/{memory['id']}/rules/{rule['id']}").json() == rule
     assert client.get("/api/memories").json()[0]["rules"] == []

@@ -200,6 +200,7 @@ function openCard(turn, effect, source, opener) {
       if (rule && !input.value) { input.value = offered = rule; show(k); } else if (!input.value) keeps.textContent = "";
     }).catch(() => { keeps.textContent = ""; });
     // Edited wording: check again which of the person's requests it would keep.
+    let checked = "", misses = false;  // the wording last previewed, and whether it fits the request above
     input.onchange = async () => {
       const text = input.value.trim();
       if (!text) return show([]);
@@ -208,14 +209,20 @@ function openCard(turn, effect, source, opener) {
         const { items } = await post(`/api/memories/${id}/preview`, { text, request_no: turn.rn });
         if (input.value.trim() !== text) return;
         const own = items.filter(x => !x.current && !x.example);
-        show((own.length ? own : items.filter(x => x.example)).filter(x => !x.stop).map(x => x.text),
-          items.some(x => x.current && !x.stop));
-      } catch { keeps.textContent = ""; }
+        [checked, misses] = [text, items.some(x => x.current && !x.stop)];
+        show((own.length ? own : items.filter(x => x.example)).filter(x => !x.stop).map(x => x.text), misses);
+      } catch { [checked, misses] = [text, false]; keeps.textContent = ""; }
     };
     const save = el("button", { className: "primary", textContent: "Save" });
-    save.onclick = () => {
+    save.onclick = async () => {
       const text = input.value.trim();
       if (!text) return input.focus();
+      // Typed wording is previewed before it is saved: a rule that doesn't fit the request shows the warning first,
+      // and a second Save keeps it (review, Nov 29: Save or Enter right after typing skipped the warning).
+      if (text !== offered && text !== checked) {
+        await input.onchange();
+        if (misses) return;
+      }
       choose(text === offered ? "quick_rule" : "own_rule", () => saveRule(turn, effect, text))();
     };
     input.onkeydown = e => { if (e.key === "Enter") save.click(); };

@@ -50,7 +50,9 @@ class PromptIn(BaseModel):
 
 class StudyStartIn(BaseModel):
     participant: str
-    cell: Literal[1, 2, 3, 4]  # counterbalancing cell: first interface x which half of the sets goes first
+    # Counterbalancing cell (first interface x which half of the sets goes first). None: drawn on the server from
+    # random blocks of four (study start); a number only for pilots and tests.
+    cell: Literal[1, 2, 3, 4] | None = None
 
     @field_validator("participant")
     @classmethod

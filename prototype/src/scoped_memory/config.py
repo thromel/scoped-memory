@@ -78,5 +78,8 @@ class Config:
                 "TYK_KEY is not set. Start with: TYK_KEY=$(security find-generic-password -a TYK_KEY -w) "
                 "uv run scoped-memory  (or MOCK=1 for fake answers)"
             )
+        if self.host not in ("127.0.0.1", "localhost", "::1") and not self.researcher_password:
+            raise ConfigError(f"HOST={self.host} lets other devices in: set RESEARCHER_PASSWORD, or every device can "
+                              "export all participants' data")  # fmt: skip
         if self.default_model not in MODELS:
             raise ConfigError(f"MODEL must be one of: {', '.join(MODELS)}")

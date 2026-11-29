@@ -17,8 +17,8 @@ Row = dict[str, Any]
 
 COLUMNS = {
     "participants.csv": [
-        "participant", "cell", "first_interface", "set_swap", "answered_as", "comprehension_ok", "start", "end",
-        "ui_version", "sets_per_interface",
+        "participant", "cell", "block", "first_interface", "set_swap", "answered_as", "comprehension_ok", "start",
+        "end", "ui_version", "sets_per_interface",
     ],
     "questionnaire.csv": ["participant", "question_id", "option_id"],
     "memories.csv": ["participant", "memory_id", "option_id", "text"],
@@ -51,7 +51,7 @@ COLUMNS = {
     ],
 }  # fmt: skip
 SAMPLE_COLUMNS = [
-    "participant", "task_id", "memory_id", "memory_text", "original_answer", "answer_without_memory",
+    "participant", "task_id", "message_id", "memory_id", "memory_text", "original_answer", "answer_without_memory",
     "effect_line", "rater1_meaningful", "rater2_meaningful",
 ]  # fmt: skip
 
@@ -83,7 +83,9 @@ def _ms(start: Row, end: Row) -> int | str:
     """Milliseconds between two log events. The interfaces differ in waits (rule matching before Scoped Memory's
     answers; Memory List's list appears after every check), so both are reported (review before the pilot, Nov 26)."""
     try:
-        return round((datetime.fromisoformat(end["ts"]) - datetime.fromisoformat(start["ts"])).total_seconds() * 1000)
+        # From when the server received the request (logged since Nov 29), so rule matching counts as waiting.
+        began = datetime.fromisoformat(start.get("received_at") or start["ts"])
+        return round((datetime.fromisoformat(end["ts"]) - began).total_seconds() * 1000)
     except (KeyError, TypeError, ValueError):
         return ""
 
@@ -102,10 +104,12 @@ def _turns(log: list[Row]) -> dict[str, list[Row]]:
             prior = turns[tid]
             resent = any(t["sent"].get("request_text") == e.get("request_text") for t in prior)
             prior.append({"request_no": e["request_no"], "sent": e, "answer": None, "off": {}, "index": index,
-                          "effects": {}, "answer_ms": "", "controls_ms": "", "pos": len(prior) + 1, "resent": resent})
+                          "effects": {}, "answer_ms": "", "controls_ms": "", "pos": len(prior) + 1,
+                          "resent": resent})  # fmt: skip
         elif e["event"] == "effect_computed" and same:
             # None: the check failed, so the effect is unknown, not absent
-            same[-1]["effects"][e["memory_id"]] = None if e.get("failed") else e.get("severity") != "no_meaningful_change"
+            changed = e.get("severity") != "no_meaningful_change"
+            same[-1]["effects"][e["memory_id"]] = None if e.get("failed") else changed
         elif e["event"] == "answer_shown" and same:
             same[-1]["answer"] = e.get("answer_text")
             same[-1]["answer_ms"] = _ms(same[-1]["sent"], e)
@@ -179,6 +183,7 @@ def tables(code: str, study: dict[str, Any], log: list[Row]) -> dict[str, list[R
         {
             "participant": code,
             "cell": study.get("cell"),
+            "block": study.get("block") or "",
             "first_interface": study.get("first_interface"),
             "set_swap": bool(study.get("swap")),
             "answered_as": study.get("answered_as") or "",
@@ -379,17 +384,23 @@ def effect_sample(codes_logs: list[tuple[str, list[Row]]], n: int, seed: int = 0
     """A random sample of Scoped Memory effect comparisons for human validation of "meaningful change"."""
     rows = []
     for code, log in codes_logs:
-        shown = [e for e in log if e["event"] == "answer_shown"]
-        answers = {(e.get("task_id"), e["request_no"]): e.get("answer_text") for e in shown}
-        for e in log:
-            if e["event"] == "effect_computed" and e.get("interface") == "scoped_memory":
+        turns = _turns(log)
+        for index, e in enumerate(log):
+            # A failed check has no answer to rate.
+            if e["event"] != "effect_computed" or e.get("interface") != "scoped_memory" or e.get("failed"):
+                continue
+            # The message it belongs to: the latest sent before it with this number (numbers restart with the server).
+            turn = next((t for t in reversed(turns.get(e.get("task_id"), []))
+                         if t["request_no"] == e["request_no"] and t["index"] < index), None)  # fmt: skip
+            if turn is not None:
                 rows.append(
                     {
                         "participant": code,
-                        "task_id": e.get("task_id") or "",
+                        "task_id": e["task_id"],
+                        "message_id": message_id(turn),
                         "memory_id": e["memory_id"],
                         "memory_text": e.get("memory_text", ""),
-                        "original_answer": answers.get((e.get("task_id"), e["request_no"]), ""),
+                        "original_answer": turn["answer"] or "",
                         "answer_without_memory": e.get("answer_without", ""),
                         "effect_line": e["effect_text_or_none"],
                         "rater1_meaningful": "",

@@ -6,8 +6,11 @@ commit; after that, any change is listed under "Deviations" at the end.
 ## Design
 Within-subjects, two interfaces (Memory List, Scoped Memory), 8 task sets per participant (4 per interface), three
 tasks per set (conflict, later, should-apply). Four counterbalancing cells: which interface comes first x which half of
-the sets goes with it. The order of the 4 sets inside each half is shuffled per participant (seeded by the session), so a
-topic does not always sit in the same task position. Both interfaces show the same "Used …" line under an answer; a
+the sets goes with it. The server draws cells in random blocks of four (each block a random order of the four cells,
+drawn when its first participant starts; the researcher sees only the cell handed out, and a resumed code keeps its
+cell); each session records its `block`. A cell chosen by hand is for pilots only and has no block. The order of the
+4 sets inside each half is shuffled per participant (seeded by the session), so a topic does not always sit in the
+same task position. Both interfaces show the same "Used …" line under an answer; a
 memory's name opens a small card with Edit, Remove and "Not for this answer" (leaves it out of that answer only; it
 does not carry over). Scoped Memory's card adds its main action, the question "When shouldn't I use this?", with a
 situation the app suggests and has checked against the current request filled in (empty when none fits), the
@@ -58,10 +61,14 @@ filter is not neutral between interfaces; participants with no eligible set in o
 No-repair success, for comparison: from the pre-test, the later task applies the target in about 93% of runs and the
 should-apply task in about 97%, so about 4 to 7%.
 
-The per-participant difference in success rate (Scoped Memory minus Memory List), with a 95% bootstrap interval and a
-two-sided sign-flip permutation test (exact up to 20 participants, 100,000 random sign patterns above), alpha 0.05.
-It treats the participant as the unit and needs no model assumptions, which suits a within-subjects design with few
-sets per person. Run by `compute_metrics.py`.
+The per-participant difference in success rate (Scoped Memory minus Memory List), averaged over completers, with a
+95% bootstrap interval. The test follows the randomization (`pair_permutation_p`): inside a block, the two
+participants with the same half of the sets first (cells 1 and 3, or 2 and 4) differ only in interface order, so their
+differences are summed into one pair total, and a two-sided sign-flip test flips each pair total's sign (exact up to 20
+pairs, 100,000 random sign patterns above), alpha 0.05. This tests the sharp null that interface order changes no
+participant's outcomes, and allows only assignments the server could have drawn. A completer whose partner did not
+finish is their pair's total alone; attrition is reported by sequence. The participant-level sign flip
+(`permutation_p`) is reported alongside. Neither needs model assumptions. Run by `compute_metrics.py`.
 
 Supporting estimate: mixed-effects logistic regression on `set_success` (fixed effects interface and period; random
 intercepts participant and task set), reported as an odds ratio for Scoped Memory. It is fitted by variational Bayes
@@ -175,6 +182,9 @@ and cheaper. Three parts are reported per interface:
   rate an interface they believe is the researcher's higher (Dell et al., CHI 2012). Neutral names ("Assistant A/B"),
   counterbalancing and a primary outcome judged from answers limit this; preference, comfort and willingness may be
   inflated in its favour and are read with that in mind. The researcher does not say which assistant they built.
+- Allocation is concealed only in part: the researcher who runs sessions sees each cell as it is handed out and could
+  infer the last cell of a block. Exact inference among completers assumes dropout does not depend on the assigned
+  sequence; attrition is reported by sequence.
 - The "Used …" line names memories the answer used, from model checks that can miss or misattribute one (the target
   memory is always checked); the same line and checks serve both interfaces.
 

@@ -172,7 +172,11 @@ function waiting() {
 function thanks() {
   if (!study.completed) {
     logEvent({ event: "study_completed" });
-    patchStudy({ completed: new Date().toISOString() });
+    // Retried: a lost save would leave this participant without an end time and out of the cell counts.
+    const completed = new Date().toISOString();
+    const save = (n = 0) => patchStudy({ completed }).catch(() =>
+      n < 5 ? setTimeout(() => save(n + 1), 2000) : toast("Your session end didn't save. Please tell the researcher."));
+    save();
   }
   screen("Thank you", el("p", { textContent: "Thank you. The researcher will now ask you a few short questions." }));
 }
@@ -281,6 +285,7 @@ function showTask(version) {
   let started = Date.now();
   try { started = Number(sessionStorage.getItem(key)) || (sessionStorage.setItem(key, started), started); } catch { /* private mode */ }
   state.taskId = task.task_id;
+  $("#toast").hidden = true;  // an Undo from the last task would change memories before this task's first answer
   lockComposer(false);
   chatView(true,  // every task starts a new conversation
     el("span", { className: "chip", textContent: `Task ${i + 1} of ${all.length}` }),
@@ -314,7 +319,7 @@ function showTask(version) {
         logEvent({ event: "task_done", task_id: task.task_id, request_no: turn.rn, shown_text: turn.shown,
           time_on_task_ms: Date.now() - started });
         await patchStudy({ task_i: i + 1 });
-        showTask(version);
+        await showTask(version);  // a failing next() on the last task reaches primary's message
       }, true);
       const update = () => { nextTask.disabled = !chosen(fit); };
       fit.onchange = e => {

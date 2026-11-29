@@ -235,8 +235,11 @@ def test_full_session_exports_every_table(client) -> None:
     client.post("/api/study/post-interface", json={**post, "version": 1, "labels": both, "decisions": keep_b})
     assert client.post("/api/study/preference", json={"preferred": "A", "reason": "easier_to_fix"}).status_code == 200
 
-    files = zipfile.ZipFile(io.BytesIO(client.get("/api/export").content))
+    files = zipfile.ZipFile(io.BytesIO(client.get("/api/export?n=5").content))
     tasks = table(files, "tasks.csv")
+    sample = table(files, "effect_line_sample.csv")  # the size typed in the panel; joinable to answers.csv
+    answers = {r["message_id"] for r in table(files, "answers.csv")}
+    assert len(sample) == 5 and all(r["message_id"] in answers and r["original_answer"] for r in sample)
     assert len(tasks) == 24 and {t["interface"] for t in tasks} == {"memory_list", "scoped_memory"}
     first_sent = {e["task_id"]: e for e in reversed(events(client)) if e["event"] == "request_sent"}
     for t in tasks:  # the target flag is what the first prompt held
@@ -292,8 +295,7 @@ def test_export_all_skips_sessions_from_earlier_designs(client, tmp_path) -> Non
 def test_assignment_counts_completed_cells(client) -> None:
     ready(client, code="A1")
     client.patch("/api/study", json={"completed": "2026-11-03"})
-    counts = client.get("/api/study/assignment").json()
-    assert counts["counts"]["1"] == 1 and counts["next"] == 2
+    assert client.get("/api/study/assignment").json()["counts"]["1"] == 1
 
 
 def test_pretest_runs_every_template(client) -> None:
@@ -495,3 +497,26 @@ def test_target_change_between_the_scored_tasks_is_flagged() -> None:
     log[3]["memory_id"] = "m2"  # another memory changed: not flagged
     assert _changed_between(log, turns, tasks, "s") is False
     assert _changed_between(log, {"s:later": [{"index": 1}]}, tasks, "s") == ""  # should-apply not reached
+
+
+def test_cells_are_drawn_in_random_blocks_of_four(client, tmp_path) -> None:
+    def cell(code):
+        client.post("/api/study/start", json={"participant": code})
+        study = json.loads((tmp_path / "participants" / code / "study.json").read_text())
+        return study["block"], study["cell"]
+
+    first = [cell(f"R{i}") for i in range(4)]
+    assert {b for b, _ in first} == {1} and sorted(c for _, c in first) == [1, 2, 3, 4]
+    assert cell("R0") == first[0]  # a resumed code keeps its cell and uses no new one
+    assert cell("R4")[0] == 2
+    client.post("/api/study/start", json={"participant": "PILOT", "cell": 2})  # a chosen cell has no block
+    assert json.loads((tmp_path / "participants" / "PILOT" / "study.json").read_text())["block"] is None
+
+
+def test_removing_every_memory_survives_a_reload(client) -> None:
+    ready(client)
+    client.post("/api/study/phase", json={"phase": "tasks", "version": 0})
+    for m in client.get("/api/memories").json():
+        client.delete(f"/api/memories/{m['id']}")
+    client.post("/api/study/phase", json={"phase": "tasks", "version": 0, "fresh": False})  # the page reloaded
+    assert client.get("/api/memories").json() == []

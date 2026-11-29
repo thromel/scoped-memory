@@ -29,13 +29,14 @@ def cohen_kappa(a: list[bool], b: list[bool]) -> float | None:
     observed = sum(x == y for x, y in zip(a, b, strict=True)) / n
     pa, pb = sum(a) / n, sum(b) / n
     expected = pa * pb + (1 - pa) * (1 - pb)
-    return 1.0 if expected == 1 else round((observed - expected) / (1 - expected), 4)
+    return None if expected == 1 else round((observed - expected) / (1 - expected), 4)  # one label only: undefined
 
 
 def agreement(sheet: list[dict], key: list[dict]) -> dict:
-    judge = {r["pair_id"]: r["judge_applied"] == "True" for r in key}
+    # A blank verdict (the judge failed) is missing, not "not applied" (review, Nov 29).
+    judge = {r["pair_id"]: {"True": True, "False": False}.get(r["judge_applied"]) for r in key}
     rated = [(yes_no(r["applies_memory"]), judge[r["pair_id"]]) for r in sheet if r["pair_id"] in judge]
-    rated = [(h, j) for h, j in rated if h is not None]
+    rated = [(h, j) for h, j in rated if h is not None and j is not None]
     human, machine = [h for h, _ in rated], [j for _, j in rated]
     return {
         "answers_rated": len(rated),

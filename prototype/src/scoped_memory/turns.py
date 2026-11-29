@@ -45,6 +45,7 @@ class Turn:
     unchanged: list[Effect] = field(default_factory=list)  # given to the model, no meaningful change
     tags: dict[str, Any] = field(default_factory=dict)  # interface and mode when sent, for events logged later
     shown_for: tuple[str, ...] = ()  # the memories switched off in the latest regenerate request
+    redo: bool = False  # answers the previous message again, replacing its answer in the conversation
 
 
 class Turns:
@@ -79,6 +80,10 @@ class Turns:
         one is given (every study task starts a new conversation), else everything since New chat."""
         messages: list[Message] = []
         for t in self.of_task(task_id) if task_id else self._conversation:
+            # The replaced answer (often written with a memory since removed) is not continued from, once its
+            # replacement exists: a failed redo replaces nothing, or its retry would drop one exchange more.
+            if t.redo and t.answer is not None:
+                messages = messages[:-2]
             if t.answer is not None:  # a failed answer leaves nothing to continue from
                 messages += [{"role": "user", "content": t.text}, {"role": "assistant", "content": t.shown or t.answer}]
         return messages
@@ -167,7 +172,7 @@ def compare_one(llm: ChatClient, prompts: Prompts, turn: Turn, memory: Memory) -
                     continue
                 key = name if i == 0 else f"{name}_2"
                 check[key] = ask()
-                if check[key] != want:
+                if str(check[key]).strip().lower().rstrip(".") != want:  # "No." from the model is still "no"
                     held = False
                     break
             if held:

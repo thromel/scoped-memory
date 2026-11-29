@@ -49,9 +49,9 @@ class Services:
                 "memory_set": s["memory_set"],
                 "interface": s["memory_set"] if s["memory_set"] in INTERFACES else None,
                 "request_no": number,
-                "task_id": turn.task_id if turn else None,
+                **fields,  # first: a browser event must not overwrite the fields below
+                "task_id": fields.get("task_id") or (turn.task_id if turn else None),
                 "event": event,
-                **fields,
             }
         )
 

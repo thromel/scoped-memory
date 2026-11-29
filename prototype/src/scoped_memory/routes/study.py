@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import copy
 import json
+import random
 import threading
 from datetime import datetime, timezone
 from importlib import resources
@@ -68,20 +69,36 @@ def _join(request: Request, root: Services, code: str) -> dict[str, str]:
     return {"join_url": str(request.base_url) + "join/" + request.app.state.sessions.token(code)}
 
 
+def _allocate(root: Services, code: str) -> tuple[int, int]:
+    """The next cell and its block: each block of four participants gets the four cells in a random order, drawn when
+    the block's first participant starts. The researcher sees only the cell handed out (review with Astra, Nov 29)."""
+    path = root.store.data_dir / "allocation.json"
+    with root.store.lock:
+        alloc = root.store.read_json(path, {"blocks": [], "given": []})
+        if len(alloc["given"]) == 4 * len(alloc["blocks"]):
+            alloc["blocks"].append(random.SystemRandom().sample(sorted(CELLS), len(CELLS)))
+        i = len(alloc["given"])
+        alloc["given"].append(code)
+        root.store.write_json(path, alloc)
+    return i // 4 + 1, alloc["blocks"][i // 4][i % 4]
+
+
 @router.post("/study/start")
 def start_study(body: StudyStartIn, request: Request, root: RootDep) -> dict:
     """Start a participant's session, or resume it if their folder already exists. Returns their join link: opening
     it in a browser shows this participant's session there."""
     s = request.app.state.sessions.get(body.participant)
-    s.turns.reset()
-    if s.store.study() is not None:
+    if s.store.study() is not None:  # no reset: the participant may be mid-task on their own device
         s.log("study_resumed")
         return {**_study_view(s), **_join(request, root, body.participant)}
+    s.turns.reset()
     s.store.update_settings(memory_set="own")
-    first, swap = CELLS[body.cell]
+    block, cell = (None, body.cell) if body.cell else _allocate(root, body.participant)
+    first, swap = CELLS[cell]
     s.store.save_study(
         {
-            "cell": body.cell,
+            "cell": cell,
+            "block": block,  # None when the researcher chose the cell (pilots); the analysis pairs within a block
             "first_interface": first,
             "order": [first, next(i for i in INTERFACES if i != first)],
             "swap": swap,
@@ -93,7 +110,7 @@ def start_study(body: StudyStartIn, request: Request, root: RootDep) -> dict:
             "sets_per_interface": SETS_PER_INTERFACE,
         }
     )
-    s.log("study_started", cell=body.cell, first_interface=first, swap=swap)
+    s.log("study_started", cell=cell, block=block, first_interface=first, swap=swap)
     return {**_study_view(s), **_join(request, root, body.participant)}
 
 
@@ -174,7 +191,8 @@ def start_phase(body: PhaseIn, s: ServicesDep) -> dict:
         s.turns.reset()
     else:
         s.store.update_settings(memory_set=iface, mode=mode)
-        if body.fresh or not s.store.memories():
+        # Not yet copied. An empty list after removing every memory is the participant's own (review, Nov 28).
+        if body.fresh or not (s.store.memories() or s.store.removed()):
             s.store.save_memories(copy.deepcopy(study.get("original_memories", [])), fresh=True)
             s.turns.reset()
     s.log("phase_started", phase=body.phase, version=body.version + 1, fresh=body.fresh)
@@ -216,17 +234,15 @@ def consent(s: ServicesDep) -> dict:
 
 @router.get("/study/assignment")
 def assignment(s: RootDep) -> dict:
-    """Completed participants per counterbalancing cell, and the cell with the fewest for the next participant."""
+    """Completed participants per counterbalancing cell, for sessions the analysis keeps (not pilots). Cells are drawn
+    at random in blocks of four when a participant starts (_allocate)."""
     counts = dict.fromkeys(CELLS, 0)
     for code in s.store.participant_codes():
-        study = s.store.read_json(s.store.data_dir / "participants" / code / "study.json")
-        if study.get("completed") and study.get("cell") in counts and "answers" in study:
+        study = s.store.read_json(s.store.data_dir / "participants" / code / "study.json") or {}
+        current = study.get("ui_version") == UI_VERSION and study.get("sets_per_interface") == SETS_PER_INTERFACE
+        if current and study.get("cell") in counts and study.get("completed") and "answers" in study:
             counts[study["cell"]] += 1
-    return {
-        "counts": counts,
-        "cells": {n: {"first_interface": f, "swap": w} for n, (f, w) in CELLS.items()},
-        "next": min(CELLS, key=lambda n: (counts[n], n)),
-    }
+    return {"counts": counts, "cells": {n: {"first_interface": f, "swap": w} for n, (f, w) in CELLS.items()}}
 
 
 # ---------- Template pre-test ----------
@@ -280,7 +296,7 @@ def pretest_file(name: str, s: RootDep) -> Response:
 
 
 # ---------- Export ----------
-def _export(s: Services, codes: list[str], name: str) -> Response:
+def _export(s: Services, codes: list[str], name: str, n: int | None = None) -> Response:
     all_tables, logs, skipped = [], [], []
     for code in codes:
         folder = s.store.data_dir / "participants" / code
@@ -290,8 +306,9 @@ def _export(s: Services, codes: list[str], name: str) -> Response:
             continue
         log = s.store.read_log(folder)
         all_tables.append(export.tables(code, study, log))
-        logs.append((code, log))
-    sample = export.effect_sample(logs, s.store.settings()["effect_sample_n"])
+        if study.get("ui_version") == UI_VERSION and study.get("sets_per_interface") == SETS_PER_INTERFACE:
+            logs.append((code, log))  # pilot sessions stay out of the raters' sample, as out of the analysis
+    sample = export.effect_sample(logs, n or s.store.settings()["effect_sample_n"])
     return Response(
         export.zip_tables(all_tables, sample, skipped),
         media_type="application/zip",
@@ -300,14 +317,15 @@ def _export(s: Services, codes: list[str], name: str) -> Response:
 
 
 @router.get("/export", dependencies=[Depends(require_researcher)])
-def export_participant(s: ServicesDep) -> Response:
+def export_participant(s: ServicesDep, n: int | None = None) -> Response:
     """The current participant's study data as one zip of CSV tables."""
     code = s.store.settings()["participant"]
     if not code:
         raise HTTPException(409, "No study session")
-    return _export(s, [code], f"study-data-{code}")
+    return _export(s, [code], f"study-data-{code}", n)
 
 
 @router.get("/export/all")
-def export_all(s: RootDep) -> Response:
-    return _export(s, s.store.participant_codes(), "study-data-all")
+def export_all(s: RootDep, n: int | None = None) -> Response:
+    # n: the sample size typed in the panel, which saves it to the participant's settings when opened in their tab
+    return _export(s, s.store.participant_codes(), "study-data-all", n)

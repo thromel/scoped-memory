@@ -30,11 +30,19 @@ def put_settings(body: SettingsIn, s: ServicesDep) -> dict:
     return {**new, "models": MODELS}
 
 
+# What the browser logs (static/js). Any other name is kept under "client_event", so a page cannot log a server event
+# such as effect_computed, which export trusts (review, Nov 28).
+CLIENT_EVENTS = {"comprehension_check", "consent_given", "error_shown", "fit_rated", "fix_chosen", "fix_opened",
+                 "step_changed", "study_completed", "switch_changed", "task_done"}  # fmt: skip
+
+
 @router.post("/log")
 def client_log(event: dict[str, Any], s: ServicesDep) -> dict:
-    """Events from the browser: switch_changed, fix_opened, fit_rated, questionnaire_answered and so on."""
+    """Events from the browser: switch_changed, fix_opened, fit_rated and so on."""
     name = str(event.pop("event", "client_event"))
-    event.pop("ts", None)  # the server sets the time and identity fields
-    event.pop("participant", None)
+    if name not in CLIENT_EVENTS:
+        event["name"], name = name, "client_event"
+    for key in ("ts", "participant", "mode", "memory_set", "interface"):  # the server sets these
+        event.pop(key, None)
     s.log(name, **event)
     return {"ok": True}

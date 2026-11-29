@@ -293,3 +293,91 @@ Interface:
 Not changed: a double click on Add memory adds it twice; `memory_restore` and `dont_use_again` count as memory changes
 in `MEMORY_CHANGES`, and opening a Scoped Memory card logs `rule_suggested` (both matter only if memory actions are
 counted from `actions.csv`).
+
+## Second code review (Nov 28, night)
+Three more reviewers, on parts the first review did not cover: the model pipeline, the study flow, and trust
+boundaries with the path from log to analysis. Each finding was checked against the code; the new tests in
+`prototype/tests/test_races.py` and `test_study.py` fail on the earlier code.
+
+Would have changed what the model saw or what was measured:
+- After "Answer again with your changes", a reply still sent the replaced answer to the model (often written with a
+  memory just removed). The replaced answer now leaves the conversation.
+- A failed "which memories did the answer use" call made every poll for that answer fail and logged no effects for
+  it (the same fault as the failed effect check before). It now fails alone and is logged.
+- The effect checks compared the model's "yes"/"no" exactly, so "No." counted as a failed step and a real change as
+  none; a rule check needed a JSON `true`, so "true" let a ruled-out memory into the prompt. Both now read the word.
+- The relevance step cut its list to four before dropping invented ids, and dropped every id the model wrote as
+  "[id]" (as the facts are listed). Both fixed; a reply without an id list now falls back to all memories.
+- Removing every memory, then reloading, brought back the original memories and dropped the rules.
+- Re-entering a participant's code in the researcher panel cleared their live conversation.
+- The raters' effect-line sample included pilot sessions and failed checks, could pair a check with another
+  answer after a server restart, and had no `message_id` to join it back. All fixed. It also ignored the sample size
+  typed in the panel when the panel was opened in a participant's tab.
+
+Study and safety:
+- The suggested next cell counted only completed participants (and pilots), so two participants started together got
+  the same cell. It now counts sessions still running, and only the current version.
+- The end time could be lost if its save failed on the thank-you screen (now retried, then reported). On the last
+  task, a failed save after "Continue" still left the button stuck.
+- With `HOST=0.0.0.0` and no `RESEARCHER_PASSWORD`, every device on the network could export all data. The server now
+  refuses to start that way.
+- A page could log server events (such as `effect_computed`, which export trusts) or overwrite the interface of
+  its events. Browser events are now limited to the ones the page sends, and the server sets the identity fields.
+- `score.py merge` failed on verdict files saved from Excel (byte-order mark).
+- A double click on Add memory added it twice.
+
+Not changed: after a memory is removed, replies still continue from earlier answers written with it (they are what
+the participant saw, as in any chat). An Undo still counts as a memory change in `memory_repair`, and a Memory List
+counter-memory counts as off-target in `fix_on_target` (both secondary, see the first review).
+
+## Third review: discussion with GPT-6.2 Astra (Codex, ultra effort, read-only, Nov 29)
+Three turns on a copy of the code, tests and study files (no participant data). Every bug claim was checked against
+the code before it was fixed; the power figures were re-simulated independently and matched.
+
+Bugs found and fixed:
+- The researcher panel kept the same cell after starting a participant, so a batch started from one open panel could
+  all get one cell. It now takes the next suggested cell after each start.
+- `compute_metrics.py` silently used the app's comparison when given a raw export; it now stops unless
+  `--comparison-only`. `score.py` refuses to judge with `MOCK=1` set (random verdicts under the real model's name).
+- An Undo from the previous task could still change memories before the next task's first answer; the toast now
+  closes when a task starts.
+- `effect_agreement.py` read blank judge verdicts as "not applied" and gave kappa 1 when every label was the same,
+  so 60 blank verdicts passed the 0.6 bar. Blank is now missing and kappa is undefined for one label.
+- Save or Enter right after typing a situation saved before its preview, skipping the "doesn't fit the request"
+  warning. Typed wording is now previewed first; a second Save keeps a rule that doesn't fit.
+- Both latency measures started after rule matching, which hid part of Scoped Memory's wait. They now start when the
+  request arrives (`received_at`).
+- Regression from the second review: a failed redo still dropped the answer it was replacing, so its retry dropped
+  one exchange more.
+
+Open, for the researcher:
+- The consent says participants can skip any question; the app requires every answer (questionnaire and end
+  labels). Either a skip path in the app or a reported deviation; the consent wording is frozen.
+
+Validity, agreed:
+- Allocation: the least-filled cell is not randomization. Draw cells on the server in random blocks of four, keep the
+  block id, and test the pair-level sign flip (cells 1/3 and 2/4 share a topic half: sum each pair's Scoped minus
+  List differences, flip the sign of each pair total). A completer whose partner dropped stays as their pair's total.
+- Power with the current participant-wise test, 4 sets per interface, 35% vs 55% over all sets: 28 completers about
+  80%, 32 about 85%. If those rates hold only after a repair and half the sets get one, about 84. The pilot must
+  measure repair uptake by interface; it is the assumption the sample size depends on most.
+- Most likely reason for a null: few conflicts lead to a lasting repair (people correct in chat and move on). The
+  tutorial's "fix it the way you want it to stay fixed" stays as the only nudge; more would add demand.
+- Most likely spurious difference: the judge scoring an answer that acknowledges the exception ("you can set aside
+  your usual preference for low prices") as applied, which only Memory List answers would tend to say. The rubric
+  already says a mention is not an application; a minimal-pair test on simulated answers would check the judge follows
+  it (48 pairs plus 16 positive controls; pass: at most one flip, 44/48 "no" per version, 15/16 controls "yes").
+- Human audit: stratify by interface x probe role x target state (15 per interface x role in the pilot; about 30 per
+  stratum in the main study to screen for large directional error), and report both disagreement directions.
+- Fix quality: keep the table of success within every fix category, drop the causal reading. A Memory List
+  counter-memory aimed at the target counts as a repair attempt, kept as its own action type.
+- Limitations as-is: the bundled intervention (highlight, suggestion, enforcement) and its dependence on the answering
+  model; live success is adaptation within a session (report successful sets with a target change between probes;
+  durable repair needs frozen-state replay); one answer per probe, one human reader, carryover, questionnaire-made
+  memories.
+
+Implemented (Nov 29): the server draws cells in random blocks of four (`allocation.json` in the data folder; the
+panel's default is "Random", a chosen cell is for pilots and has no block), sessions record `block`, and
+`compute_metrics.py` reports the pair-level test as `pair_permutation_p` (primary in the plan). Astra would also bind
+four participant codes per block before the first start, to fully conceal allocation from the researcher who runs
+sessions; not done: the partial concealment is listed in the plan's limits.

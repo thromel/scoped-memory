@@ -20,15 +20,17 @@ function dialogHead(title, dialog, id) {
 }
 
 const INTERFACE_NAMES = { memory_list: "Memory List", scoped_memory: "Scoped Memory" };
-/** The counterbalancing cell picker, preset to the suggested next cell, and the completed counts per cell. */
+/** The counterbalancing cell picker: random by default (the server draws from blocks of four), a fixed cell only for
+ * pilots and tests, and the completed counts per cell. */
 async function cellPicker() {
-  const { counts, cells, next: suggested } = await getJSON("/api/study/assignment");
-  const select = el("select", {}, ...Object.entries(cells).map(([n, c]) => el("option", {
-    value: n, selected: Number(n) === (study.cell || suggested),
-    textContent: `${n}: ${INTERFACE_NAMES[c.first_interface]} first, ${c.swap ? "sets swapped" : "sets not swapped"}`,
-  })));
+  const { counts, cells } = await getJSON("/api/study/assignment");
+  const select = el("select", {}, el("option", { value: "", textContent: "Random (study participants)" }),
+    ...Object.entries(cells).map(([n, c]) => el("option", {
+      value: n, selected: Number(n) === study.cell,
+      textContent: `${n}: ${INTERFACE_NAMES[c.first_interface]} first, ${c.swap ? "sets swapped" : "sets not swapped"} (pilot)`,
+    })));
   const listed = Object.entries(counts).map(([n, k]) => `cell ${n}: ${k}`).join(" · ");
-  return { select, note: `Suggested next cell: ${suggested}. Completed participants per cell: ${listed}.` };
+  return { select, note: `Completed participants per cell: ${listed}.` };
 }
 
 /** Shown when fewer than 8 task sets match the participant's answers. */
@@ -119,7 +121,7 @@ async function openPanel() {
   start.onclick = async () => {
     let started;
     try {
-      started = await post("/api/study/start", { participant: code.value.trim(), cell: Number(cell.value) });
+      started = await post("/api/study/start", { participant: code.value.trim(), cell: Number(cell.value) || null });
     } catch (e) {
       status.textContent = e instanceof ApiError ? e.message : "Could not start the session.";
       return;
@@ -127,6 +129,7 @@ async function openPanel() {
     status.textContent = `Join link for ${started.participant}: ${started.join_url}. Give it to the participant, or open it here.`;
     link.replaceChildren(row(...joinLink(started.join_url)));
     list.replaceChildren(await participantList());
+    cell.value = "";  // the next participant is drawn at random too, even after a pilot cell (review, Nov 29)
   };
   const leave = async () => {
     await post("/api/study/end");
@@ -156,8 +159,8 @@ async function openPanel() {
       pretestBox(),
       el("label", { className: "check" }, "Effect-line sample size", sampleN),
       row(
-        inStudy ? el("button", { textContent: "Export study data", onclick: async () => { await saveN(); location.href = "/api/export"; } }) : "",
-        el("button", { textContent: "Export all participants", onclick: async () => { await saveN(); location.href = "/api/export/all"; } }),
+        inStudy ? el("button", { textContent: "Export study data", onclick: async () => { await saveN(); location.href = `/api/export?n=${Number(sampleN.value) || 40}`; } }) : "",
+        el("button", { textContent: "Export all participants", onclick: async () => { await saveN(); location.href = `/api/export/all?n=${Number(sampleN.value) || 40}`; } }),
         el("button", { textContent: "Model and display", onclick: () => { panel.close(); openSettings(); } }),
         el("button", { textContent: "Prompts", onclick: () => { panel.close(); openPrompts(); } }),
         inStudy ? el("button", { textContent: "Leave study mode", onclick: leave }) : "")));

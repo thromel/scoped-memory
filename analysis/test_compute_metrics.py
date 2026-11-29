@@ -194,3 +194,15 @@ def test_period_one_compares_groups():
             {"participant": "B", "interface": "scoped_memory", "set_success": True}]  # fmt: skip
     row = analyse_between("period_1_only", sets)
     assert row["n_participants"] == 2 and row["rate_difference"] == 1
+
+
+def test_pairs_inside_a_block_are_one_unit():
+    from compute_metrics import pair_totals
+
+    sets = [
+        {"participant": "A", "block": "1", "cell": "1"},
+        {"participant": "B", "block": "1", "cell": "3"},  # same half first as A: A and B are one pair
+        {"participant": "C", "block": "1", "cell": "2"},  # partner dropped out: C alone
+        {"participant": "D", "block": "", "cell": "4"},  # cell chosen by the researcher: own unit
+    ]
+    assert sorted(pair_totals(["A", "B", "C", "D"], [0.5, -0.25, 1.0, 0.75], sets)) == [0.25, 0.75, 1.0]

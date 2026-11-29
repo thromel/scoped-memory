@@ -93,7 +93,7 @@ def merge(files: dict[str, str], key: list[dict], *passes: list[dict]) -> list[d
 
 
 def _csv(path: Path) -> list[dict]:
-    return list(csv.DictReader(path.open()))
+    return list(csv.DictReader(path.open(encoding="utf-8-sig")))  # Excel saves with a BOM
 
 
 def main() -> None:
@@ -115,6 +115,8 @@ def main() -> None:
         source, out = Path(sys.argv[1]), Path(sys.argv[2])
         files = read(source)
         services = create_app().state.services
+        if services.config.mock:  # MOCK=1 left in the shell would give random verdicts under the real model's name
+            sys.exit("MOCK=1 is set: the judge would answer at random. Unset it and set TYK_KEY.")
         model = f"judge {services.config.judge_model}, "
         tasks = score(services, files)
     else:

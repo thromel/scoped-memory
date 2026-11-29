@@ -5,6 +5,7 @@ from __future__ import annotations
 import threading
 import time
 from collections.abc import Iterator
+from datetime import datetime, timezone
 from functools import partial
 
 from fastapi import APIRouter, HTTPException
@@ -38,6 +39,7 @@ def _retrieve(s, memories: list[Memory], text: str, model: str) -> list[Memory]:
 
 @router.post("/chat")
 def chat(body: ChatIn, s: ServicesDep) -> StreamingResponse:
+    received = datetime.now(timezone.utc).isoformat()  # before rule matching, which is part of Scoped Memory's wait
     text = body.text
     settings = s.store.settings()
     model = settings["model"]
@@ -111,6 +113,7 @@ def chat(body: ChatIn, s: ServicesDep) -> StreamingResponse:
         prompt_versions=s.prompts.versions(*ANSWER_PROMPTS),
         no_longer=no_longer,
         tags={k: settings[k] for k in ("participant", "mode", "memory_set")},
+        redo=body.redo,
     )
     s.log(
         "request_sent",
@@ -129,6 +132,7 @@ def chat(body: ChatIn, s: ServicesDep) -> StreamingResponse:
         checked_for_effect=[m["id"] for m in checked],
         system_prompt=system,
         history_messages=len(history),
+        received_at=received,
         temperature=ANSWER_TEMPERATURE,
     )
 
@@ -209,7 +213,7 @@ def _compare(s, turn: Turn, memory: Memory) -> dict:
     """compare_one, but a failed model call marks this memory as failed instead of breaking every other check."""
     try:
         return compare_one(s.llm, s.prompts, turn, memory)
-    except Exception as e:  # noqa: BLE001
+    except Exception as e:
         s.log("error_shown", request_no=turn.number, type="effect_check_failed", memory_id=memory["id"],
               detail=str(e)[:300])  # fmt: skip
         return {"memory_id": memory["id"], "memory_text": memory["text"], "severity": "no_meaningful_change",
@@ -219,7 +223,12 @@ def _compare(s, turn: Turn, memory: Memory) -> dict:
 
 def check_used(s, turn: Turn) -> list:
     """Which memories the finished answer used; start checking the ones the relevance step did not pick."""
-    turn.used = used(s.llm, s.prompts, turn.memories, turn.context, turn.answer, turn.model)
+    try:
+        turn.used = used(s.llm, s.prompts, turn.memories, turn.context, turn.answer, turn.model)
+    except Exception as e:
+        s.log("error_shown", request_no=turn.number, type="used_check_failed", detail=str(e)[:300])
+        turn.used = None
+        return []
     picked = {m["id"] for m in turn.checked}
     by_id = {m["id"]: m for m in turn.memories}
     # ponytail: at most MAX_EXTRA, so effect details stay about as fast; a third missed memory goes unchecked.
@@ -327,8 +336,8 @@ def regenerate(number: int, body: RegenerateIn, s: ServicesDep) -> dict:
     # One memory: its answer without it is already written, unless it was never checked (named only, see _unchecked).
     # Requests can finish out of order (a slow rewrite after a quick one); the latest request decides what is shown.
     asked = turn.shown_for = tuple(body.exclude)
-    if len(body.exclude) < 2 and (not body.exclude or body.exclude[0] in turn.without):
-        one = turn.without.get(body.exclude[0]) if body.exclude else None
+    one = turn.without.get(body.exclude[0]) if len(body.exclude) == 1 else None
+    if not body.exclude or (one and not one.exception()):  # a failed one is written again below
         answer = one.result() if one else None
         if turn.shown_for == asked:
             turn.shown = answer
