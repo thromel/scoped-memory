@@ -116,5 +116,10 @@ class Store:
             f.write(json.dumps(record) + "\n")
 
     def read_log(self, folder: Path | None = None) -> list[dict[str, Any]]:
+        """Every complete event. A line still being appended (by another participant's request or a background
+        check: an export reads while sessions run, and appends are not atomic) waits for the next read."""
         path = (folder or self.participant_dir()) / "log.jsonl"
-        return [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
+        if not path.exists():
+            return []
+        complete = path.read_text().rpartition("\n")[0]
+        return [json.loads(line) for line in complete.splitlines() if line]

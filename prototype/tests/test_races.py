@@ -326,3 +326,16 @@ def test_events_after_a_phase_switch_carry_the_new_interface_and_a_repeat_replac
     mine = [r for r in table(files, "answers.csv") if r["task_id"] == a[0]["task_id"]]
     assert len(mine) == 1  # the abandoned run's answer is gone: the first answer is the repeated run's
     assert second > 1
+
+
+# CI on main (Nov 30): an export read a log line still being appended by a background check.
+
+
+def test_an_export_skips_a_log_line_still_being_written(client, tmp_path):
+    from tests.test_study import ready
+
+    ready(client, code="X1")
+    log = tmp_path / "participants" / "X1" / "log.jsonl"
+    with log.open("a") as f:
+        f.write('{"event": "half_writ')  # a background check mid-append
+    assert client.get("/api/export").status_code == 200
