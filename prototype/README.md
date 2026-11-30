@@ -25,20 +25,42 @@ API calls, use `MOCK=1 uv run scoped-memory` instead.
 | `MODEL_CALLS` | `14` | Model calls running at once, across all participants |
 | `MODEL_RATE` | `4` | Model calls started per second, across all participants (the gateway answers 429 to bursts) |
 
-## Versions (Settings, bottom of the sidebar)
-| Version | Under each answer |
-|---|---|
-| 1 | Nothing: memory is used silently |
-| 2 | "Memories used": memory names, with Edit and Remove |
-| 3 | "What your memories changed": effect lines, a Use switch, Fix menu and rules |
+## What people see
+Two versions are compared in the study; a third (nothing shown) is kept for free use. Participants
+see them only as "Assistant A" and "Assistant B". The version is picked in Settings (bottom of the
+sidebar) or by the study.
 
-Version 3 shows effects live. When the answer ends, a chip appears for each memory being checked. As
-each check finishes, the part of the answer that memory changed is highlighted in the memory's colour,
-its line with Use and Fix appears under the answer, and its chip takes the colour (or turns grey for
-"no clear change"). A highlight or chip jumps to the memory's line. A change is shown once its first
-two checks pass and withdrawn if the last one fails (logged as `shown_early_then_withdrawn`). The
-answers without each memory start with the answer's first word, so on the real model the first
-highlight came about 3 s after the answer and all were settled within 7 s (Nov 21).
+| Version | In the study | Under each answer |
+|---|---|---|
+| 1 | not used | Nothing: memory is used silently |
+| 2 | **Memory List** | "Used …" names each memory the answer used. A name opens a card: Edit, Remove, and "Not for this answer" |
+| 3 | **Scoped Memory** | The same line and card, plus underlines on what each memory changed, and the card's main action: "When shouldn't I use this?" |
+
+![Memory List: the Used line and a memory's card with Edit, Not for this answer and Remove](../docs/media/memory-list-card.png)
+
+In Scoped Memory the parts of the answer a memory changed are underlined, and an underline opens
+the same card. The card suggests a situation, worded from the request and checked by the rule
+matcher to cover it, and says what the memory would still be used for. Saving it makes a rule:
+the memory is left out of any later request the rule covers, before the model sees it.
+
+![Scoped Memory: underlines on the answer, and the card for "Is on a tight budget" suggesting "Plans for me and a partner"](../docs/media/scoped-card.png)
+
+![The whole flow: the answer streams, its memories are checked, a rule is saved from an underline, and "Answer again with your changes" writes it without the budget memory](../docs/media/scoped-memory-demo.gif)
+
+A saved rule and an edit both apply from the next answer, in both versions, and both then offer
+"Answer again with your changes". Only "Not for this answer" changes the answer on screen: it
+shows the answer written without that memory, for this answer only. Rules are listed under their
+memory in the sidebar; removed memories are listed with Restore.
+
+| | |
+|---|---|
+| ![The answer rewritten without a memory, with Undo, and a note that a rule left a memory out](../docs/media/not-for-this-answer.png) | ![The sidebar: a rule under the budget memory, with Remove](../docs/media/sidebar-rules.png) |
+
+The "Used" line fills in as each memory's check finishes, at the same pace in both versions
+("Checking your memories" with a bar until then). A change is shown once its first two checks pass
+and withdrawn if the last one fails (logged as `shown_early_then_withdrawn`). The answers without
+each memory start with the answer's first word, so on the real model the checks settle within
+seconds of the answer.
 
 Answers do not say which memories they used. Qwen 3.5 opened nearly every answer with "Since you ...",
 which showed participants what was used in both versions. The instructions now make each relevant
@@ -49,17 +71,29 @@ Settings also picks the model (Qwen 3.5 122B was the fastest always-on Aleph mod
 hides the header model picker for participants.
 
 ## Study sessions
+<img src="../docs/media/researcher-panel.png" alt="The researcher panel: participant code, counterbalancing cell (Random by default), completed counts per cell, and every participant with their progress and join link" width="360" align="right">
+
 Press Ctrl+Shift+Y for the researcher panel: enter a participant code and start. The
 counterbalancing cell (1-4: first interface x which half of the task sets goes first) is drawn
 by the server in random blocks of four ("Random", the default); pick a cell only for pilots,
-which then have no block. The panel counts completed participants per cell. "Live view" (or
-`/admin`, researcher sign-in) shows every participant's step, task and status, their events as
-they are logged (filter by person or kind, open one for all its fields), and the model and
-memory-check load, every 2 seconds. An
-existing code resumes where it stopped. Starting gives the participant's join link: "Open
+which then have no block and are not analysed. The panel counts completed participants per cell.
+An existing code resumes where it stopped. Starting gives the participant's join link: "Open
 here" shows their session in this browser; "Copy link" is for another device. The panel lists
 every participant with their progress and link. Participants only ever see "Assistant A" (the
 first interface in their session) and "Assistant B".
+
+<br clear="right">
+
+**Live view.** "Live view" in the panel (or `/admin`, researcher sign-in) shows every
+participant's step, task and status (active, quiet for more than 3 minutes, an error in the last 5
+minutes, done), their counts, the memory checks still running, and the model's load, every 2
+seconds. Each poll reads only the lines the logs gained since the last one. Below it, every event
+as it is logged, filtered by person (click their row) or kind, or searched; open one for all its
+fields.
+
+![The live view while a participant works: progress, counts and the event feed update every 2 seconds](../docs/media/live-view-demo.gif)
+
+![An event opened in the feed: every field of a request, including the memories given to the model](../docs/media/live-feed.png)
 
 ### Several participants at once
 One server runs any number of sessions. Each participant has their own folder, settings and
@@ -90,6 +124,8 @@ order C1, C2, L1, C3, L2, S1, C4, L3, S2, L4, S3, S4. Each prompt contains its c
 the detail that decides whether the memory applies. A task card shows the situation (never sent
 to the model) and the request, which is sent exactly as written; follow-ups after the first
 answer are corrections and never write to memory. Each task ends with a fit rating.
+
+![A study task: Task 1 of 12, the situation the assistant doesn't know, the request as written, the answer with its Used line, and "I'm done with this answer"](../docs/media/study-task-answered.png)
 
 Each interface starts from its own fresh copy of the memories with no rules, and every task
 starts a new conversation. Every memory not left out by a rule goes into the prompt. The
@@ -177,6 +213,29 @@ Participant data lives in `data/participants/<code>/` (never committed). The ser
 session at a time: anything done in another browser tab while a session runs is logged under
 that participant.
 
+### Judging the outcome
+The study outcome (did the first answer apply the target memory?) is judged after the sessions by
+a model on Aleph, twice per answer, and checked against a second person; the rules and commands are
+in [`analysis/judge_prompt.md`](../analysis/judge_prompt.md). Two pages in `analysis/judge_tools/`
+replace spreadsheets. Both are single HTML files: no server, no sign-in, and the files chosen are
+read in the browser only.
+
+`label.html` is for the second person, sent with their sheet. It shows one answer at a time with
+its request and memory and nothing else (no participant, interface or other column); Yes and No by
+click or the Y and N keys; evidence by selecting the part of the answer that follows from the
+memory; the judge's rules a click away; their place kept if the browser closes. "Save labelled
+file" writes the sheet in the format `effect_agreement.py` reads. It also labels the pre-test sheet
+and the export's effect-line sample (asking which rater, and hiding the app's own verdict).
+
+![Blind labelling: Yes or No by key, evidence by selection, progress at the top](../docs/media/labelling-demo.gif)
+
+`review.html` is for the researcher: the scored `tasks.csv`, `answers.csv` and, once labelled, the
+key and the labelled sheet. It shows the judge's "applied" rate by task role and interface, its
+agreement with itself (pass 1 against pass 2) and with the person, and every answer, filtered to
+where the passes disagree, the person disagrees, or the judge failed.
+
+![Judge review: rates by task role and interface, agreement tiles, and every answer with its verdicts](../docs/media/judge-review.png)
+
 ## How it works
 For each request the server:
 1. Leaves out memories whose rules cover the request (Version 3 only).
@@ -204,8 +263,8 @@ src/scoped_memory/
   pretest.py      template pre-test runner
   services.py     the shared objects routes depend on, and event logging
   schemas.py      request bodies
-  routes/         chat, memories and rules, settings, prompts, study
-  static/         index.html, css/app.css, js/ (ES modules)
+  routes/         chat, memories and rules, settings, prompts, study, admin (the live view)
+  static/         index.html, admin.html, css/app.css, js/ (ES modules)
 study/            questionnaire, task sets and consent text, edited by the researcher
 tests/            API and unit tests, run against the mock client
 ```

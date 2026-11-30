@@ -56,7 +56,8 @@ const SUMMARY = {
   phase_started: e => `${e.phase}, assistant ${e.version}${e.fresh ? "" : " (resumed)"}`,
   study_started: e => `Started: cell ${e.cell}, block ${e.block ?? "none (pilot)"}`,
 };
-const summary = e => (SUMMARY[e.event]?.(e) ?? "").replace(/\s+/g, " ").slice(0, 400);
+// One line: whitespace folded and Markdown markers (answers' **bold**, # headings) dropped.
+const summary = e => (SUMMARY[e.event]?.(e) ?? "").replace(/\*\*|__|^#+\s*/gm, "").replace(/\s+/g, " ").slice(0, 400);
 
 const state = { since: 0, events: [], people: [], now: Date.now(), paused: false, picked: "",
   groups: new Set([...Object.keys(GROUPS), "Other"]), search: "" };

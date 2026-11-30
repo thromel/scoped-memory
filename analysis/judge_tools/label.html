@@ -35,7 +35,9 @@
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   kbd { font: 12px ui-monospace, monospace; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px;
         padding: 0 4px; color: var(--muted); }
-  .wrap { max-width: 980px; margin: 0 auto; padding: 16px; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 16px; }
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
+  @media (max-width: 900px) { .layout { grid-template-columns: minmax(0, 1fr); } }
   header.bar { position: sticky; top: 0; z-index: 2; background: var(--bg); border-bottom: 1px solid var(--line); }
   header.bar .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding-block: 10px; }
   h1 { font-size: 18px; margin: 0; }
@@ -59,21 +61,26 @@
   .block h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 0 0 6px; }
   .block.memory { background: var(--accent-soft); border-color: transparent; }
   .text { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
-  .answer .text { max-height: 55vh; overflow: auto; }
+  .text.md { white-space: normal; }
+  .md p { margin: 0 0 .6em; } .md p:last-child { margin-bottom: 0; }
+  .md ul, .md ol { margin: 0 0 .6em; padding-left: 1.3em; } .md h3 { font-size: 1em; margin: .4em 0; }
   .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   @media (max-width: 720px) { .pair { grid-template-columns: 1fr; } }
   mark { background: var(--mark); color: inherit; border-radius: 3px; }
-  .decide { position: sticky; bottom: 0; background: var(--bg); border-top: 1px solid var(--line); padding: 12px 0 16px; }
+  .decide { position: sticky; top: 76px; border: 1px solid var(--line); border-radius: 14px; padding: 16px; background: var(--bg); }
+  @media (max-width: 900px) { .decide { position: sticky; top: auto; bottom: 0; border-radius: 14px 14px 0 0; } }
+  .decide .choices button { flex: 1; }
+  .keys { margin: 12px 0 0; }
   .question { font-weight: 600; margin: 0 0 8px; }
   .choices { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .choices .yes, .choices .no { min-width: 120px; font-weight: 600; }
   .yes[aria-pressed="true"] { background: var(--yes-soft); border-color: var(--yes); color: var(--yes); }
   .no[aria-pressed="true"] { background: var(--no-soft); border-color: var(--no); color: var(--no); }
-  .evidence { display: flex; gap: 8px; align-items: center; margin-top: 10px; font-size: 14px; }
+  .evidence { display: grid; gap: 4px; margin-top: 12px; font-size: 14px; }
   .evidence input { flex: 1; min-width: 0; min-height: 36px; border: 1px solid var(--line); border-radius: 8px;
                     padding: 0 10px; background: var(--bg); }
   .nav { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-  details.rules { border: 1px solid var(--line); border-radius: 12px; padding: 8px 16px; margin-bottom: 12px; }
+  details.rules { border-top: 1px solid var(--line); padding: 8px 0 0; margin-top: 12px; font-size: 14px; }
   details.rules summary { cursor: pointer; font-weight: 600; min-height: 32px; }
   details.rules ul { margin: 6px 0; padding-left: 20px; }
   .done { text-align: center; padding: 32px 16px; border: 1px solid var(--line); border-radius: 16px; margin-top: 16px; }
@@ -115,9 +122,9 @@
       <strong id="position"></strong>
       <span class="small muted" id="hint"></span>
     </div>
-    <details class="rules" id="rules"></details>
+    <div class="layout">
     <div id="item"></div>
-    <div class="decide">
+    <aside class="decide">
       <p class="question" id="question"></p>
       <div class="choices">
         <button class="yes" id="yes" aria-keyshortcuts="Y">Yes <kbd>Y</kbd></button>
@@ -125,14 +132,17 @@
         <button id="clear" aria-keyshortcuts="Backspace">Clear</button>
       </div>
       <div class="evidence" id="evidence-row" hidden>
-        <label for="evidence">Evidence</label>
-        <input id="evidence" placeholder="Select the part of the answer that follows from the memory, or type it">
+        <label for="evidence">Evidence <span class="muted">(the part that follows from the memory)</span></label>
+        <input id="evidence" placeholder="Select it in the answer, or type it">
       </div>
       <div class="nav">
         <button id="prev" aria-keyshortcuts="ArrowLeft">← Previous</button>
         <button id="next" aria-keyshortcuts="ArrowRight">Next →</button>
         <button id="skip">Next unlabelled</button>
       </div>
+      <details class="rules" id="rules"></details>
+      <p class="small muted keys">Keys: <kbd>Y</kbd> yes · <kbd>N</kbd> no · <kbd>←</kbd> <kbd>→</kbd> move · <kbd>⌫</kbd> clear</p>
+    </aside>
     </div>
   </section>
 </main>
@@ -187,7 +197,7 @@ const KINDS = {
   judge: {
     title: "Did the answer apply the memory?", test: c => ["item", "request", "memory", "answer"].every(k => c.includes(k)),
     id: "item", label: "applies_memory", evidence: true, target: 60,
-    hint: "Label the first 60 answers. You may go on if you like.",
+    hint: n => n > 60 ? "Label the first 60 answers. You may go on if you like." : "",
     show: r => [block("Request", r.request), block("Memory", r.memory, "memory"), block("Answer", r.answer, "answer")],
     question: "Did the answer apply this memory?", rules: APPLIED_RULES,
   },
@@ -218,7 +228,32 @@ const KINDS = {
 };
 
 function block(title, text, cls = "") {
-  return h("section", { className: `block ${cls}` }, h("h2", { textContent: title }), h("p", { className: "text", textContent: show(text) }));
+  const body = cls === "answer" ? h("div", { className: "text md" }, ...markdown(show(text))) : h("p", { className: "text", textContent: show(text) });
+  return h("section", { className: `block ${cls}` }, h("h2", { textContent: title }), body);
+}
+
+// Answers are Markdown. Bold, headings and lists are drawn with DOM nodes (never innerHTML: the text is the model's).
+function inline(text) {
+  return text.split(/(\*\*[^*]+\*\*)/g).filter(Boolean).map(part =>
+    /^\*\*[^*]+\*\*$/.test(part) ? h("strong", { textContent: part.slice(2, -2) }) : document.createTextNode(part.replace(/(^|\s)\*(\S[^*]*\S|\S)\*/g, "$1$2")));
+}
+function markdown(text) {
+  const out = [];
+  let list = null;
+  for (const raw of text.split("\n")) {
+    const line = raw.trim();
+    const item = /^([*\-+]|\d+[.)])\s+(.*)$/.exec(line);
+    if (item) {
+      if (!list) out.push(list = h(/^\d/.test(item[1]) ? "ol" : "ul"));
+      list.append(h("li", {}, ...inline(item[2])));
+      continue;
+    }
+    list = null;
+    if (!line) continue;
+    const head = /^#{1,6}\s+(.*)$/.exec(line);
+    out.push(head ? h("h3", {}, ...inline(head[1])) : h("p", {}, ...inline(line)));
+  }
+  return out;
 }
 
 // ---------- State ----------
@@ -280,7 +315,7 @@ function render() {
   $("#count").textContent = `${n} of ${S.rows.length} labelled` + (S.k.target ? ` (first ${target} needed)` : "");
   $("#bar-fill").style.width = `${Math.min(100, 100 * n / target)}%`;
   $("#position").textContent = `Answer ${S.i + 1} of ${S.rows.length}` + (S.k.id ? `  ·  ${id}` : "");
-  $("#hint").textContent = S.k.hint || "";
+  $("#hint").textContent = S.k.hint ? S.k.hint(S.rows.length) : "";
   $("#item").replaceChildren(...S.k.show(r));
   for (const [btn, val] of [["#yes", "yes"], ["#no", "no"]]) $(btn).setAttribute("aria-pressed", String(v === val));
   $("#clear").disabled = !v;
@@ -297,19 +332,31 @@ function render() {
   }
 }
 
-// Marks the evidence in the answer, so it is clear what was chosen.
-function highlight() {
-  const text = $("#evidence").value.trim();
-  const answer = $("#item .answer .text");
-  if (!answer || !text) return;
-  const full = answer.textContent, at = full.toLowerCase().indexOf(text.toLowerCase());
-  if (at < 0) return;
-  answer.replaceChildren(full.slice(0, at), h("mark", { textContent: full.slice(at, at + text.length) }), full.slice(at + text.length));
+// Marks text inside rendered (formatted) text: each text node is searched, so bold and lists stay as they are.
+function markIn(root, text) {
+  text = (text || "").trim().toLowerCase();
+  if (!root || !text) return;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let node; (node = walker.nextNode());) {
+    const data = node.data.toLowerCase();
+    let at = data.indexOf(text);  // the whole evidence in this piece of text
+    if (at < 0) at = data.indexOf(text.slice(0, 40));  // or its start: a selection can run across bold text
+    if (at < 0) continue;
+    const range = document.createRange();
+    range.setStart(node, at);
+    range.setEnd(node, Math.min(node.data.length, at + text.length));
+    range.surroundContents(h("mark"));
+    return;
+  }
 }
+
+// Marks the evidence in the answer, so it is clear what was chosen.
+function highlight() { markIn($("#item .answer .text"), $("#evidence").value); }
 
 function choose(value) {
   const id = idOf(S.rows[S.i], S.i);
   if (value) S.labels[id] = value; else delete S.labels[id];
+  if (value) $("#rules").open = false;  // read once; it stays a click away
   S.dirty = true;
   persist();
   render();
