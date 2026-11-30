@@ -16,6 +16,11 @@ from ..study import completed_tasks
 router = APIRouter(prefix="/api/memories", tags=["memories"])
 
 
+def _plain(text: str) -> str:
+    """Text compared as a person reads it: case, spacing and a final period do not matter."""
+    return " ".join(text.lower().split()).rstrip(".")
+
+
 def _find(memories: list[Memory], memory_id: str) -> Memory:
     memory = find_memory(memories, memory_id)
     if memory is None:
@@ -35,7 +40,7 @@ def add_memory(body: TextIn, s: ServicesDep) -> Memory:
         memory, current = new_memory(body.text), s.store.memories()
         # Typing a removed questionnaire memory back in restores it under its own id, so the study still knows it.
         originals = (s.store.study() or {}).get("original_memories", [])
-        same = (m for m in originals if m["text"].lower() == body.text.lower())
+        same = (m for m in originals if _plain(m["text"]) == _plain(body.text))
         memory["id"] = next((m["id"] for m in same if find_memory(current, m["id"]) is None), memory["id"])
         s.store.save_memories([*current, memory])
         s.log("memory_added", memory_id=memory["id"], new_text=body.text)

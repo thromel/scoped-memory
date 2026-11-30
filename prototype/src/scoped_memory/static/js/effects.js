@@ -21,8 +21,12 @@ function highlight(turn, effect) {
   const walker = document.createTreeWalker(answer, NodeFilter.SHOW_TEXT);
   for (let node; (node = walker.nextNode());) { nodes.push([node, full.length]); full += node.data; }
   const words = (effect.quote || "").replace(/[*_`]/g, "").trim().split(/\s+/).filter(Boolean);
-  const find = list => list.length
-    ? new RegExp(list.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s+"), "i").exec(full) : null;
+  // Whole words first ("tea" must not underline the end of "steak"), then anywhere (review, Nov 29).
+  const find = list => {
+    if (!list.length) return null;
+    const body = list.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s+");
+    return new RegExp(`(?<![\\p{L}\\p{N}])${body}(?![\\p{L}\\p{N}])`, "iu").exec(full) || new RegExp(body, "i").exec(full);
+  };
   // The model sometimes quotes across a line break or trims the end; the first words are enough to point at the place.
   const found = find(words) || (words.length > 6 ? find(words.slice(0, 6)) : null);
   if (!found) return false;
@@ -154,7 +158,10 @@ export async function setUse(turn, effect, on, source = "not_relevant") {
   }
   showAnswer(turn, text, true);
   const undo = el("button", { className: "link", textContent: "Undo" });
-  undo.onclick = () => { for (const e of off) setUse(turn, e, true, "undo"); };
+  undo.onclick = () => {
+    for (const e of off) setUse(turn, e, true, "undo");
+    turn.querySelector(".effects button")?.focus();  // the banner (and this button) is hidden now
+  };
   banner.replaceChildren(el("span", { textContent: `Showing the answer without ${names}. This only affects this answer.` }), undo);
   banner.hidden = false;
   announce(`Answer updated without ${names}.`);
@@ -217,11 +224,14 @@ function openCard(turn, effect, source, opener) {
     save.onclick = async () => {
       const text = input.value.trim();
       if (!text) return input.focus();
+      if (save.disabled) return;
+      save.disabled = true;  // a double click or Enter then click would save the rule twice
       // Typed wording is previewed before it is saved: a rule that doesn't fit the request shows the warning first,
       // and a second Save keeps it (review, Nov 29: Save or Enter right after typing skipped the warning).
       if (text !== offered && text !== checked) {
         await input.onchange();
-        if (misses) return;
+        // Typed on while it checked: the result is for older wording, so check the box as it is now first.
+        if (misses || checked !== text) { save.disabled = false; return; }
       }
       choose(text === offered ? "quick_rule" : "own_rule", () => saveRule(turn, effect, text))();
     };

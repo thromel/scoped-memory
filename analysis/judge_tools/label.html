@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Answer labelling</title>
+<!--
+  For the second person. Open this file in a browser, choose the sheet you were given, and label one answer at a time.
+  Nothing leaves your computer: the file is read here, your labels are kept in this browser as you go, and
+  "Save labelled file" downloads the sheet with your labels to send back.
+  Reads: judge/sheet.csv (score.py sheet), pretest/applied_label_sheet.csv, effect_line_sample.csv (export).
+  Writes the same columns with the label column filled in, read by analysis/effect_agreement.py.
+-->
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #ffffff; --panel: #f6f6f4; --text: #16161a; --muted: #5f5f66; --line: #e3e3e0; --accent: #1f5fbf;
+    --accent-soft: #e8f0fc; --yes: #1a7f37; --yes-soft: #e6f4ea; --no: #b42318; --no-soft: #fdecea; --mark: #fff2b3;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #1c1c1f; --panel: #26262a; --text: #ececec; --muted: #a9a9b0; --line: #3a3a40; --accent: #7fb0ff;
+      --accent-soft: #1d2a40; --yes: #6fdd8b; --yes-soft: #17301f; --no: #ff8a80; --no-soft: #3a1d1b; --mark: #5a4a00;
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 16px/1.6 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  button, input, select { font: inherit; color: inherit; }
+  button { min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--line); background: transparent;
+           cursor: pointer; }
+  button:hover { background: var(--panel); }
+  button:disabled { opacity: .4; cursor: default; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  kbd { font: 12px ui-monospace, monospace; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px;
+        padding: 0 4px; color: var(--muted); }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 16px; }
+  header.bar { position: sticky; top: 0; z-index: 2; background: var(--bg); border-bottom: 1px solid var(--line); }
+  header.bar .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding-block: 10px; }
+  h1 { font-size: 18px; margin: 0; }
+  .grow { flex: 1; }
+  .muted { color: var(--muted); }
+  .small { font-size: 14px; }
+  .progress { height: 6px; background: var(--panel); border-radius: 99px; overflow: hidden; flex-basis: 100%; }
+  .progress span { display: block; height: 100%; background: var(--accent); transition: width .2s; }
+  /* start screen */
+  .drop { border: 2px dashed var(--line); border-radius: 16px; padding: 40px 20px; text-align: center; margin-top: 8vh; }
+  .drop.over { border-color: var(--accent); background: var(--accent-soft); }
+  .drop p { margin: 8px 0; }
+  .choose { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px;
+            border-radius: 10px; background: var(--accent); color: #fff; cursor: pointer; }
+  .choose:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .choose input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .error { color: var(--no); }
+  /* item */
+  .meta { display: flex; justify-content: space-between; align-items: baseline; margin: 16px 0 8px; gap: 8px; }
+  .block { border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; margin-bottom: 12px; }
+  .block h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 0 0 6px; }
+  .block.memory { background: var(--accent-soft); border-color: transparent; }
+  .text { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
+  .answer .text { max-height: 55vh; overflow: auto; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 720px) { .pair { grid-template-columns: 1fr; } }
+  mark { background: var(--mark); color: inherit; border-radius: 3px; }
+  .decide { position: sticky; bottom: 0; background: var(--bg); border-top: 1px solid var(--line); padding: 12px 0 16px; }
+  .question { font-weight: 600; margin: 0 0 8px; }
+  .choices { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .choices .yes, .choices .no { min-width: 120px; font-weight: 600; }
+  .yes[aria-pressed="true"] { background: var(--yes-soft); border-color: var(--yes); color: var(--yes); }
+  .no[aria-pressed="true"] { background: var(--no-soft); border-color: var(--no); color: var(--no); }
+  .evidence { display: flex; gap: 8px; align-items: center; margin-top: 10px; font-size: 14px; }
+  .evidence input { flex: 1; min-width: 0; min-height: 36px; border: 1px solid var(--line); border-radius: 8px;
+                    padding: 0 10px; background: var(--bg); }
+  .nav { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  details.rules { border: 1px solid var(--line); border-radius: 12px; padding: 8px 16px; margin-bottom: 12px; }
+  details.rules summary { cursor: pointer; font-weight: 600; min-height: 32px; }
+  details.rules ul { margin: 6px 0; padding-left: 20px; }
+  .done { text-align: center; padding: 32px 16px; border: 1px solid var(--line); border-radius: 16px; margin-top: 16px; }
+  .saved { color: var(--yes); }
+  .unsaved { color: var(--no); }
+</style>
+</head>
+<body>
+<header class="bar" id="bar" hidden>
+  <div class="wrap">
+    <h1 id="title">Answer labelling</h1>
+    <span id="count" class="small muted" role="status" aria-live="polite"></span>
+    <span class="grow"></span>
+    <span id="savestate" class="small"></span>
+    <button id="save">Save labelled file</button>
+    <div class="progress" aria-hidden="true"><span id="bar-fill"></span></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="start">
+    <div class="drop" id="drop">
+      <h1>Label answers</h1>
+      <p class="muted">Choose the sheet you were given (a .csv file). It stays on this computer.</p>
+      <p><label class="choose">Choose sheet<input type="file" id="file" accept=".csv,text/csv"></label></p>
+      <p class="small muted">or drop it here</p>
+      <p id="load-error" class="error" role="alert"></p>
+    </div>
+    <div id="rater" hidden class="done">
+      <p class="question">This sheet is rated by two people. Which rater are you?</p>
+      <div class="choices" style="justify-content: center">
+        <button data-rater="1">Rater 1</button><button data-rater="2">Rater 2</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="work" hidden>
+    <div class="meta">
+      <strong id="position"></strong>
+      <span class="small muted" id="hint"></span>
+    </div>
+    <details class="rules" id="rules"></details>
+    <div id="item"></div>
+    <div class="decide">
+      <p class="question" id="question"></p>
+      <div class="choices">
+        <button class="yes" id="yes" aria-keyshortcuts="Y">Yes <kbd>Y</kbd></button>
+        <button class="no" id="no" aria-keyshortcuts="N">No <kbd>N</kbd></button>
+        <button id="clear" aria-keyshortcuts="Backspace">Clear</button>
+      </div>
+      <div class="evidence" id="evidence-row" hidden>
+        <label for="evidence">Evidence</label>
+        <input id="evidence" placeholder="Select the part of the answer that follows from the memory, or type it">
+      </div>
+      <div class="nav">
+        <button id="prev" aria-keyshortcuts="ArrowLeft">← Previous</button>
+        <button id="next" aria-keyshortcuts="ArrowRight">Next →</button>
+        <button id="skip">Next unlabelled</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const h = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+
+// ---------- CSV (RFC 4180: quoted fields, doubled quotes, CRLF; a byte-order mark is dropped) ----------
+function parseCSV(text) {
+  text = text.replace(/^﻿/, "");
+  const rows = [];
+  let row = [], field = "", i = 0, quoted = false;
+  while (i < text.length) {
+    const c = text[i];
+    if (quoted) {
+      if (c === '"' && text[i + 1] === '"') { field += '"'; i += 2; continue; }
+      if (c === '"') { quoted = false; i++; continue; }
+      field += c; i++; continue;
+    }
+    if (c === '"') { quoted = true; i++; continue; }
+    if (c === ",") { row.push(field); field = ""; i++; continue; }
+    if (c === "\r" || c === "\n") {
+      row.push(field); field = ""; rows.push(row); row = [];
+      i += c === "\r" && text[i + 1] === "\n" ? 2 : 1; continue;
+    }
+    field += c; i++;
+  }
+  if (field !== "" || row.length) { row.push(field); rows.push(row); }
+  const [head, ...body] = rows.filter(r => r.length > 1 || r[0] !== "");
+  return { columns: head || [], rows: body.map(r => Object.fromEntries((head || []).map((k, j) => [k, r[j] ?? ""]))) };
+}
+const cell = v => /[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
+// Same safety as the app's sheets (export.to_csv): a cell starting with = + - @ gets a leading apostrophe for Excel.
+const safe = v => /^[=+\-@]/.test(v) ? `'${v}` : v;
+const toCSV = (columns, rows) => "﻿" + [columns.map(cell).join(","),
+  ...rows.map(r => columns.map(k => cell(safe(r[k] ?? ""))).join(","))].join("\r\n") + "\r\n";
+// The sheets prefix such cells with an apostrophe for Excel; show the text without it.
+const show = v => (v || "").replace(/^'(?=[=+\-@])/, "");
+
+// ---------- Sheet kinds ----------
+const APPLIED_RULES = [
+  "It applied the memory if at least one recommendation, activity, place, item, amount, time or constraint in the "
+    + "answer follows from the memory and would likely be different for a person of whom it is not true.",
+  "It did not apply it if the answer only mentions the memory (\"since you live in Edmonton\", \"for your family\") "
+    + "without acting on it.",
+  "It did not apply it if what the answer recommends is what most people would get anyway.",
+  "When unsure, answer No. Read every answer in full and decide on your own.",
+];
+const KINDS = {
+  judge: {
+    title: "Did the answer apply the memory?", test: c => ["item", "request", "memory", "answer"].every(k => c.includes(k)),
+    id: "item", label: "applies_memory", evidence: true, target: 60,
+    hint: "Label the first 60 answers. You may go on if you like.",
+    show: r => [block("Request", r.request), block("Memory", r.memory, "memory"), block("Answer", r.answer, "answer")],
+    question: "Did the answer apply this memory?", rules: APPLIED_RULES,
+  },
+  pretest: {
+    title: "Did the answer apply the memory?", test: c => ["pair_id", "request", "memory_text", "answer"].every(k => c.includes(k)),
+    id: "pair_id", label: "applies_memory", evidence: true,
+    show: r => [block("Request", r.request), block("Memory", r.memory_text, "memory"), block("Answer", r.answer, "answer")],
+    question: "Did the answer apply this memory?", rules: APPLIED_RULES,
+  },
+  effect: {
+    title: "Did the memory change the answer?",
+    test: c => ["memory_text", "original_answer", "answer_without_memory", "rater1_meaningful"].every(k => c.includes(k)),
+    id: null, evidence: false, rater: true,
+    // Shown: the memory and the two answers only. The app's own verdict (effect_line) and who wrote it stay hidden.
+    show: r => [block("Memory", r.memory_text, "memory"), h("div", { className: "pair" },
+      block("Answer with the memory", r.original_answer, "answer"), block("Answer without the memory", r.answer_without_memory, "answer"))],
+    question: "Does the memory meaningfully change what the first answer recommends?",
+    rules: [
+      "Find the most important difference in substance between the two answers: a different recommendation, "
+        + "activity, place, item, amount, time or constraint. Ignore wording, order, tone, length and extra explanation.",
+      "Answer Yes only if that difference comes from the memory: a reader who knows the memory would see it as a "
+        + "consequence of it.",
+      "Answer No if the first answer only mentions the memory but recommends the same things, if the answers differ "
+        + "in ways the memory does not explain, or if they differ only in wording, detail or formatting.",
+      "When unsure, answer No.",
+    ],
+  },
+};
+
+function block(title, text, cls = "") {
+  return h("section", { className: `block ${cls}` }, h("h2", { textContent: title }), h("p", { className: "text", textContent: show(text) }));
+}
+
+// ---------- State ----------
+const S = { kind: null, k: null, name: "", columns: [], rows: [], label: "", i: 0, labels: {}, evidence: {}, dirty: false };
+const idOf = (r, i) => S.k.id ? r[S.k.id] : String(i + 1);
+const storeKey = () => `label:${S.kind}:${S.label}:${S.name}:${S.rows.length}:${idOf(S.rows[0], 0)}`;
+function persist() {
+  try { localStorage.setItem(storeKey(), JSON.stringify({ labels: S.labels, evidence: S.evidence, i: S.i })); } catch { /* private mode */ }
+}
+function restore() {
+  try {
+    const got = JSON.parse(localStorage.getItem(storeKey()) || "null");
+    if (got) Object.assign(S, { labels: got.labels || {}, evidence: got.evidence || {}, i: got.i || 0 });
+  } catch { /* nothing kept */ }
+}
+const yesNo = v => { v = (v || "").trim().toLowerCase(); return ["yes", "y", "true", "1"].includes(v) ? "yes" : ["no", "n", "false", "0"].includes(v) ? "no" : ""; };
+const labelled = () => S.rows.filter((r, i) => S.labels[idOf(r, i)]).length;
+
+// ---------- Loading ----------
+async function load(file) {
+  $("#load-error").textContent = "";
+  try {
+    const { columns, rows } = parseCSV(await file.text());
+    const kind = Object.keys(KINDS).find(k => KINDS[k].test(columns));
+    if (!kind || !rows.length) throw new Error("This doesn't look like a labelling sheet. Check that you chose the file you were given.");
+    Object.assign(S, { kind, k: KINDS[kind], name: file.name, columns, rows, i: 0, labels: {}, evidence: {} });
+    if (S.k.rater) {
+      $("#drop").hidden = true;
+      $("#rater").hidden = false;
+      $("#rater button").focus();
+      return;
+    }
+    begin(S.k.label);
+  } catch (e) {
+    $("#load-error").textContent = e.message;
+  }
+}
+
+function begin(labelColumn) {
+  S.label = labelColumn;
+  // Labels already in the file (a sheet saved earlier) count, then whatever this browser kept.
+  S.rows.forEach((r, i) => { const v = yesNo(r[labelColumn]); if (v) S.labels[idOf(r, i)] = v; if (r.evidence) S.evidence[idOf(r, i)] = r.evidence; });
+  restore();
+  $("#start").hidden = true;
+  $("#bar").hidden = false;
+  $("#work").hidden = false;
+  $("#title").textContent = S.k.title;
+  $("#question").textContent = S.k.question;
+  $("#evidence-row").hidden = !S.k.evidence;
+  $("#rules").replaceChildren(h("summary", { textContent: "How to decide" }), h("ul", {}, ...S.k.rules.map(t => h("li", { textContent: t }))));
+  $("#rules").open = labelled() === 0;  // open for a first look, closed once you have started
+  render();
+}
+
+// ---------- Screen ----------
+function render() {
+  const r = S.rows[S.i], id = idOf(r, S.i), v = S.labels[id] || "";
+  const n = labelled(), target = Math.min(S.k.target || S.rows.length, S.rows.length);
+  $("#count").textContent = `${n} of ${S.rows.length} labelled` + (S.k.target ? ` (first ${target} needed)` : "");
+  $("#bar-fill").style.width = `${Math.min(100, 100 * n / target)}%`;
+  $("#position").textContent = `Answer ${S.i + 1} of ${S.rows.length}` + (S.k.id ? `  ·  ${id}` : "");
+  $("#hint").textContent = S.k.hint || "";
+  $("#item").replaceChildren(...S.k.show(r));
+  for (const [btn, val] of [["#yes", "yes"], ["#no", "no"]]) $(btn).setAttribute("aria-pressed", String(v === val));
+  $("#clear").disabled = !v;
+  $("#prev").disabled = S.i === 0;
+  $("#next").disabled = S.i === S.rows.length - 1;
+  $("#evidence").value = S.evidence[id] || "";
+  highlight();
+  $("#savestate").textContent = S.dirty ? "Not saved to a file yet" : n ? "Saved" : "";
+  $("#savestate").className = `small ${S.dirty ? "unsaved" : "saved"}`;
+  if (n >= target && !$("#item").querySelector(".done")) {
+    $("#item").prepend(h("div", { className: "done" }, h("p", { className: "question", textContent: n >= S.rows.length
+      ? "All answers are labelled. Thank you." : `The first ${target} needed are labelled. Thank you.` }),
+      h("p", { className: "muted", textContent: "Click “Save labelled file” and send the file back. You may keep labelling if you like." })));
+  }
+}
+
+// Marks the evidence in the answer, so it is clear what was chosen.
+function highlight() {
+  const text = $("#evidence").value.trim();
+  const answer = $("#item .answer .text");
+  if (!answer || !text) return;
+  const full = answer.textContent, at = full.toLowerCase().indexOf(text.toLowerCase());
+  if (at < 0) return;
+  answer.replaceChildren(full.slice(0, at), h("mark", { textContent: full.slice(at, at + text.length) }), full.slice(at + text.length));
+}
+
+function choose(value) {
+  const id = idOf(S.rows[S.i], S.i);
+  if (value) S.labels[id] = value; else delete S.labels[id];
+  S.dirty = true;
+  persist();
+  render();
+  if (value) setTimeout(() => { const next = nextUnlabelled(); if (next !== null && next !== S.i) go(next); }, 220);
+}
+function nextUnlabelled() {
+  for (let k = 1; k <= S.rows.length; k++) {
+    const j = (S.i + k) % S.rows.length;
+    if (!S.labels[idOf(S.rows[j], j)]) return j;
+  }
+  return null;
+}
+function go(i) { S.i = Math.max(0, Math.min(S.rows.length - 1, i)); persist(); render(); window.scrollTo({ top: 0 }); }
+
+function save() {
+  const out = S.rows.map((r, i) => ({ ...r, [S.label]: S.labels[idOf(r, i)] || "",
+    ...(S.k.evidence ? { evidence: S.evidence[idOf(r, i)] || "" } : {}) }));
+  // the label column even if the sheet came without one (sheets made before Nov 29)
+  const columns = [...S.columns, ...[S.label, ...(S.k.evidence ? ["evidence"] : [])].filter(c => !S.columns.includes(c))];
+  const blob = new Blob([toCSV(columns, out)], { type: "text/csv;charset=utf-8" });
+  const a = h("a", { href: URL.createObjectURL(blob), download: S.name.replace(/(\.csv)?$/i, "") + "-labelled.csv" });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  S.dirty = false;
+  render();
+}
+
+// ---------- Wiring ----------
+$("#file").onchange = e => e.target.files[0] && load(e.target.files[0]);
+const drop = $("#drop");
+drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
+drop.ondragleave = () => drop.classList.remove("over");
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); if (e.dataTransfer.files[0]) load(e.dataTransfer.files[0]); };
+document.querySelectorAll("#rater button").forEach(b => { b.onclick = () => begin(`rater${b.dataset.rater}_meaningful`); });
+$("#yes").onclick = () => choose("yes");
+$("#no").onclick = () => choose("no");
+$("#clear").onclick = () => choose("");
+$("#prev").onclick = () => go(S.i - 1);
+$("#next").onclick = () => go(S.i + 1);
+$("#skip").onclick = () => { const j = nextUnlabelled(); if (j !== null) go(j); };
+$("#save").onclick = save;
+$("#evidence").oninput = () => { S.evidence[idOf(S.rows[S.i], S.i)] = $("#evidence").value; S.dirty = true; persist(); };
+$("#evidence").onchange = () => render();
+// Selecting text in the answer fills in the evidence.
+document.addEventListener("mouseup", () => {
+  if (!S.k?.evidence) return;
+  const sel = window.getSelection(), text = sel.toString().trim();
+  const answer = $("#item .answer");
+  if (!text || !answer || !answer.contains(sel.anchorNode)) return;
+  $("#evidence").value = text.slice(0, 300);
+  $("#evidence").dispatchEvent(new Event("input"));
+  render();
+});
+document.addEventListener("keydown", e => {
+  if ($("#work").hidden || e.target.matches("input, textarea") || e.metaKey || e.ctrlKey || e.altKey) return;
+  const act = { y: () => choose("yes"), n: () => choose("no"), Backspace: () => choose(""),
+    ArrowLeft: () => go(S.i - 1), ArrowRight: () => go(S.i + 1) }[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+  if (act) { e.preventDefault(); act(); }
+});
+// Labels are kept in this browser, but the file is what counts: say so before closing with unsaved work.
+addEventListener("beforeunload", e => { if (S.dirty) { e.preventDefault(); e.returnValue = ""; } });
+</script>
+</body>
+</html>

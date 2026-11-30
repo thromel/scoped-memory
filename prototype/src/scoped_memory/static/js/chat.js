@@ -84,7 +84,7 @@ async function run(text, turn, redo = false) {
   state.busy = false;
   updateSend();
   $("#input").placeholder = "Ask anything";
-  $("#input").focus();
+  if (!document.activeElement?.closest?.("#sidebar, .mem-card")) $("#input").focus();  // not out of an open edit
   if (answer === null) return;
   collapseIfLong(turn);
   addTools(turn);
@@ -95,6 +95,9 @@ async function run(text, turn, redo = false) {
 }
 
 function collapseIfLong(turn) {
+  // Not during study tasks: a cut answer hid Scoped Memory's underlines below the fold (still tab stops), while Memory
+  // List's "Used" line stays visible; both interfaces now show study answers in full (review, Nov 29).
+  if (turn.taskId) return;
   const answer = turn.querySelector(".answer");
   if (answer.textContent.split(/\s+/).length <= LONG_ANSWER_WORDS) return;
   answer.classList.add("long");

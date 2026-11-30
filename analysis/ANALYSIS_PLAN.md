@@ -8,7 +8,7 @@ Within-subjects, two interfaces (Memory List, Scoped Memory), 8 task sets per pa
 tasks per set (conflict, later, should-apply). Four counterbalancing cells: which interface comes first x which half of
 the sets goes with it. The server draws cells in random blocks of four (each block a random order of the four cells,
 drawn when its first participant starts; the researcher sees only the cell handed out, and a resumed code keeps its
-cell); each session records its `block`. A cell chosen by hand is for pilots only and has no block. The order of the
+cell); each session records its `block`. A cell chosen by hand is for pilots only: it has no block, and such sessions are not analysed. The order of the
 4 sets inside each half is shuffled per participant (seeded by the session), so a topic does not always sit in the
 same task position. Both interfaces show the same "Used …" line under an answer; a
 memory's name opens a small card with Edit, Remove and "Not for this answer" (leaves it out of that answer only; it
@@ -41,7 +41,12 @@ when a rule or a removal kept the target out of the prompt, so both interfaces' 
   `pretest/applied_label_sheet.csv` blind; `effect_agreement.py` reports their agreement and kappa with the judge
   (`judge_applied` in the key). If kappa is below 0.6, the judge rules are revised and re-checked first.
 - Check on the study data: `score.py sheet` writes a shuffled sheet with no participant or interface (the sheet the
-  consent form describes). The second person labels its first 60 items; report their agreement and kappa with the judge.
+  consent form describes). The second person labels its first 60 items (`applies_memory`); report their agreement and
+  kappa with the judge's pass 1 (`effect_agreement.py judge/sheet.csv judge/key.csv scored/tasks.csv`).
+- Effect lines (Scoped Memory's "what changed"): the export's `effect_line_sample.csv` (a random sample of the app's
+  comparisons, study sessions only) is rated by two people, each marking whether the answer without the memory differs
+  meaningfully; agreement between them and with the app's comparison is reported, descriptive only
+  (`effect_agreement.py effect_line_sample.csv`).
 - Choice of judge (Nov 26). On 60 fresh pre-test answers, against Claude's blind verdicts (Claude: "applied" for 28
   of 30 answers written with the memory, 0 of 30 without): Qwen 3.5 with these rules agreed on 55 (kappa 0.83) and said
   "applied" for 2 of the 30 written without it; GPT-OSS 120B 55 (0.83) and 4. A stricter rule that first asks what a
@@ -95,12 +100,13 @@ set from the pilot's per-participant differences before its data collection star
 - Repair channel on conflict tasks: `memory_repair` (edited, removed or gave a rule to a memory), `chat_only_repair`
   (only replied in the chat; the primary outcome cannot see these repairs).
 - `fix_on_target`: share of memory changes on conflict tasks made to the target memory.
-- Answer-only exclusions ("Not for this answer") per interface: `switch_off` rows whose `details` is `card` (or
-  `not_relevant`, `fix`, `switch` in sessions before Nov 28, when a saved rule also wrote a `switch_off` row with
-  `rule_saved`, not counted here), from `actions.csv` (`switch_off`, with
-  the control in `details`); they do not carry over, so they are not memory repairs.
+- Answer-only exclusions ("Not for this answer") per interface (`not_this_answer`): `fix_choice` rows in
+  `actions.csv` whose `details` is `not_this_answer` (each click also writes a `switch_off` row with `details`
+  `card`, not counted again); they do not carry over, so they are not memory repairs.
 - Memory decisions at the end of each interface (removed share; kept with rules).
-- Comfort (3 items, with Cronbach's alpha), willingness to leave memory on, NASA-TLX, fit ratings, time per task.
+- Comfort (3 items, with Cronbach's alpha; the third, "I would leave memory turned on", is also reported alone as
+  `leave_memory_on`), willingness to share more information with the assistant (`willingness`), NASA-TLX, fit
+  ratings, time per task.
 - Preference and its reason.
 - Changes to the target memory or its rules between the later task's first answer and the should-apply task's first
   answer, per interface (descriptive: the interface affects how readily people adjust, so sets are not dropped for it).

@@ -112,7 +112,7 @@ def test_paired_analysis_and_sensitivity() -> None:
     assert (main["n_participants"], main["success_memory_list"], main["success_scoped_memory"]) == (2, 0.25, 0.75)
     assert (main["rate_difference"], main["permutation_p"]) == (0.5, 1.0)
     assert main["rate_ci_low"] <= 0.5 <= main["rate_ci_high"]
-    sens = analyse("sensitivity", [s for s in sets if s["labels_agree"]])
+    sens = analyse("sensitivity", [s for s in sets if s["labels_agree"] is not False])  # None: not labelled
     assert (sens["n_sets"], sens["rate_difference"]) == (5, 0.25)  # set a dropped: P1 ML 1.0, so P1's diff is -0.5
 
 
@@ -177,12 +177,13 @@ def test_only_finished_sessions_of_the_analysed_version_count():
 
     t = {
         "participants.csv": [
-            {"participant": p, "ui_version": v, "sets_per_interface": n}
-            for p, v, n in [("A", UI_VERSION, "4"), ("B", "older", "4"), ("C", UI_VERSION, "2"), ("D", UI_VERSION, "4")]
+            {"participant": p, "ui_version": v, "sets_per_interface": n, "block": b}
+            for p, v, n, b in [("A", UI_VERSION, "4", "1"), ("B", "older", "4", "1"), ("C", UI_VERSION, "2", "1"),
+                               ("D", UI_VERSION, "4", "1"), ("E", UI_VERSION, "4", "")]  # E: a pilot, cell by hand
         ],
-        "post_interface.csv": [{"participant": p, "interface": i} for p in "ABC" for i in ("memory_list", "scoped_memory")]
+        "post_interface.csv": [{"participant": p, "interface": i} for p in "ABCE" for i in ("memory_list", "scoped_memory")]
         + [{"participant": "D", "interface": "memory_list"}],  # D left during the second interface
-        "tasks.csv": [{"participant": p} for p in "ABCD"],
+        "tasks.csv": [{"participant": p} for p in "ABCDE"],
     }
     assert [r["participant"] for r in analysed(t)["tasks.csv"]] == ["A"]
 
@@ -203,6 +204,27 @@ def test_pairs_inside_a_block_are_one_unit():
         {"participant": "A", "block": "1", "cell": "1"},
         {"participant": "B", "block": "1", "cell": "3"},  # same half first as A: A and B are one pair
         {"participant": "C", "block": "1", "cell": "2"},  # partner dropped out: C alone
-        {"participant": "D", "block": "", "cell": "4"},  # cell chosen by the researcher: own unit
+        {"participant": "D", "block": "2", "cell": "1"},  # another block
     ]
     assert sorted(pair_totals(["A", "B", "C", "D"], [0.5, -0.25, 1.0, 0.75], sets)) == [0.25, 0.75, 1.0]
+
+
+def test_unknown_misfire_and_rule_kinds_and_card_use():
+    from compute_metrics import card_choices, participant_rows, success_by_target_rule
+
+    tasks = [*three("P", SM, 1, "x", False, True), *three("P", SM, 1, "y", True, True)]
+    tasks[0]["target_effect_first_answer"] = ""  # set x's conflict judge call failed
+    for x in tasks:
+        x["target_memory_id"] = "m_" + x["set_id"]
+    t = {"participants.csv": [{"participant": "P", "cell": "3", "answered_as": "myself"}], "tasks.csv": tasks,
+         "label_check.csv": [], "memory_decisions.csv": [], "post_interface.csv": [post("P", SM, "5.0", (4, 5, 6))],
+         "rules.csv": [{"participant": "P", "interface": SM, "memory_id": "m_x", "suggested_as_written": "True"}],
+         "actions.csv": [{"participant": "P", "interface": SM, "task_id": "", "action": a, "memory_id": "", "details": d}
+                         for a, d in [("fix_open", "line"), ("fix_choice", "not_this_answer"),
+                                      ("switch_off", "card")]]}  # fmt: skip  # one click logs both of the last two
+    sets = set_rows(t)
+    assert [s["conflict_misfired"] for s in sets] == [None, True]  # unknown, not "did not misfire"
+    assert {r["target_rule"]: r["n_sets"] for r in success_by_target_rule(t, sets)} == {"quick": 1, "none": 1}
+    person = participant_rows(t, sets)[0]
+    assert (person["not_this_answer"], person["fix_opens"], person["leave_memory_on"]) == (1, 1, 6)
+    assert card_choices(t) == [{"interface": SM, "choice": "not_this_answer", "n": 1}]

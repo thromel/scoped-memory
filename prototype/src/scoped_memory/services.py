@@ -39,8 +39,13 @@ class Services:
         """Append one event to the current participant's log, tagged with the interface and the study request
         (from the request number) it belongs to."""
         number = self.turns.current if request_no is None else request_no
-        turn = self.turns.get(number)
-        s = (turn.tags if turn and turn.tags else None) or self.store.settings()  # as when sent: checks finish later
+        if request_no is None:
+            # An event of now (a phase start, a memory change): the current settings, and the latest message only if it
+            # is from this phase. A message from before a reset would give the old interface and task (chaos run).
+            turn, s = self.turns.latest(), self.store.settings()
+        else:
+            turn = self.turns.get(number)
+            s = (turn.tags if turn and turn.tags else None) or self.store.settings()  # as when sent: checks end later
         self.store.append_log(
             {
                 "ts": datetime.now(timezone.utc).isoformat(),
@@ -72,6 +77,11 @@ class Sessions:
                 store = Store(self.root.store.data_dir, self.root.store.default_model, code=code)
                 self._by_code[code] = replace(self.root, store=store, turns=Turns())
             return self._by_code[code]
+
+    def loaded(self, code: str) -> Services | None:
+        """This participant's session if it is in memory, without creating one (the live view only looks)."""
+        with self._lock:
+            return self._by_code.get(code)
 
     def token(self, code: str) -> str:
         """The participant's join token, made on first use and kept in their study.json."""

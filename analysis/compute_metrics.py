@@ -45,7 +45,8 @@ from pathlib import Path
 from statistics import mean, pstdev, pvariance
 
 TABLES = ["participants.csv", "tasks.csv", "label_check.csv", "memory_decisions.csv", "post_interface.csv"]
-OPTIONAL_TABLES = ["actions.csv"]  # for the repair measures; older exports and hand-made tables may lack it
+# For the repair and card measures, changes between probes, rules and preference; older exports may lack them.
+OPTIONAL_TABLES = ["actions.csv", "sets.csv", "rules.csv", "preference.csv"]
 HIDDEN_REASON_SETS = {"s_afternoon_person", "s_transit", "s_walks"}
 MEMORY_CHANGES = ("memory_edit", "memory_delete", "memory_add", "memory_restore", "dont_use_again", "rule_saved")
 ML, SM = "memory_list", "scoped_memory"
@@ -61,6 +62,7 @@ SET_COLUMNS = [
     "set_success",
     "labels_agree",
     "comprehension_ok",
+    "target_changed",
     "conflict_misfired",
 ]
 PARTICIPANT_COLUMNS = [
@@ -82,6 +84,14 @@ PARTICIPANT_COLUMNS = [
     "memory_repair",
     "chat_only_repair",
     "fix_on_target",
+    "answered_as",
+    "leave_memory_on",
+    "labels_agree",
+    "success_with_target_change",
+    "not_this_answer",
+    "fix_opens",
+    "answer_ms_first",
+    "controls_ms_first",
 ]
 RESULT_COLUMNS = [
     "analysis",
@@ -110,6 +120,13 @@ DESCRIPTIVE = [
     "memory_repair",
     "chat_only_repair",
     "fix_on_target",
+    "leave_memory_on",  # comfort item 3, "I would leave memory turned on" (the plan's willingness to leave it on)
+    "labels_agree",
+    "success_with_target_change",
+    "not_this_answer",
+    "fix_opens",
+    "answer_ms_first",
+    "controls_ms_first",
 ]
 
 Row = dict[str, str]
@@ -129,14 +146,24 @@ UI_VERSION = "minimal-2026-11-28"  # the version the plan analyses (ANALYSIS_PLA
 
 
 def analysed(t: dict[str, list[Row]]) -> dict[str, list[Row]]:
-    """The tables without pilot sessions (another UI version or set count) and without participants who did not finish
-    both interfaces (plan, Exclusions)."""
+    """The tables without pilot sessions (another UI version or set count, or a cell chosen by hand, so no block) and
+    without participants who did not finish both interfaces (plan, Exclusions)."""
     finished = defaultdict(set)
     for r in t.get("post_interface.csv", []):
         finished[r["participant"]].add(r["interface"])
-    keep = {p["participant"] for p in t["participants.csv"]
-            if p.get("ui_version") == UI_VERSION and str(p.get("sets_per_interface")) == "4"
-            and finished[p["participant"]] >= {ML, SM}}  # fmt: skip
+    keep = set()
+    for p in t["participants.csv"]:
+        code, why = p["participant"], []
+        if p.get("ui_version") != UI_VERSION or str(p.get("sets_per_interface")) != "4":
+            why.append(f"pilot version ({p.get('ui_version')}, {p.get('sets_per_interface')} sets)")
+        if not p.get("block"):
+            why.append("cell chosen by hand (no block)")
+        if not finished[code] >= {ML, SM}:
+            why.append("did not finish both interfaces")
+        if why:
+            print(f"not analysed: {code}: {'; '.join(why)}", file=sys.stderr)
+        else:
+            keep.add(code)
     return {name: [r for r in rows if r.get("participant", "") in keep] for name, rows in t.items()}
 
 
@@ -168,12 +195,17 @@ def set_rows(t: dict[str, list[Row]], column: str = "") -> list[dict]:
     column = column or outcome_column(t)
     cell = {p["participant"]: p.get("cell", "") for p in t["participants.csv"]}
     block = {p["participant"]: p.get("block", "") for p in t["participants.csv"]}
+    changed = {(r["participant"], r["interface"], r["set_id"]):
+               {"True": True, "False": False}.get(r.get("target_changed_between_probes"), "")
+               for r in t.get("sets.csv", [])}  # fmt: skip  # "" when unknown
     understood = {p["participant"] for p in t["participants.csv"] if p.get("comprehension_ok") == "True"}
     disagree = {
         (r["participant"], r["interface"], r["set_id"])
         for r in t["label_check.csv"]
         if r["agrees_with_design"] == "False"
     }
+    labelled = {(r["participant"], r["interface"], r["set_id"]) for r in t["label_check.csv"]
+                if r["agrees_with_design"] in ("True", "False")}  # fmt: skip
     by_set: dict[tuple, dict[str, Row]] = defaultdict(dict)
     for x in t["tasks.csv"]:
         by_set[(x["participant"], x["interface"], x["set_id"])][x["task_role"]] = x
@@ -186,7 +218,8 @@ def set_rows(t: dict[str, list[Row]], column: str = "") -> list[dict]:
         should_effect = should[column] == "True"
         conflict = roles.get("conflict")
         # Did the conflict answer misapply the memory? No repair has happened yet, so this cannot favour an interface.
-        misfired = bool(conflict) and conflict[column] == "True"
+        # None when unknown (no conflict row, or its judge call failed): out of the misfire analysis and its rate.
+        misfired = None if not conflict or conflict[column] == "" else conflict[column] == "True"
         out.append(
             {
                 "participant": p,
@@ -198,9 +231,11 @@ def set_rows(t: dict[str, list[Row]], column: str = "") -> list[dict]:
                 "later_effect": later_effect,
                 "should_apply_effect": should_effect,
                 "set_success": (not later_effect) and should_effect,
-                "labels_agree": (p, iface, set_id) not in disagree,
+                # None when the label check is missing: not counted as agreement
+                "labels_agree": (p, iface, set_id) not in disagree if (p, iface, set_id) in labelled else None,
                 "comprehension_ok": p in understood,
                 "conflict_misfired": misfired,
+                "target_changed": changed.get((p, iface, set_id), ""),
             }
         )
     return out
@@ -215,9 +250,16 @@ def participant_rows(t: dict[str, list[Row]], sets: list[dict]) -> list[dict]:
     for d in t["memory_decisions.csv"]:
         decisions[(d["participant"], d["interface"])].append(d["decision"])
     changes = defaultdict(list)  # (participant, task) -> memory ids the person edited, removed or gave a rule
+    card = defaultdict(lambda: defaultdict(int))  # (participant, interface) -> card use counts
     for a in t.get("actions.csv", []):
         if a["action"] in MEMORY_CHANGES:
             changes[(a["participant"], a["task_id"])].append(a["memory_id"])
+        # One click logs both fix_choice "not_this_answer" and switch_off "card"; count the first only (end-to-end run,
+        # Nov 29). Sessions from before Nov 28 had no card choice, but they are not analysed.
+        not_here = a["action"] == "fix_choice" and a.get("details") == "not_this_answer"
+        card[(a["participant"], a.get("interface", ""))]["not_this_answer"] += not_here
+        card[(a["participant"], a.get("interface", ""))]["fix_opens"] += a["action"] == "fix_open"
+    answered_as = {p["participant"]: p.get("answered_as", "") for p in t["participants.csv"]}
     out = []
     for key in sorted(tasks):
         p, iface = key
@@ -252,9 +294,53 @@ def participant_rows(t: dict[str, list[Row]], sets: list[dict]) -> list[dict]:
                     ]
                 ),
                 "fix_on_target": share(on_target),
+                "answered_as": answered_as.get(p, ""),
+                "leave_memory_on": q.get("comfort_3", ""),
+                "labels_agree": share([s["labels_agree"] for s in mine if s["labels_agree"] is not None]),
+                # Successes reached with the target changed between the two probes (plan; review with Astra).
+                "success_with_target_change": share([s["target_changed"] is True for s in mine
+                                                     if s["set_success"] and s["target_changed"] != ""]),
+                "not_this_answer": card[key]["not_this_answer"] if "actions.csv" in t else "",
+                "fix_opens": card[key]["fix_opens"] if "actions.csv" in t else "",
+                "answer_ms_first": avg(number(x.get("answer_ms_first")) for x in tasks[key]),
+                "controls_ms_first": avg(number(x.get("controls_ms_first")) for x in tasks[key]),
             }
         )
     return out
+
+
+def card_choices(t: dict[str, list[Row]]) -> list[dict]:
+    """Card choices per interface (quick_rule, own_rule, not_this_answer, use_again, edit, remove)."""
+    counts: dict[tuple, int] = defaultdict(int)
+    for a in t.get("actions.csv", []):
+        if a["action"] == "fix_choice":
+            counts[(a["interface"], a["details"])] += 1
+    return [{"interface": i, "choice": c, "n": n} for (i, c), n in sorted(counts.items())]
+
+
+def preference(t: dict[str, list[Row]]) -> list[dict]:
+    """Which interface people preferred (the reasons are read, not counted)."""
+    counts: dict[str, int] = defaultdict(int)
+    for r in t.get("preference.csv", []):
+        counts[r["preferred_interface"]] += 1
+    return [{"preferred_interface": k, "n": n} for k, n in sorted(counts.items())]
+
+
+def success_by_target_rule(t: dict[str, list[Row]], sets: list[dict]) -> list[dict]:
+    """Scoped Memory's set_success by the kind of rule on the set's target: the suggestion as written (quick), worded
+    by the participant (own), both, or none (plan, Known limits). Each set's target memory is unique to it."""
+    target = {(x["participant"], x["interface"], x["set_id"]): x.get("target_memory_id")
+              for x in t["tasks.csv"]}  # fmt: skip
+    kinds: dict[tuple, set] = defaultdict(set)
+    for r in t.get("rules.csv", []):
+        kinds[(r["participant"], r["interface"], r["memory_id"])].add(
+            "quick" if r.get("suggested_as_written") == "True" else "own")
+    groups: dict[str, list[bool]] = defaultdict(list)
+    for s in sets:
+        if s["interface"] == SM:
+            k = kinds.get((s["participant"], SM, target.get((s["participant"], SM, s["set_id"]))), set())
+            groups["both" if len(k) == 2 else next(iter(k), "none")].append(s["set_success"])
+    return [{"target_rule": k, "n_sets": len(v), "set_success": round(mean(v), 4)} for k, v in sorted(groups.items())]
 
 
 # ---------- Statistics ----------
@@ -338,9 +424,8 @@ def pair_totals(people: list[str], diffs: list[float], sets: list[dict]) -> list
     """The units of the primary test. Cells are drawn in random blocks of four, so inside a block the two participants
     with the same half of the sets first (cells 1 and 3, or 2 and 4) differ only in interface order: their differences
     are summed, and flipping a pair's sign swaps their orders. A completer whose partner dropped out is their pair's
-    total alone; a participant with no block (cell chosen by the researcher) is their own unit (review with Astra)."""
-    unit = {s["participant"]: (s["block"], s["cell"] in SWAPPED_CELLS) if s.get("block") else s["participant"]
-            for s in sets}  # fmt: skip
+    total alone (review with Astra). Sessions without a block are pilots and are not analysed."""
+    unit = {s["participant"]: (s["block"], s["cell"] in SWAPPED_CELLS) for s in sets}
     totals: dict = defaultdict(float)
     for p, d in zip(people, diffs, strict=True):
         totals[unit[p]] += d
@@ -391,7 +476,7 @@ def analyse_between(name: str, sets: list[dict]) -> dict:
     return row
 
 
-def descriptives(people: list[dict], t: dict[str, list[Row]]) -> list[dict]:
+def descriptives(people: list[dict], t: dict[str, list[Row]], alpha: bool = True) -> list[dict]:
     out = []
     for measure in DESCRIPTIVE:
         for iface in (ML, SM):
@@ -407,6 +492,8 @@ def descriptives(people: list[dict], t: dict[str, list[Row]]) -> list[dict]:
                         "sd": round(pstdev(values), 4),
                     }
                 )
+    if not alpha:
+        return out
     comfort = [[float(p[f"comfort_{i}"]) for i in (1, 2, 3)] for p in t["post_interface.csv"]]
     out.append(
         {
@@ -491,7 +578,7 @@ def main() -> None:
     write(out / "metrics_by_participant.csv", people, PARTICIPANT_COLUMNS)
     # Primary: all sets. Secondary: sets whose conflict answer misapplied the memory (earlier repairs in the same
     # interface can change that answer, so the filter is not neutral between interfaces; second review, Nov 27).
-    misfired = [s for s in sets if s["conflict_misfired"]]
+    misfired = [s for s in sets if s["conflict_misfired"] is True]
     understood = [s for s in sets if s["comprehension_ok"]]  # sensitivity 1 drops people from the primary analysis
     results = [
         analyse("all_sets", sets),
@@ -502,13 +589,23 @@ def main() -> None:
         analyse("without_hidden_reason_sets", [s for s in sets if s["set_id"] not in HIDDEN_REASON_SETS]),
     ]
     if args.pretest:
-        kept = {r["set_id"] for r in csv.DictReader(args.pretest.open()) if r["kept"] == "True"}
+        # utf-8-sig and TRUE: the file may have been opened and saved in Excel
+        rows = csv.DictReader(args.pretest.open(encoding="utf-8-sig"))
+        kept = {r["set_id"] for r in rows if r["kept"].strip().lower() == "true"}
         results.append(analyse("pretest_kept_sets", [s for s in sets if s["set_id"] in kept]))
     if outcome_column(t) == "target_applied_first_answer":
         results.append(analyse("judge_pass2", set_rows(t, "target_applied_again")))
         results.append(analyse("comparison_outcome", set_rows(t, "target_effect_first_answer")))
     write(out / "results.csv", results, RESULT_COLUMNS)
     write(out / "descriptives.csv", descriptives(people, t), ["measure", "interface", "n", "mean", "sd"])
+    # Everything split by answered_as: comfort and willingness mean less for an invented person (plan).
+    write(out / "descriptives_by_answered_as.csv",
+          [{"answered_as": a, **r} for a in sorted({p["answered_as"] for p in people})
+           for r in descriptives([p for p in people if p["answered_as"] == a], t, alpha=False)],
+          ["answered_as", "measure", "interface", "n", "mean", "sd"])  # fmt: skip
+    write(out / "card_choices.csv", card_choices(t), ["interface", "choice", "n"])
+    write(out / "preference_counts.csv", preference(t), ["preferred_interface", "n"])
+    write(out / "success_by_target_rule.csv", success_by_target_rule(t, sets), ["target_rule", "n_sets", "set_success"])
     cells = by_cell(sets)
     write(out / "set_success_by_cell.csv", cells, ["cell", "interface", "n_sets", "set_success"])
     print(plot_by_cell(cells, out / "set_success_by_cell.png"), file=sys.stderr)
@@ -517,7 +614,8 @@ def main() -> None:
     # The secondary analysis's eligible sets: misfire rate and count by interface and period (plan, Primary analysis).
     groups = defaultdict(list)
     for s in sets:
-        groups[(s["interface"], s["period"])].append(s["conflict_misfired"])
+        if s["conflict_misfired"] is not None:
+            groups[(s["interface"], s["period"])].append(s["conflict_misfired"])
     write(out / "misfire_by_period.csv", [{"interface": i, "period": per, "n_sets": len(v), "n_misfired": sum(v),
                                            "misfire_rate": round(mean(v), 4)} for (i, per), v in sorted(groups.items())],
           ["interface", "period", "n_sets", "n_misfired", "misfire_rate"])  # fmt: skip

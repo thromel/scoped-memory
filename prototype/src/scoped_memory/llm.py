@@ -14,7 +14,6 @@ from collections.abc import Iterator, Sequence
 from typing import Any
 
 Message = dict[str, str]  # {"role": "user" | "assistant", "content": ...}
-JSON_OBJECT = re.compile(r"\{.*\}", re.S)
 _thread = threading.local()
 
 
@@ -24,14 +23,29 @@ def mark_background() -> None:
     _thread.background = True
 
 
+def _close(raw: str, start: int) -> int:
+    """Where the brace opened at start closes, counting braces (strings are not special: a rough bound is enough)."""
+    depth = 0
+    for j in range(start, len(raw)):
+        depth += {"{": 1, "}": -1}.get(raw[j], 0)
+        if depth == 0:
+            return j
+    return len(raw)
+
+
 def parse_json_object(raw: str) -> dict[str, Any] | None:
-    """The first {...} object in a model reply, or None."""
-    m = JSON_OBJECT.search(raw)
-    if not m:
-        return None
-    try:
-        value = json.loads(m.group(0))
-    except json.JSONDecodeError:
+    """The first {...} object in a model reply, or None. Each "{" is tried in turn: a greedy "{.*}" ran to the last "}"
+    and lost a valid object when the prose around it had braces too (review, Nov 29)."""
+    decoder, value, i, skip_to = json.JSONDecoder(), None, raw.find("{"), -1
+    while i != -1:
+        if i > skip_to:  # not inside an object that failed: its inner {...} is not the answer (retry instead)
+            try:
+                value = decoder.raw_decode(raw, i)[0]
+                break
+            except json.JSONDecodeError:
+                skip_to = _close(raw, i)
+        i = raw.find("{", i + 1)
+    if value is None:
         return None
     return value if isinstance(value, dict) else None
 
@@ -75,6 +89,7 @@ class AlephClient(ChatClient):
     def __init__(
         self, base_url: str, api_key: str, timeout: float = 120, max_calls: int = 14, per_second: float = 4
     ) -> None:
+        self.max_calls = max_calls
         self._lock = threading.BoundedSemaphore(max_calls)
         self._background = threading.BoundedSemaphore(max(1, max_calls - 2))  # two calls stay free for answers
         self._pace = threading.Lock()
@@ -83,6 +98,10 @@ class AlephClient(ChatClient):
         self.url = base_url.rstrip("/") + "/chat/completions"
         self.api_key = api_key
         self.timeout = timeout
+
+    def running(self) -> int:
+        """Model calls in progress now, for the live view."""
+        return self.max_calls - self._lock._value  # ponytail: the semaphore's private count; fine for a glance
 
     def _wait_for_turn(self) -> None:
         """Space the starts of calls evenly, across all participants."""

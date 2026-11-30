@@ -37,7 +37,8 @@ async function renderRemoved() {
     const restore = el("button", { className: "link", textContent: "Restore" });
     restore.setAttribute("aria-label", `Restore ${quote(memory.text)}`);
     restore.onclick = async () => {
-      await post("/api/memories/restore", memory);
+      restore.disabled = true;  // restored twice, it would come back twice
+      try { await post("/api/memories/restore", memory); } finally { restore.disabled = false; }
       await renderMemories();
       offerRedo();
     };
@@ -51,7 +52,10 @@ function memoryItem(memory) {
   const edit = iconButton("edit", `Edit ${quote(memory.text)}`);
   const remove = iconButton("trash", `Remove ${quote(memory.text)}`);
   edit.onclick = () => editMemory(memory);
-  remove.onclick = () => removeMemory(memory);
+  remove.onclick = async () => {
+    remove.disabled = true;  // a second delete would fail and replace the toast that has Undo
+    try { await removeMemory(memory); } finally { remove.disabled = false; }
+  };
   item.append(el("div", { className: "mrow" }, el("span", { textContent: memory.text }), edit, remove));
   const rules = memory.rules || [];
   if (rules.length && state.mode === "changed") {  // rules exist only in the effect-line version

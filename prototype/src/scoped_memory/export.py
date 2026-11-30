@@ -94,6 +94,13 @@ def _turns(log: list[Row]) -> dict[str, list[Row]]:
     """Messages per study task, in order, with their answer, switch states (memory id -> off) and log position."""
     turns: dict[str, list[Row]] = defaultdict(list)
     for index, e in enumerate(log):
+        if e["event"] == "phase_started" and e.get("phase") == "tasks" and e.get("fresh"):
+            # "Repeat this step" or "Back one step" restarted this interface's tasks on fresh memories: the earlier
+            # run is not part of the data, or a set's first answer would come from it (chaos run, Nov 29).
+            for tid in list(turns):
+                if turns[tid] and turns[tid][0]["sent"].get("interface") == e.get("interface"):
+                    del turns[tid]
+            continue
         tid = e.get("task_id")
         if not (tid and e.get("interface")):
             continue
@@ -120,7 +127,9 @@ def _turns(log: list[Row]) -> dict[str, list[Row]]:
     return turns
 
 
-MEMORY_CHANGE_EVENTS = {"memory_edited", "memory_removed", "memory_restored", "rule_saved", "rule_removed"}
+# memory_added: typing a removed questionnaire memory back in restores it under its own id (routes/memories.py).
+MEMORY_CHANGE_EVENTS = {"memory_edited", "memory_removed", "memory_restored", "memory_added", "rule_saved",
+                        "rule_removed"}  # fmt: skip
 
 
 def _changed_between(log: list[Row], turns: dict[str, list[Row]], tasks: list[Row], set_id: str) -> bool | str:
@@ -306,7 +315,7 @@ def tables(code: str, study: dict[str, Any], log: list[Row]) -> dict[str, list[R
                     "timestamp": e["ts"],
                     "action": action,
                     "memory_id": e.get("memory_id") or "",
-                    "details": details if isinstance(details, str) else json.dumps(details),
+                    "details": details if isinstance(details, str) else json.dumps(details, ensure_ascii=False),
                 }
             )
         if e["event"] == "rule_saved" and e.get("rule_id"):
@@ -410,12 +419,18 @@ def effect_sample(codes_logs: list[tuple[str, list[Row]]], n: int, seed: int = 0
     return random.Random(seed).sample(rows, min(n, len(rows)))
 
 
-def to_csv(rows: list[Row], columns: list[str]) -> str:
+def to_csv(rows: list[Row], columns: list[str], for_people: bool = False) -> str:
+    """for_people: a sheet a person labels in a spreadsheet. Excel runs a cell starting with = + - @ as a formula (an
+    answer's "- " list, or memory text) and misreads UTF-8 without a byte-order mark, so such cells get a leading
+    apostrophe, which Excel hides, and the file starts with the mark. Read back with encoding="utf-8-sig"."""
     out = io.StringIO()
     writer = csv.DictWriter(out, fieldnames=columns, extrasaction="ignore")
     writer.writeheader()
+    if for_people:
+        rows = [{k: "'" + v if isinstance(v, str) and v[:1] in ("=", "+", "-", "@") else v for k, v in r.items()}
+                for r in rows]  # fmt: skip
     writer.writerows(rows)
-    return out.getvalue()
+    return ("\ufeff" if for_people else "") + out.getvalue()
 
 
 def zip_tables(all_tables: list[dict[str, list[Row]]], sample: list[Row], skipped: list[str] = ()) -> bytes:
@@ -424,7 +439,7 @@ def zip_tables(all_tables: list[dict[str, list[Row]]], sample: list[Row], skippe
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
         for name, columns in COLUMNS.items():
             z.writestr(name, to_csv([row for t in all_tables for row in t[name]], columns))
-        z.writestr("effect_line_sample.csv", to_csv(sample, SAMPLE_COLUMNS))
+        z.writestr("effect_line_sample.csv", to_csv(sample, SAMPLE_COLUMNS, for_people=True))
         if skipped:
             z.writestr("skipped_participants.txt", "Not started, or saved by an earlier study design; not exported:\n"
                        + "\n".join(skipped) + "\n")  # fmt: skip

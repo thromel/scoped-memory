@@ -69,11 +69,14 @@ const counter = () => el("p", { className: "counter", textContent: `Step ${study
 /** A primary button. If its action fails (server error, offline), the button comes back and says so; answers stay. */
 const primary = (label, onclick, disabled = false) => {
   const button = el("button", { className: "primary", textContent: label, disabled });
+  let running = false;  // a double click must not run a step twice (start a phase twice, build a task twice)
   button.onclick = async e => {
+    if (running) return;
+    running = true;
     try { await onclick(e); } catch {
       button.disabled = false;
       toast("That didn't save. Check your connection and try again.");
-    }
+    } finally { running = false; }
   };
   return button;
 };
@@ -84,6 +87,7 @@ const modeOf = version => ({ memory_list: "used", scoped_memory: "changed" })[st
 function screen(title, ...children) {
   $("main").classList.add("screen-on");
   $("#sidebar").hidden = true;
+  $("#open-sidebar").hidden = true;  // closed during a task, its button stayed and opened the memories here
   $("#screen").hidden = false;
   $("#studybar").hidden = true;
   const heading = el("h1", { textContent: title, tabIndex: -1 });
@@ -96,6 +100,7 @@ function screen(title, ...children) {
 function chatView(clear, ...bar) {
   $("main").classList.remove("screen-on");
   $("#sidebar").hidden = false;
+  $("#open-sidebar").hidden = true;
   $("#screen").hidden = true;
   $("#studybar").hidden = false;
   $("#studybar").replaceChildren(...bar);
@@ -250,6 +255,7 @@ async function enterPhase(phase, version, fresh) {
 
 function lockComposer(locked) {
   state.studyLock = locked;
+  if (locked) document.querySelectorAll("#chat .redo").forEach(b => b.remove());  // it would do nothing now
   updateSend();
 }
 
@@ -313,12 +319,16 @@ function showTask(version) {
       done.remove();
       lockComposer(true);
       const fit = scale(`fit-${task.task_id}`, "How well does this answer fit the situation on the card?", FIT);
+      let saved = false;  // a retry after a failure further on must not log the task again with a longer time
       const nextTask = primary(i + 1 < all.length ? "Next task" : "Continue", async () => {
         nextTask.disabled = true;
-        // The final answer: its request number, and its text as shown (without any memory switched off).
-        logEvent({ event: "task_done", task_id: task.task_id, request_no: turn.rn, shown_text: turn.shown,
-          time_on_task_ms: Date.now() - started });
-        await patchStudy({ task_i: i + 1 });
+        if (!saved) {
+          // The final answer: its request number, and its text as shown (without any memory switched off).
+          logEvent({ event: "task_done", task_id: task.task_id, request_no: turn.rn, shown_text: turn.shown,
+            time_on_task_ms: Date.now() - started });
+          await patchStudy({ task_i: i + 1 });
+          saved = true;
+        }
         await showTask(version);  // a failing next() on the last task reaches primary's message
       }, true);
       const update = () => { nextTask.disabled = !chosen(fit); };
@@ -351,7 +361,10 @@ async function endOfInterface(version) {
   state.onTurnDone = null;
   state.onTurnStart = null;
   state.taskId = null;
-  const memories = await getJSON("/api/memories");  // this interface's memories, as the participant left them
+  // This interface's memories, as the participant left them: switched to first, as after "Back one step" from the
+  // other interface the server still has that one's list (chaos run, Nov 29).
+  await enterPhase("tasks", version, false);
+  const memories = await getJSON("/api/memories");
   const scoped = modeOf(version) === "changed";
   // Label check (section 16.4): for each task, should the assistant have used the set's memory? Descriptive only, not
   // used to exclude. The situation is shown again: without it the question tested recall (self-pilot, Nov 26). It

@@ -52,7 +52,10 @@ hides the header model picker for participants.
 Press Ctrl+Shift+Y for the researcher panel: enter a participant code and start. The
 counterbalancing cell (1-4: first interface x which half of the task sets goes first) is drawn
 by the server in random blocks of four ("Random", the default); pick a cell only for pilots,
-which then have no block. The panel counts completed participants per cell. An
+which then have no block. The panel counts completed participants per cell. "Live view" (or
+`/admin`, researcher sign-in) shows every participant's step, task and status, their events as
+they are logged (filter by person or kind, open one for all its fields), and the model and
+memory-check load, every 2 seconds. An
 existing code resumes where it stopped. Starting gives the participant's join link: "Open
 here" shows their session in this browser; "Copy link" is for another device. The panel lists
 every participant with their progress and link. Participants only ever see "Assistant A" (the

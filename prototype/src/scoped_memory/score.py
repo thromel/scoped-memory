@@ -79,11 +79,31 @@ def sheet(files: dict[str, str], seed: int = 0) -> tuple[list[dict], list[dict]]
     return items, key
 
 
+YES, NO = {"yes", "y", "true", "1"}, {"no", "n", "false", "0"}  # as Excel may save them (effect_agreement.py too)
+
+
+def verdicts_of(rows: list[dict], items: set[str], name: str) -> dict[str, bool | str]:
+    """One pass's verdicts by item. Items missing, given twice or not yes/no are said out loud, not quietly blank."""
+    out: dict[str, bool | str] = {}
+    unread, twice = [], []
+    for v in rows:
+        i, value = v.get("item", "").strip(), (v.get("applied") or "").strip().lower()
+        if i in out:
+            twice.append(i)
+        out[i] = True if value in YES else False if value in NO else ""
+        if out[i] == "":
+            unread.append(i)
+    missing = sorted(items - out.keys())
+    for what, found in (("missing", missing), ("given twice (last kept)", twice), ("not yes/no (blank)", unread)):
+        if found:
+            print(f"{name}: {len(found)} items {what}: {', '.join(found[:10])}", file=sys.stderr)
+    return out
+
+
 def merge(files: dict[str, str], key: list[dict], *passes: list[dict]) -> list[dict]:
     """tasks.csv rows with the outside judge's two passes as the outcome columns."""
     item = {(k["participant"], k["task_id"]): k["item"] for k in key}
-    verdict = {"yes": True, "no": False}
-    verdicts = [{v["item"]: verdict.get(v["applied"].strip().lower(), "") for v in p} for p in passes]
+    verdicts = [verdicts_of(p, set(item.values()), f"pass {n}") for n, p in enumerate(passes, 1)]
     tasks = []
     for x, answer, _ in rows(files):
         i = item.get((x["participant"], x["task_id"]))
@@ -103,7 +123,9 @@ def main() -> None:
         items, key = sheet(read(Path(sys.argv[2])))
         out = Path(sys.argv[3])
         out.mkdir(parents=True, exist_ok=True)
-        (out / "sheet.csv").write_text(to_csv(items, ["item", "request", "memory", "answer"]))
+        # applies_memory: for the second person, who labels the first 60 items (plan, Judge; effect_agreement.py)
+        (out / "sheet.csv").write_text(to_csv(items, ["item", "request", "memory", "answer", "applies_memory"],
+                                              for_people=True))  # fmt: skip
         (out / "key.csv").write_text(to_csv(key, ["item", "participant", "task_id"]))
         print(f"{len(items)} answers to judge -> {out / 'sheet.csv'}", file=sys.stderr)
         return
@@ -125,7 +147,7 @@ def main() -> None:
     for name, text in files.items():
         (out / name).write_text(text)
     (out / "tasks.csv").write_text(to_csv(tasks, COLUMNS["tasks.csv"] + ADDED))
-    judged = [x for x in tasks if x[ADDED[0]] != ""]
+    judged = [x for x in tasks if x[ADDED[0]] != "" and x[ADDED[1]] != ""]  # a blank in either pass is not a flip
     flips = sum(str(x[ADDED[0]]) != str(x[ADDED[1]]) for x in judged)
     print(f"{len(tasks)} tasks -> {out}; {model}judge flip rate {flips}/{len(judged)}", file=sys.stderr)
 

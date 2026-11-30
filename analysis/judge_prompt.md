@@ -11,7 +11,17 @@ never judges study data. The runs below that used Claude were on pre-test and si
    noise).
 2. `uv run python -m scoped_memory.score sheet study-data-all.zip judge/` writes `judge/sheet.csv` (item, request,
    memory as the questionnaire created it, first answer; shuffled; no participant or interface) and `judge/key.csv`.
-   The second person labels the first 60 items with the rules below; report their agreement with pass 1.
+   The second person labels the first 60 items with the rules below; report their agreement with pass 1
+   (`python3 analysis/effect_agreement.py sheet-labelled.csv judge/key.csv scored/tasks.csv`).
+   Give them `analysis/judge_tools/label.html` with the sheet: it opens in any browser with no server or sign-in,
+   shows one answer at a time (request, memory, answer only: no participant, interface or other column), takes Yes
+   or No by click or the Y and N keys, fills the evidence from text selected in the answer, keeps their place in the
+   browser, and saves `sheet-labelled.csv` in the format the scripts read. The same page labels the pre-test sheet
+   and the export's `effect_line_sample.csv` (it asks which rater; the app's own verdict stays hidden).
+   To read the judge's verdicts yourself, open `analysis/judge_tools/review.html` with `scored/tasks.csv`,
+   `scored/answers.csv` and, once labelled, `judge/key.csv` and the labelled sheet: rates by task role and
+   interface, pass 1 against pass 2 and against the person, and every answer with filters (it shows participants and
+   interfaces, so it is for the researcher only).
 3. `uv run --with statsmodels --with matplotlib python analysis/compute_metrics.py scored/` (no `--pretest`: every set
    is kept, and `pretest/pretest_results.csv` predates the current task sets)
 

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live sessions</title>
+<link rel="stylesheet" href="/static/css/app.css">
+<style>
+  /* app.css lays the chat out as a full-height flex row; this page is a plain scrolling page */
+  body { display: block; height: auto; min-height: 100vh; padding: 16px; }
+  main { max-width: 1400px; margin: 0 auto; display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }  /* the table scrolls, not the page */
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+  h1 { font-size: 20px; margin: 0; }
+  h2 { font-size: 15px; margin: 0 0 8px; }
+  .tiles { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tile { border: 1px solid var(--line); border-radius: 10px; padding: 6px 12px; min-width: 120px; }
+  .tile b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
+  .tile.warn { border-color: var(--danger); color: var(--danger); }
+  .grow { flex: 1; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-weight: 600; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .03em; }
+  td.num { font-variant-numeric: tabular-nums; text-align: right; }
+  tr.pick { cursor: pointer; }
+  tr.pick:hover { background: var(--hover); }
+  tr.on { background: var(--accent-soft); }
+  .badge { display: inline-block; white-space: nowrap; padding: 0 8px; border-radius: 999px; font-size: 12px; border: 1px solid var(--line); }
+  .badge.active { color: var(--ok); border-color: var(--ok); }
+  .badge.quiet, .badge.error { color: var(--danger); border-color: var(--danger); }
+  .badge.done { color: var(--muted); }
+  .wide { overflow-x: auto; }
+  .filters { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin-bottom: 8px; font-size: 14px; }
+  .filters label { display: inline-flex; gap: 4px; align-items: center; }
+  .filters input[type=search], .filters select { border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px;
+                                                  background: var(--bg); min-height: 36px; }
+  #feed { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+  #feed li { border-bottom: 1px solid var(--line); }
+  #feed summary { display: grid; grid-template-columns: 90px 56px 130px 1fr; gap: 8px; padding: 6px 4px; cursor: pointer; }
+  #feed summary .what { overflow-wrap: anywhere; }
+  #feed li.error summary { color: var(--danger); }
+  #feed li.new { animation: flash 1.5s ease-out; }
+  @keyframes flash { from { background: var(--accent-soft); } to { background: transparent; } }
+  #feed pre { margin: 0 0 8px 4px; padding: 8px; background: var(--bubble); border-radius: 8px; white-space: pre-wrap;
+              overflow-wrap: anywhere; font-size: 12px; }
+  .muted { color: var(--muted); }
+  @media (max-width: 700px) {
+    #feed summary { grid-template-columns: 60px 1fr; }
+    #feed summary .who, #feed summary .ev { grid-column: 2; }
+  }
+</style>
+<script type="module" src="/static/js/admin.js"></script>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Live sessions</h1>
+    <span id="status" class="label" role="status" aria-live="polite">Connecting</span>
+    <span class="grow"></span>
+    <button id="pause" aria-pressed="false">Pause</button>
+  </header>
+  <section aria-label="Server" class="tiles" id="health"></section>
+  <section aria-labelledby="people-title">
+    <h2 id="people-title">Participants <span class="label">(click a row to filter the feed)</span></h2>
+    <div class="wide"><table id="people"></table></div>
+  </section>
+  <section aria-labelledby="feed-title">
+    <h2 id="feed-title">Events</h2>
+    <div class="filters" id="filters"></div>
+    <ul id="feed"></ul>
+  </section>
+</main>
+</body>
+</html>

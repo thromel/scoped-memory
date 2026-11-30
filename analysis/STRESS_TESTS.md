@@ -381,3 +381,116 @@ panel's default is "Random", a chosen cell is for pilots and has no block), sess
 `compute_metrics.py` reports the pair-level test as `pair_permutation_p` (primary in the plan). Astra would also bind
 four participant codes per block before the first start, to fully conceal allocation from the researcher who runs
 sessions; not done: the partial concealment is listed in the plan's limits.
+
+## Fourth review (Nov 29): researcher side, secondary measures, participant interface
+Three reviewers on parts the earlier rounds did not read closely. Every finding was checked against the code; the
+allocation race is reproduced in `test_races.py`, the analysis changes in `test_compute_metrics.py`, and the
+interface fixes in the mock server.
+
+Study data:
+- With the panel opened in a participant's tab, its disabled cell picker still sent that participant's cell, so the
+  next participant got it without a block. The picker no longer preselects a cell.
+- Two starts of one code at once (a double click) used two allocation slots, leaving a block one cell short. The check
+  and the start now run under one lock, and Start is disabled while it runs.
+- Leaving study mode on a second device cleared the participant's live conversation; it no longer does.
+- Sessions with a hand-picked cell (pilots, no block) counted in the cell totals, the raters' sample and the analysis.
+  They are now left out of all three (plan, Design).
+- A participant tab could rewrite `block`, `ui_version` or `sets_per_interface`, which decide inclusion; these are
+  now server-only.
+- The pre-test's calls were not marked as background, so running it during sessions could slow participants' answers.
+
+Analysis (would have changed reported numbers):
+- A conflict answer whose judge call failed counted as "not misfired", lowering the misfire rate; it is now unknown
+  and left out of both.
+- `target_changed_between_probes` missed a target restored by typing it back in.
+- Measures the plan lists were not computed: "Not for this answer" use, card opens and choices, waits, label-check
+  agreement, preference counts, successes with a target change between probes, the split by `answered_as`, and
+  Scoped Memory's success by whether the target's rule was the suggestion as written. All are now written. Fix
+  quality and the decomposition still need coding first.
+- The plan called `willingness` "willingness to leave memory on", but that question asks about sharing more; "I would
+  leave memory turned on" is comfort item 3. The plan now says so, and item 3 is also reported alone.
+
+Interface (both interfaces unless noted):
+- Answers over 300 words were cut with "Show all", hiding Scoped Memory's underlines below the cut (still tab stops)
+  while Memory List's "Used" line stayed visible. Study answers are now shown in full in both interfaces.
+- A double Save on a typed rule saved it twice (Scoped Memory only).
+- The "Open sidebar" button stayed on study screens after the sidebar was closed in a task, so memories could be
+  changed during the end-of-interface questions.
+- Study buttons, the sidebar's trash icon and Restore could run twice on a double click.
+- An answer finishing pulled focus out of an open memory edit or card; Undo in the banner dropped focus; "Answer
+  again" stayed on screen after "I'm done" and did nothing.
+
+Not changed: an edit to a prompt during a session applies to checks already running and is logged only in the editing
+tab's log (prompts are not edited during the study); a stale tab can overwrite a step changed from another device; the
+"Used" line has no live announcement and is rebuilt every 0.7 s while checks run.
+
+## Fifth review (Nov 29): today's fixes, a full simulated study, and text edge cases
+A fresh reviewer read every change since `ffe011b` for bugs the fixes introduced; a script ran 8 simulated
+participants (two random blocks) through the whole study, the export and the analysis on the mock model
+(`scratchpad/e2e/run_sessions.py`, not in Git); and a third probed quotes, braces, newlines, emoji, empty and long
+text, and messy model output. Every finding was checked against the code; new tests fail on the earlier code.
+
+The simulated study ran clean: right blocks and cells, 4 sets per interface, every message id joining across the
+export, misfire counts matching. It found one bug, in a measure added the same day: each "Not for this answer" was
+counted twice (one click logs two rows); now once.
+
+Introduced by earlier fixes:
+- "Answer again" on a reply that had failed dropped the exchange before it, so the answer and every later reply lost
+  that context. A redo now replaces the last exchange only if it is the same request.
+- After a failure past the save, retrying "Next task" logged the task again with a longer time, which export used.
+- Typing while Save waited for the rule preview let it save on the older wording's result.
+
+Text:
+- Model replies with any other brace in the text ("ids like {id}") failed to parse, silently turning a found effect,
+  a rule match or the relevance step into a fallback. The parser now takes the first object that parses.
+- The sheets people label in a spreadsheet (judge sheet, effect-line sample, pre-test label sheet) were not safe in
+  Excel: a cell starting with = + - @ (an answer's "- " list) ran as a formula, and accented text was garbled. Such
+  cells now start with an apostrophe (hidden by Excel), and the files carry a byte-order mark;
+  `effect_agreement.py` reads it (and Excel-saved sheets) correctly.
+- A removed questionnaire memory typed back with other spacing or a final period got a new id, so the export no
+  longer knew the target was back.
+- An underline could land inside another word ("tea" in "steak"); whole words are matched first.
+- An empty "without" answer showed the answer with the memory under a "Showing the answer without …" banner; it is
+  now written again.
+- The comparison's labels ("answer a") in another case reached the shown line; a long replacement quote became a long
+  line; non-Latin rule text was escaped in `actions.csv`.
+
+## Sixth review (Nov 29): a chaos run, the post-study pipeline, and a regression review
+A script ran 6 simulated participants at once on a mock model that failed about 10% of calls, sent empty, slow and
+prose-wrapped replies, with two server restarts, researcher step changes and exports during the sessions
+(`scratchpad/chaos/chaos.py`, not in Git). A second walked the post-study pipeline as documented, with verdict files
+saved the way Excel saves them. A third reviewed the uncommitted fixes. Every finding was checked against the code;
+new tests fail on the earlier code.
+
+Would have changed the data:
+- A comparison whose reply could not be read twice, a verify step that returned nothing, or an empty answer without
+  the memory was logged as "no effect" (60 to 80 times per chaos run), so export counted a broken check as a real
+  "no change". These now fail like a model error: logged as failed, and missing in the export.
+- Events logged without a request number (a phase start, a memory change before the first message) took the interface
+  and task of the last message, which after a phase change was the other interface's. They now take the current
+  settings. This came from the first review's fix for late checks.
+- After "Repeat this step" or "Back one step" into tasks, export mixed the abandoned run with the new one (first
+  answer from the old run, final from the new). The restarted run now replaces the old one.
+- "Back one step" from the second interface showed the second interface's memories on the first's end-of-interface
+  screen, and the answers overwrote the first's memory decisions. The screen now loads its own interface's memories.
+- `score.py merge` read only "yes"/"no": TRUE, y or 1 from Excel became blank (85 of 192 in the test run) without a
+  word. It now reads the same values as `effect_agreement.py`, names items missing, given twice or unreadable, and the
+  judge flip rate no longer counts a blank as a flip. `effect_agreement.py` and `compute_metrics.py --pretest` also
+  matched nothing when Excel had saved TRUE/FALSE.
+- Unknown values were read as known: a set with no label check counted as agreeing, and a blank "target changed" as no
+  change. The analysis now also says which participants it leaves out and why.
+
+Tools the plan promised but nothing computed:
+- The second person's check of the judge on study data: `score.py sheet` now has an `applies_memory` column, and
+  `effect_agreement.py sheet.csv key.csv scored/tasks.csv` reports agreement and kappa.
+- The effect-line sample's two raters: `effect_agreement.py effect_line_sample.csv` (now also in the plan).
+- Still open: the fix-quality coding (40 cases by the second person) has no sheet yet; that coding step is not built.
+
+Introduced by the previous round's fixes:
+- The new check for the comparison's labels also caught ordinary English ("the answer a bit shorter"); it now matches
+  only "Answer A"/"ANSWER B".
+- An empty rewritten answer reached the screen under the "without" banner; it now fails visibly and the memories in use
+  are kept. Its test had passed for the wrong reason.
+- "Answer again" compared message text, so the same text sent twice could drop the wrong exchange; it now goes by
+  message.
+- The new JSON parser could fall into an inner object when the outer one was malformed; it now retries instead.

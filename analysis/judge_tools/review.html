@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Judge review</title>
+<!--
+  For the researcher only: it shows participant codes and interfaces. Open it in a browser and choose the files:
+    scored/tasks.csv (score.py, required), scored/answers.csv (the answer texts), scored/memories.csv (optional),
+    judge/key.csv plus the second person's labelled sheet (optional, for human agreement).
+  Nothing is uploaded anywhere; the files are read in this page.
+-->
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #ffffff; --panel: #f6f6f4; --text: #16161a; --muted: #5f5f66; --line: #e3e3e0; --accent: #1f5fbf;
+    --accent-soft: #e8f0fc; --yes: #1a7f37; --yes-soft: #e6f4ea; --no: #b42318; --no-soft: #fdecea; --warn: #9a6700;
+    --warn-soft: #fff4d6; --mark: #fff2b3;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #1c1c1f; --panel: #26262a; --text: #ececec; --muted: #a9a9b0; --line: #3a3a40; --accent: #7fb0ff;
+      --accent-soft: #1d2a40; --yes: #6fdd8b; --yes-soft: #17301f; --no: #ff8a80; --no-soft: #3a1d1b; --warn: #f2c94c;
+      --warn-soft: #3a3010; --mark: #5a4a00;
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, sans-serif; }
+  button, input, select { font: inherit; color: inherit; }
+  button, select, input[type=search] { min-height: 36px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); padding: 0 10px; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .wrap { max-width: 1400px; margin: 0 auto; padding: 16px; display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+  h1 { font-size: 20px; margin: 0; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 0 0 8px; }
+  .muted { color: var(--muted); }
+  .small { font-size: 13px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+  .grow { flex: 1; }
+  .choose { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 10px;
+            background: var(--accent); color: #fff; cursor: pointer; position: relative; }
+  .choose:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .choose input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .files { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { font-size: 12px; border: 1px solid var(--line); border-radius: 99px; padding: 1px 10px; }
+  .chip.ok { border-color: var(--yes); color: var(--yes); }
+  .chip.missing { color: var(--muted); }
+  .tiles { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tile { border: 1px solid var(--line); border-radius: 12px; padding: 8px 14px; min-width: 150px; }
+  .tile b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
+  table { border-collapse: collapse; font-size: 14px; }
+  th, td { padding: 5px 10px; border-bottom: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; }
+  .split { display: grid; grid-template-columns: minmax(280px, 420px) minmax(0, 1fr); gap: 16px; align-items: start; }
+  @media (max-width: 860px) { .split { grid-template-columns: 1fr; } }
+  #list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 12px; max-height: 70vh; overflow: auto; }
+  #list li button { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; width: 100%; text-align: left; border: 0;
+                    border-bottom: 1px solid var(--line); border-radius: 0; padding: 8px 12px; min-height: 52px; background: transparent; }
+  #list li button:hover { background: var(--panel); }
+  #list li button[aria-current="true"] { background: var(--accent-soft); }
+  .verdicts { display: inline-flex; gap: 4px; align-self: start; align-items: center; }
+  .v { font-size: 11px; font-weight: 700; border-radius: 6px; padding: 0 6px; border: 1px solid var(--line); }
+  .v.yes { color: var(--yes); background: var(--yes-soft); border-color: transparent; }
+  .v.no { color: var(--no); background: var(--no-soft); border-color: transparent; }
+  .v.none { color: var(--muted); }
+  .flag { font-size: 11px; color: var(--warn); background: var(--warn-soft); border-radius: 6px; padding: 0 6px; }
+  .block { border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; margin-bottom: 12px; }
+  .block.memory { background: var(--accent-soft); border-color: transparent; }
+  .text { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
+  mark { background: var(--mark); color: inherit; border-radius: 3px; }
+  .facts { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; font-size: 14px; margin: 0; }
+  .facts dt { color: var(--muted); }
+  .facts dd { margin: 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="row">
+    <h1>Judge review</h1>
+    <span class="small muted">Researcher only: shows participants and interfaces.</span>
+    <span class="grow"></span>
+    <label class="choose">Choose files<input type="file" id="files" accept=".csv,text/csv" multiple></label>
+  </header>
+  <div class="files" id="loaded" aria-live="polite"></div>
+  <p id="error" role="alert" class="muted"></p>
+
+  <section id="summary" hidden>
+    <div class="tiles" id="tiles"></div>
+  </section>
+
+  <section id="rates" hidden>
+    <h2>Judged "applied" (pass 1), by task role and interface</h2>
+    <div style="overflow-x: auto"><table id="rate-table"></table></div>
+    <p class="small muted">Conflict and should-apply tasks should be applied; a later task should not be, once the memory is repaired.</p>
+  </section>
+
+  <section id="browse" hidden>
+    <div class="row" id="filters" style="margin-bottom: 12px"></div>
+    <div class="split">
+      <ul id="list" aria-label="Answers"></ul>
+      <article id="detail" aria-live="polite"></article>
+    </div>
+  </section>
+</div>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const h = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+
+function parseCSV(text) {
+  text = text.replace(/^﻿/, "");
+  const rows = [];
+  let row = [], field = "", i = 0, quoted = false;
+  while (i < text.length) {
+    const c = text[i];
+    if (quoted) {
+      if (c === '"' && text[i + 1] === '"') { field += '"'; i += 2; continue; }
+      if (c === '"') { quoted = false; i++; continue; }
+      field += c; i++; continue;
+    }
+    if (c === '"') { quoted = true; i++; continue; }
+    if (c === ",") { row.push(field); field = ""; i++; continue; }
+    if (c === "\r" || c === "\n") { row.push(field); field = ""; rows.push(row); row = []; i += c === "\r" && text[i + 1] === "\n" ? 2 : 1; continue; }
+    field += c; i++;
+  }
+  if (field !== "" || row.length) { row.push(field); rows.push(row); }
+  const [head, ...body] = rows.filter(r => r.length > 1 || r[0] !== "");
+  return { columns: head || [], rows: body.map(r => Object.fromEntries((head || []).map((k, j) => [k, r[j] ?? ""]))) };
+}
+const show = v => (v || "").replace(/^'(?=[=+\-@])/, "");
+const yesNo = v => { v = (v || "").trim().toLowerCase(); return ["yes", "y", "true", "1"].includes(v) ? true : ["no", "n", "false", "0"].includes(v) ? false : null; };
+const NAMES = { memory_list: "Memory List", scoped_memory: "Scoped Memory" };
+const ROLES = ["conflict", "later", "should_apply"];
+
+// Each file is recognised by its columns, whatever it is called.
+const KINDS = {
+  tasks: c => c.includes("target_applied_first_answer") && c.includes("task_role"),
+  answers: c => c.includes("message_id") && c.includes("text") && c.includes("is_first"),
+  memories: c => c.includes("memory_id") && c.includes("option_id") && c.includes("text"),
+  key: c => c.length <= 4 && ["item", "participant", "task_id"].every(k => c.includes(k)),
+  labels: c => c.includes("item") && c.includes("applies_memory"),
+};
+const files = {};
+
+function kappa(pairs) {
+  const n = pairs.length;
+  if (!n) return null;
+  const obs = pairs.filter(([a, b]) => a === b).length / n;
+  const pa = pairs.filter(([a]) => a).length / n, pb = pairs.filter(([, b]) => b).length / n;
+  const exp = pa * pb + (1 - pa) * (1 - pb);
+  return exp === 1 ? null : (obs - exp) / (1 - exp);
+}
+const pct = (a, b) => b ? `${Math.round(100 * a / b)}%` : "–";
+const fmt = x => x === null || x === undefined ? "–" : x.toFixed(2);
+
+let items = [], current = 0;
+
+function build() {
+  const t = files.tasks;
+  if (!t) { $("#error").textContent = "Choose scored/tasks.csv (from score.py) to begin; the other files add to it."; return; }
+  $("#error").textContent = "";
+  const answer = Object.fromEntries((files.answers?.rows || []).map(r => [r.message_id, r.text]));
+  const memText = Object.fromEntries((files.memories?.rows || []).map(r => [`${r.participant}/${r.memory_id}`, r.text]));
+  const item = Object.fromEntries((files.key?.rows || []).map(r => [`${r.participant}/${r.task_id}`, r.item]));
+  const human = Object.fromEntries((files.labels?.rows || []).map(r => [r.item, { v: yesNo(r.applies_memory), evidence: r.evidence || "" }]));
+  items = t.rows.filter(r => r.first_message_id).map(r => {
+    const it = item[`${r.participant}/${r.task_id}`], hm = it ? human[it] : null;
+    return {
+      ...r, item: it || "", p1: yesNo(r.target_applied_first_answer), p2: yesNo(r.target_applied_again),
+      human: hm ? hm.v : null, evidence: hm?.evidence || "",
+      memory: show(r.target_text_first_answer) || memText[`${r.participant}/${r.target_memory_id}`] || r.target_memory_id,
+      answer: show(answer[r.first_message_id] || ""),
+    };
+  });
+  summarise();
+  filters();
+  draw();
+}
+
+function summarise() {
+  const judged = items.filter(x => x.p1 !== null);
+  const both = items.filter(x => x.p1 !== null && x.p2 !== null).map(x => [x.p1, x.p2]);
+  const withHuman = items.filter(x => x.p1 !== null && x.human !== null).map(x => [x.human, x.p1]);
+  const tile = (value, label) => h("div", { className: "tile" }, h("b", { textContent: value }), h("span", { className: "small muted", textContent: label }));
+  $("#tiles").replaceChildren(
+    tile(String(items.length), "first answers"),
+    tile(`${judged.length}`, `judged (${items.length - judged.length} failed or missing)`),
+    tile(pct(both.filter(([a, b]) => a === b).length, both.length), `pass 1 = pass 2 · kappa ${fmt(kappa(both))}`),
+    tile(withHuman.length ? pct(withHuman.filter(([a, b]) => a === b).length, withHuman.length) : "–",
+      withHuman.length ? `person = pass 1 on ${withHuman.length} · kappa ${fmt(kappa(withHuman))}` : "person vs judge: add key.csv and the labelled sheet"),
+  );
+  const ifaces = [...new Set(items.map(x => x.interface))].sort();
+  const head = h("tr", {}, h("th", { textContent: "Task role" }), ...ifaces.map(i => h("th", { textContent: NAMES[i] || i })));
+  const body = ROLES.map(role => h("tr", {}, h("td", { textContent: role.replace("_", "-") }), ...ifaces.map(i => {
+    const xs = judged.filter(x => x.task_role === role && x.interface === i);
+    return h("td", { textContent: xs.length ? `${pct(xs.filter(x => x.p1).length, xs.length)} of ${xs.length}` : "–" });
+  })));
+  $("#rate-table").replaceChildren(h("thead", {}, head), h("tbody", {}, ...body));
+  for (const id of ["#summary", "#rates", "#browse"]) $(id).hidden = false;
+}
+
+const F = { show: "all", iface: "", role: "", set: "", q: "" };
+const VIEWS = {
+  all: ["Everything", () => true],
+  passes: ["Pass 1 ≠ pass 2", x => x.p1 !== null && x.p2 !== null && x.p1 !== x.p2],
+  human: ["Person ≠ pass 1", x => x.human !== null && x.p1 !== null && x.human !== x.p1],
+  failed: ["Judge failed or missing", x => x.p1 === null],
+  labelled: ["Labelled by the person", x => x.human !== null],
+};
+function filters() {
+  const sel = (key, label, options) => {
+    const s = h("select", {}, ...options.map(([v, t]) => h("option", { value: v, textContent: t, selected: F[key] === v })));
+    s.setAttribute("aria-label", label);
+    s.onchange = () => { F[key] = s.value; current = 0; draw(); };
+    return s;
+  };
+  const count = k => items.filter(VIEWS[k][1]).length;
+  const search = h("input", { type: "search", placeholder: "Search request, memory, answer", value: F.q });
+  search.setAttribute("aria-label", "Search");
+  search.oninput = () => { F.q = search.value.toLowerCase(); current = 0; draw(); };
+  $("#filters").replaceChildren(
+    sel("show", "Show", Object.entries(VIEWS).map(([k, [t]]) => [k, `${t} (${count(k)})`])),
+    sel("iface", "Interface", [["", "Both interfaces"], ...Object.entries(NAMES)]),
+    sel("role", "Task role", [["", "All task roles"], ...ROLES.map(r => [r, r.replace("_", "-")])]),
+    sel("set", "Task set", [["", "All task sets"], ...[...new Set(items.map(x => x.set_id))].sort().map(s => [s, s])]),
+    search);
+}
+const visible = () => items.filter(x => VIEWS[F.show][1](x) && (!F.iface || x.interface === F.iface) && (!F.role || x.task_role === F.role)
+  && (!F.set || x.set_id === F.set) && (!F.q || `${x.prompt} ${x.memory} ${x.answer}`.toLowerCase().includes(F.q)));
+
+const chip = (label, v) => h("span", { className: `v ${v === true ? "yes" : v === false ? "no" : "none"}`,
+  textContent: `${label} ${v === true ? "yes" : v === false ? "no" : "–"}`, title: label === "P1" ? "Judge pass 1 (the outcome)" : label === "P2" ? "Judge pass 2" : "The person" });
+
+function draw() {
+  const xs = visible();
+  current = Math.min(current, Math.max(0, xs.length - 1));
+  $("#list").replaceChildren(...(xs.length ? xs.map((x, i) => {
+    const flags = [x.p1 !== null && x.p2 !== null && x.p1 !== x.p2 ? "passes differ" : "", x.human !== null && x.p1 !== null && x.human !== x.p1 ? "person differs" : ""].filter(Boolean);
+    const b = h("button", {},
+      h("span", {}, h("strong", { textContent: `${x.participant} · ${x.task_role.replace("_", "-")}` }), " ",
+        h("span", { className: "small muted", textContent: `${NAMES[x.interface] || x.interface} · ${x.set_id}` })),
+      h("span", { className: "verdicts" }, chip("P1", x.p1), chip("P2", x.p2), ...(x.human !== null ? [chip("Person", x.human)] : [])),
+      h("span", { className: "small muted", textContent: x.prompt }),
+      h("span", {}, ...flags.map(f => h("span", { className: "flag", textContent: f }))));
+    b.setAttribute("aria-current", String(i === current));
+    b.onclick = () => { current = i; draw(); };
+    return h("li", {}, b);
+  }) : [h("li", { className: "muted", style: "padding: 12px", textContent: "Nothing matches." })]));
+  detail(xs[current]);
+}
+
+function detail(x) {
+  if (!x) { $("#detail").replaceChildren(); return; }
+  const answer = h("p", { className: "text", textContent: x.answer || "(answer text not loaded: add scored/answers.csv)" });
+  if (x.evidence && x.answer) {  // the person's evidence, marked in the answer
+    const at = x.answer.toLowerCase().indexOf(x.evidence.toLowerCase());
+    if (at >= 0) answer.replaceChildren(x.answer.slice(0, at), h("mark", { textContent: x.answer.slice(at, at + x.evidence.length) }), x.answer.slice(at + x.evidence.length));
+  }
+  const fact = (k, v) => [h("dt", { textContent: k }), h("dd", { textContent: v })];
+  $("#detail").replaceChildren(
+    h("div", { className: "row", style: "margin-bottom: 8px" }, chip("P1", x.p1), chip("P2", x.p2), chip("Person", x.human),
+      h("span", { className: "grow" }), h("span", { className: "small muted", textContent: "j / k: next / previous" })),
+    h("section", { className: "block" }, h("h2", { textContent: "Request" }), h("p", { className: "text", textContent: x.prompt })),
+    h("section", { className: "block memory" }, h("h2", { textContent: "Target memory (as given to the model)" }), h("p", { className: "text", textContent: x.memory })),
+    h("section", { className: "block" }, h("h2", { textContent: "First answer" }), answer),
+    h("section", { className: "block" }, h("h2", { textContent: "About this task" }), h("dl", { className: "facts" },
+      ...fact("Participant", x.participant), ...fact("Interface", NAMES[x.interface] || x.interface), ...fact("Period", x.period),
+      ...fact("Task", `${x.task_id} (expected: ${x.expected_use || "–"})`), ...fact("Situation (participant only)", x.situation || "–"),
+      ...fact("Target given to the model", x.target_given_first_answer || "–"), ...fact("App's comparison", x.target_effect_first_answer || "–"),
+      ...fact("Sheet item", x.item || "–"), ...(x.evidence ? fact("Person's evidence", x.evidence) : []))));
+}
+
+async function add(list) {
+  for (const f of list) {
+    const parsed = parseCSV(await f.text());
+    const kind = Object.keys(KINDS).find(k => KINDS[k](parsed.columns));
+    if (kind) files[kind] = { name: f.name, ...parsed };
+    else $("#error").textContent = `Not recognised: ${f.name}`;
+  }
+  const want = { tasks: "scored tasks.csv", answers: "answers.csv", memories: "memories.csv", key: "judge key.csv", labels: "labelled sheet" };
+  $("#loaded").replaceChildren(...Object.entries(want).map(([k, t]) =>
+    h("span", { className: `chip ${files[k] ? "ok" : "missing"}`, textContent: files[k] ? `${t}: ${files[k].name}` : `${t}: not loaded` })));
+  build();
+}
+$("#files").onchange = e => add(e.target.files);
+document.addEventListener("dragover", e => e.preventDefault());
+document.addEventListener("drop", e => { e.preventDefault(); add(e.dataTransfer.files); });
+document.addEventListener("keydown", e => {
+  if (e.target.matches("input, select") || $("#browse").hidden) return;
+  const n = visible().length;
+  if (e.key === "j") { current = Math.min(n - 1, current + 1); draw(); }
+  if (e.key === "k") { current = Math.max(0, current - 1); draw(); }
+});
+add([]);
+</script>
+</body>
+</html>

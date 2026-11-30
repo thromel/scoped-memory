@@ -25,7 +25,8 @@ router = APIRouter(prefix="/api", tags=["study"])
 
 # Fields only the server writes; a progress update cannot overwrite them.
 DERIVED = {"cell", "first_interface", "order", "swap", "created", "answers", "answered_as", "original_memories",
-           "assignment", "label_check", "post_interface", "preference", "token"}  # fmt: skip
+           "assignment", "label_check", "post_interface", "preference", "token",
+           "block", "ui_version", "sets_per_interface"}  # fmt: skip
 
 
 def _now() -> str:
@@ -69,6 +70,12 @@ def _join(request: Request, root: Services, code: str) -> dict[str, str]:
     return {"join_url": str(request.base_url) + "join/" + request.app.state.sessions.token(code)}
 
 
+def _analysed(study: dict) -> bool:
+    """A study session, not a pilot: this version and set count, and a randomly drawn cell (a block)."""
+    current = study.get("ui_version") == UI_VERSION and study.get("sets_per_interface") == SETS_PER_INTERFACE
+    return current and study.get("block") is not None
+
+
 def _allocate(root: Services, code: str) -> tuple[int, int]:
     """The next cell and its block: each block of four participants gets the four cells in a random order, drawn when
     the block's first participant starts. The researcher sees only the cell handed out (review with Astra, Nov 29)."""
@@ -88,6 +95,11 @@ def start_study(body: StudyStartIn, request: Request, root: RootDep) -> dict:
     """Start a participant's session, or resume it if their folder already exists. Returns their join link: opening
     it in a browser shows this participant's session there."""
     s = request.app.state.sessions.get(body.participant)
+    with root.store.lock:  # two starts of one code at once: the second resumes, so only one allocation slot is used
+        return _start(s, body, request, root)
+
+
+def _start(s: Services, body: StudyStartIn, request: Request, root: Services) -> dict:
     if s.store.study() is not None:  # no reset: the participant may be mid-task on their own device
         s.log("study_resumed")
         return {**_study_view(s), **_join(request, root, body.participant)}
@@ -129,9 +141,8 @@ def participants(request: Request, root: RootDep) -> list[dict]:
 @router.post("/study/end")
 def end_study(s: ServicesDep, response: Response) -> dict:
     """This browser leaves the participant's session; their data stay."""
-    if s.store.code:
+    if s.store.code:  # no reset: the participant's own device may still be mid-task (review, Nov 29)
         s.log("study_left")
-        s.turns.reset()
     response.delete_cookie(PARTICIPANT_COOKIE)
     return {"ok": True}
 
@@ -239,8 +250,7 @@ def assignment(s: RootDep) -> dict:
     counts = dict.fromkeys(CELLS, 0)
     for code in s.store.participant_codes():
         study = s.store.read_json(s.store.data_dir / "participants" / code / "study.json") or {}
-        current = study.get("ui_version") == UI_VERSION and study.get("sets_per_interface") == SETS_PER_INTERFACE
-        if current and study.get("cell") in counts and study.get("completed") and "answers" in study:
+        if _analysed(study) and study.get("cell") in counts and study.get("completed") and "answers" in study:
             counts[study["cell"]] += 1
     return {"counts": counts, "cells": {n: {"first_interface": f, "swap": w} for n, (f, w) in CELLS.items()}}
 
@@ -306,7 +316,7 @@ def _export(s: Services, codes: list[str], name: str, n: int | None = None) -> R
             continue
         log = s.store.read_log(folder)
         all_tables.append(export.tables(code, study, log))
-        if study.get("ui_version") == UI_VERSION and study.get("sets_per_interface") == SETS_PER_INTERFACE:
+        if _analysed(study):
             logs.append((code, log))  # pilot sessions stay out of the raters' sample, as out of the analysis
     sample = export.effect_sample(logs, n or s.store.settings()["effect_sample_n"])
     return Response(

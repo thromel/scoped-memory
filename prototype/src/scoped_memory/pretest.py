@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import csv
 import io
+import itertools
 import json
 import random
 import sys
@@ -35,6 +36,8 @@ from pathlib import Path
 from typing import Any
 
 from .config import ANSWER_TEMPERATURE
+from .export import to_csv as people_csv
+from .llm import mark_background
 from .memory import applied, as_memories, system_prompt, with_length_nudge
 
 RUNS = 10
@@ -87,22 +90,21 @@ def run(s, task_sets: dict[str, Any], questionnaire: dict[str, Any],
         for k in range(RUNS):
             memories, target = profile(questionnaire, st["target_option_id"], random.Random(f"{st['set_id']}:{k}"))
             jobs += [(st["set_id"], task["task_role"], memories, target, task["prompt"]) for task in st["tasks"]]
-    done = 0
+    finished = itertools.count(1)  # next() is atomic across the pool's threads; "+= 1" is not
 
     def one(job):
-        nonlocal done
         set_id, role, memories, target, prompt = job
         try:
             result = _one_run(s, memories, target, prompt)
         except OSError:  # the service dropped out even after the client's retries: wait, then one more try
             time.sleep(30)
             result = _one_run(s, memories, target, prompt)
-        done += 1
+        done = next(finished)
         if progress:
             progress(done, len(jobs))
         return set_id, role, result
 
-    with ThreadPoolExecutor(8) as pool:
+    with ThreadPoolExecutor(8, initializer=mark_background) as pool:  # keeps the two slots reserved for answers
         results = list(pool.map(one, jobs))
     tally: dict[tuple[str, str], list[int]] = {}
     run.pairs = []
@@ -163,7 +165,7 @@ def write_all(folder, rows: list[dict[str, Any]], pairs: list[dict[str, Any]]) -
     """pretest_results.csv, applied_label_sheet.csv and applied_label_key.csv in folder."""
     sheet, key = label_sheet(pairs)
     (folder / "pretest_results.csv").write_text(to_csv(rows))
-    (folder / "applied_label_sheet.csv").write_text(to_csv(sheet, SHEET_COLUMNS))
+    (folder / "applied_label_sheet.csv").write_text(people_csv(sheet, SHEET_COLUMNS, for_people=True))
     (folder / "applied_label_key.csv").write_text(to_csv(key, KEY_COLUMNS))
 
 

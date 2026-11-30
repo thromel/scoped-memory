@@ -16,6 +16,7 @@ from .config import Config
 from .llm import AlephClient, ChatClient, MockClient
 from .prompts import Prompts
 from .routes import ROUTERS
+from .routes.admin import Live
 from .schemas import LoginIn
 from .services import (
     PARTICIPANT_COOKIE,
@@ -41,7 +42,9 @@ document.querySelector("form").onsubmit = async e => {
   e.preventDefault();
   const r = await fetch("/api/login", { method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ password: e.target.password.value }) });
-  if (r.ok) location.href = "/"; else document.getElementById("error").textContent = "Wrong password.";
+  const next = new URLSearchParams(location.search).get("next");
+  if (r.ok) location.href = next === "/admin" ? next : "/";  // only this page: no redirect to anywhere else
+  else document.getElementById("error").textContent = "Wrong password.";
 };
 </script>"""
 
@@ -69,6 +72,7 @@ def create_app(config: Config | None = None, llm: ChatClient | None = None) -> F
     app = FastAPI(title="Scoped Memory", version=__version__, lifespan=lifespan)
     app.state.services = services
     app.state.sessions = Sessions(services)
+    app.state.live = Live()
     for router in ROUTERS:
         app.include_router(router)
 
@@ -87,6 +91,13 @@ def create_app(config: Config | None = None, llm: ChatClient | None = None) -> F
         if not (token and app.state.sessions.by_token(token)) and not is_researcher(request):
             return RedirectResponse("/login")
         return FileResponse(str(STATIC / "index.html"))
+
+    @app.get("/admin", include_in_schema=False)
+    def admin(request: Request) -> Response:
+        """The researcher's live view of every session."""
+        if not is_researcher(request):
+            return RedirectResponse("/login?next=/admin")
+        return FileResponse(str(STATIC / "admin.html"))
 
     @app.get("/join/{token}", include_in_schema=False)
     def join(token: str, request: Request) -> Response:

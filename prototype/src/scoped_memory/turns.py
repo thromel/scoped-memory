@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import threading
 from collections.abc import Callable
 from concurrent.futures import Future
@@ -14,6 +15,7 @@ from .store import Memory
 
 FALLBACK_LINE = "This memory changed parts of your answer. Turn it off to compare."
 MAX_LINE_WORDS = 25
+LABEL = re.compile(r"\b(?i:answer) [AB]\b")  # the comparison prompt's labels: "Answer A", not "the answer a bit"
 
 Effect = dict[str, Any]
 
@@ -72,6 +74,15 @@ class Turns:
             self._conversation.append(turn)
             return turn
 
+    def current_turns(self) -> list[Turn]:
+        """The messages since the last reset."""
+        with self._lock:
+            return list(self._turns.values())
+
+    def latest(self) -> Turn | None:
+        """The latest message since the last reset, if any."""
+        return self._turns.get(self._counter)
+
     def get(self, number: int) -> Turn | None:
         return self._turns.get(number) or self._old.get(number)
 
@@ -79,14 +90,20 @@ class Turns:
         """The conversation so far as chat messages, for the next answer: only this study request's messages when
         one is given (every study task starts a new conversation), else everything since New chat."""
         messages: list[Message] = []
+        seen: list[Turn] = []
         for t in self.of_task(task_id) if task_id else self._conversation:
             # The replaced answer (often written with a memory since removed) is not continued from, once its
-            # replacement exists: a failed redo replaces nothing, or its retry would drop one exchange more.
-            if t.redo and t.answer is not None:
+            # replacement exists (reviews, Nov 29).
+            if t.redo and t.answer is not None and replaces(seen):
                 messages = messages[:-2]
+            seen.append(t)
             if t.answer is not None:  # a failed answer leaves nothing to continue from
                 messages += [{"role": "user", "content": t.text}, {"role": "assistant", "content": t.shown or t.answer}]
         return messages
+
+    def redo_replaces(self, task_id: str | None) -> bool:
+        """Whether "Answer again" now replaces the last exchange (see replaces)."""
+        return replaces(self.of_task(task_id) if task_id else self._conversation)
 
     def of_task(self, task_id: str) -> list[Turn]:
         return [t for t in self._turns.values() if t.task_id == task_id]
@@ -109,15 +126,30 @@ class Turns:
             self._conversation = []
 
 
+def replaces(turns: list[Turn]) -> bool:
+    """A redo answers the last message again: it replaces the last exchange only if that message was answered. Failed
+    redos are skipped (their retry still replaces it); a reply that failed was never answered, so the exchange before
+    it stays. Compared by turn, not text: the same text sent twice is two messages."""
+    for t in reversed(turns):
+        if t.redo and t.answer is None:
+            continue
+        return t.answer is not None
+    return False
+
+
 def compare_one(llm: ChatClient, prompts: Prompts, turn: Turn, memory: Memory) -> Effect:
     """Whether one memory meaningfully changed the answer. Waits for the answer written without it."""
     without = turn.without[memory["id"]].result()
+    if not without.strip():  # an empty answer is not an answer without the memory: the check failed (chaos run, Nov 29)
+        raise ValueError("empty answer without the memory")
     out = llm.complete_json(
         prompts.get("json_system"),
         prompts.get("compare").format(request=turn.context, memory=memory["text"], answer=turn.answer, without=without),
         turn.model,
     )
-    severity = (out or {}).get("severity")
+    if out is None:  # two unreadable replies: unknown, not "no meaningful change" (routes/chat.py _compare)
+        raise ValueError("comparison reply could not be read")
+    severity = out.get("severity")
     severity = severity if severity in ("a_lot", "detail") else "no_meaningful_change"
     quotes = [q for k in ("a_quote", "other_quote") if (q := str((out or {}).get(k) or "").strip())]
     quote = quotes[0] if quotes else ""
@@ -125,7 +157,8 @@ def compare_one(llm: ChatClient, prompts: Prompts, turn: Turn, memory: Memory) -
 
     def shown_line(sev: str) -> str:
         # "ANSWER A/B" are the comparison prompt's own labels; a line that repeats them gets the fallback line.
-        ok = sev != "no_meaningful_change" and 0 < len(line.split()) <= MAX_LINE_WORDS and "ANSWER" not in line
+        ok = (sev != "no_meaningful_change" and 0 < len(line.split()) <= MAX_LINE_WORDS
+              and not LABEL.search(line))  # fmt: skip
         return line if ok else FALLBACK_LINE
 
     check = None
@@ -172,6 +205,8 @@ def compare_one(llm: ChatClient, prompts: Prompts, turn: Turn, memory: Memory) -
                     continue
                 key = name if i == 0 else f"{name}_2"
                 check[key] = ask()
+                if check[key] is None:  # a step that could not be read: unknown, not a failed check
+                    raise ValueError(f"{key} check reply could not be read")
                 if str(check[key]).strip().lower().rstrip(".") != want:  # "No." from the model is still "no"
                     held = False
                     break
@@ -182,8 +217,9 @@ def compare_one(llm: ChatClient, prompts: Prompts, turn: Turn, memory: Memory) -
     line_ok = severity != "no_meaningful_change" and shown_line(severity) == line
     shown = line if line_ok else FALLBACK_LINE
     if severity != "no_meaningful_change" and quotes and quote != quotes[0]:
-        # The comparison's line describes its first quote, which did not hold up; say what did.
-        line_ok, shown = False, f'I wrote "{quote.rstrip(".")}" because of this memory.'
+        # The comparison's line describes its first quote, which did not hold up; say what did (if it is short).
+        said = f'I wrote "{quote.rstrip(".")}" because of this memory.'
+        line_ok, shown = False, said if len(quote.split()) <= MAX_LINE_WORDS else FALLBACK_LINE
     return {
         "memory_id": memory["id"],
         "memory_text": memory["text"],

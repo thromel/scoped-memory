@@ -90,7 +90,7 @@ def chat(body: ChatIn, s: ServicesDep) -> StreamingResponse:
     no_longer += [m for m in from_original if m["id"] not in present and m["id"] not in gone_here]
     user = with_length_nudge(s.prompts, text)
     history = s.turns.history(body.task_id)  # each study task starts a new conversation
-    if body.redo:  # answer the last message again, as if its earlier answer had not been written
+    if body.redo and s.turns.redo_replaces(body.task_id):  # the last message again, as if not yet answered
         history = history[:-2]
     system = system_prompt(s.prompts, memories)
 
@@ -337,7 +337,8 @@ def regenerate(number: int, body: RegenerateIn, s: ServicesDep) -> dict:
     # Requests can finish out of order (a slow rewrite after a quick one); the latest request decides what is shown.
     asked = turn.shown_for = tuple(body.exclude)
     one = turn.without.get(body.exclude[0]) if len(body.exclude) == 1 else None
-    if not body.exclude or (one and not one.exception()):  # a failed one is written again below
+    # A failed or empty one is written again below: "" would show the answer with the memory under the banner.
+    if not body.exclude or (one and not one.exception() and one.result().strip()):
         answer = one.result() if one else None
         if turn.shown_for == asked:
             turn.shown = answer
@@ -351,6 +352,8 @@ def regenerate(number: int, body: RegenerateIn, s: ServicesDep) -> dict:
         history=turn.history,
     )
     s.log("answer_regenerated", request_no=number, given_to_model=[{"id": m["id"], "text": m["text"]} for m in kept])
+    if not answer.strip():  # the browser says the rewrite failed and keeps the memories in use (effects.js setUse)
+        raise HTTPException(502, "The rewritten answer was empty")
     if turn.shown_for == asked:
         turn.shown = answer
     return {"answer": answer}

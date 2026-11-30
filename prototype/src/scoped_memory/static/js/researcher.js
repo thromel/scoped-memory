@@ -26,7 +26,7 @@ async function cellPicker() {
   const { counts, cells } = await getJSON("/api/study/assignment");
   const select = el("select", {}, el("option", { value: "", textContent: "Random (study participants)" }),
     ...Object.entries(cells).map(([n, c]) => el("option", {
-      value: n, selected: Number(n) === study.cell,
+      value: n,
       textContent: `${n}: ${INTERFACE_NAMES[c.first_interface]} first, ${c.swap ? "sets swapped" : "sets not swapped"} (pilot)`,
     })));
   const listed = Object.entries(counts).map(([n, k]) => `cell ${n}: ${k}`).join(" · ");
@@ -120,11 +120,14 @@ async function openPanel() {
   const link = el("div");
   start.onclick = async () => {
     let started;
+    start.disabled = true;  // a double click must not start (and allocate) the same code twice
     try {
       started = await post("/api/study/start", { participant: code.value.trim(), cell: Number(cell.value) || null });
     } catch (e) {
       status.textContent = e instanceof ApiError ? e.message : "Could not start the session.";
       return;
+    } finally {
+      start.disabled = false;
     }
     status.textContent = `Join link for ${started.participant}: ${started.join_url}. Give it to the participant, or open it here.`;
     link.replaceChildren(row(...joinLink(started.join_url)));
@@ -161,6 +164,7 @@ async function openPanel() {
       row(
         inStudy ? el("button", { textContent: "Export study data", onclick: async () => { await saveN(); location.href = `/api/export?n=${Number(sampleN.value) || 40}`; } }) : "",
         el("button", { textContent: "Export all participants", onclick: async () => { await saveN(); location.href = `/api/export/all?n=${Number(sampleN.value) || 40}`; } }),
+        el("button", { textContent: "Live view", onclick: () => window.open("/admin", "_blank", "noopener") }),
         el("button", { textContent: "Model and display", onclick: () => { panel.close(); openSettings(); } }),
         el("button", { textContent: "Prompts", onclick: () => { panel.close(); openPrompts(); } }),
         inStudy ? el("button", { textContent: "Leave study mode", onclick: leave }) : "")));

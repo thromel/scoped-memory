@@ -196,6 +196,8 @@ def finish_interface(client, tasks: list[dict]) -> None:
 
 def test_full_session_exports_every_table(client) -> None:
     study = ready(client, cell=3)
+    s = client.app.state.sessions.by_token(client.cookies["participant"])
+    s.store.save_study({**s.store.study(), "block": 1})  # as if drawn at random: a study session, not a pilot
     a, b = study["interface_tasks"]
     # The pre-task check, first interface: one wrong answer; a later retry does not replace the first try.
     client.patch(
@@ -293,9 +295,12 @@ def test_export_all_skips_sessions_from_earlier_designs(client, tmp_path) -> Non
 
 
 def test_assignment_counts_completed_cells(client) -> None:
-    ready(client, code="A1")
+    cell = ready(client, code="A1", cell=None)["cell"]  # drawn at random: a study session
     client.patch("/api/study", json={"completed": "2026-11-03"})
-    assert client.get("/api/study/assignment").json()["counts"]["1"] == 1
+    ready(client, code="PILOT")  # a cell chosen by hand: a pilot, not counted
+    client.patch("/api/study", json={"completed": "2026-11-03"})
+    counts = client.get("/api/study/assignment").json()["counts"]
+    assert counts[str(cell)] == 1 and sum(counts.values()) == 1
 
 
 def test_pretest_runs_every_template(client) -> None:
@@ -314,7 +319,8 @@ def test_pretest_runs_every_template(client) -> None:
         all(r["flip_rate"] != "" for r in rows if r["runs_given"] != "0")
         and client.get("/api/pretest").json()["noise_rate"] != ""
     )
-    sheet = list(csv.DictReader(io.StringIO(client.get("/api/pretest/applied_label_sheet.csv").text)))
+    raw = client.get("/api/pretest/applied_label_sheet.csv").content.decode("utf-8-sig")  # starts with a BOM, for Excel
+    sheet = list(csv.DictReader(io.StringIO(raw)))
     key = list(csv.DictReader(io.StringIO(client.get("/api/pretest/applied_label_key.csv").text)))
     assert len(sheet) == len(key) == 60 and [r["pair_id"] for r in sheet] == [r["pair_id"] for r in key]
     assert "judge_applied" not in sheet[0] and sheet[0]["applies_memory"] == ""
