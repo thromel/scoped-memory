@@ -298,8 +298,9 @@ def participant_rows(t: dict[str, list[Row]], sets: list[dict]) -> list[dict]:
                 "leave_memory_on": q.get("comfort_3", ""),
                 "labels_agree": share([s["labels_agree"] for s in mine if s["labels_agree"] is not None]),
                 # Successes reached with the target changed between the two probes (plan; review with Astra).
-                "success_with_target_change": share([s["target_changed"] is True for s in mine
-                                                     if s["set_success"] and s["target_changed"] != ""]),
+                "success_with_target_change": share(
+                    [s["target_changed"] is True for s in mine if s["set_success"] and s["target_changed"] != ""]
+                ),
                 "not_this_answer": card[key]["not_this_answer"] if "actions.csv" in t else "",
                 "fix_opens": card[key]["fix_opens"] if "actions.csv" in t else "",
                 "answer_ms_first": avg(number(x.get("answer_ms_first")) for x in tasks[key]),
@@ -334,7 +335,8 @@ def success_by_target_rule(t: dict[str, list[Row]], sets: list[dict]) -> list[di
     kinds: dict[tuple, set] = defaultdict(set)
     for r in t.get("rules.csv", []):
         kinds[(r["participant"], r["interface"], r["memory_id"])].add(
-            "quick" if r.get("suggested_as_written") == "True" else "own")
+            "quick" if r.get("suggested_as_written") == "True" else "own"
+        )
     groups: dict[str, list[bool]] = defaultdict(list)
     for s in sets:
         if s["interface"] == SM:
@@ -464,8 +466,8 @@ def analyse_between(name: str, sets: list[dict]) -> dict:
     row = {"analysis": name, "n_participants": sum(map(len, groups.values())), "n_sets": len(sets)}
     if all(groups.values()):
         rng = random.Random(0)
-        boot = sorted(mean(rng.choices(groups[SM], k=len(groups[SM]))) - mean(rng.choices(groups[ML], k=len(groups[ML])))
-                      for _ in range(10000))  # fmt: skip
+        draw = lambda g: mean(rng.choices(g, k=len(g)))  # noqa: E731
+        boot = sorted(draw(groups[SM]) - draw(groups[ML]) for _ in range(10000))
         row.update({
             "success_memory_list": round(mean(groups[ML]), 4),
             "success_scoped_memory": round(mean(groups[SM]), 4),
@@ -563,13 +565,18 @@ def main() -> None:
     parser.add_argument("source", type=Path, help="export zip, or a folder with its CSV files")
     parser.add_argument("--out-dir", type=Path, default=Path("."))
     parser.add_argument("--pretest", type=Path, help="pretest_results.csv: also analyse only the sets it kept")
-    parser.add_argument("--comparison-only", action="store_true",
-                        help="allow a raw export with no judge column (the app's comparison as outcome; not primary)")
+    parser.add_argument(
+        "--comparison-only",
+        action="store_true",
+        help="allow a raw export with no judge column (the app's comparison as outcome; not primary)",
+    )
     args = parser.parse_args()
     t = analysed(read_tables(args.source))
     if outcome_column(t) != "target_applied_first_answer" and not args.comparison_only:
-        sys.exit("No judge verdicts (target_applied_first_answer): score the export first (score.py), or pass "
-                 "--comparison-only for a non-primary look at the app's comparison.")
+        sys.exit(
+            "No judge verdicts (target_applied_first_answer): score the export first (score.py), or pass "
+            "--comparison-only for a non-primary look at the app's comparison."
+        )
     sets = set_rows(t)
     people = participant_rows(t, sets)
     out = args.out_dir
@@ -616,9 +623,9 @@ def main() -> None:
     for s in sets:
         if s["conflict_misfired"] is not None:
             groups[(s["interface"], s["period"])].append(s["conflict_misfired"])
-    write(out / "misfire_by_period.csv", [{"interface": i, "period": per, "n_sets": len(v), "n_misfired": sum(v),
-                                           "misfire_rate": round(mean(v), 4)} for (i, per), v in sorted(groups.items())],
-          ["interface", "period", "n_sets", "n_misfired", "misfire_rate"])  # fmt: skip
+    misfire = [{"interface": i, "period": per, "n_sets": len(v), "n_misfired": sum(v),
+                "misfire_rate": round(mean(v), 4)} for (i, per), v in sorted(groups.items())]  # fmt: skip
+    write(out / "misfire_by_period.csv", misfire, ["interface", "period", "n_sets", "n_misfired", "misfire_rate"])
     write(out / "set_success_by_period.csv", by_cell(sets, "period"), ["period", "interface", "n_sets", "set_success"])
     # Sets differ in difficulty, and each is seen by few participants: descriptive only (the model has set as random).
     write(out / "set_success_by_set.csv", by_cell(sets, "set_id"), ["set_id", "interface", "n_sets", "set_success"])

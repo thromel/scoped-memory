@@ -178,10 +178,17 @@ def test_only_finished_sessions_of_the_analysed_version_count():
     t = {
         "participants.csv": [
             {"participant": p, "ui_version": v, "sets_per_interface": n, "block": b}
-            for p, v, n, b in [("A", UI_VERSION, "4", "1"), ("B", "older", "4", "1"), ("C", UI_VERSION, "2", "1"),
-                               ("D", UI_VERSION, "4", "1"), ("E", UI_VERSION, "4", "")]  # E: a pilot, cell by hand
+            for p, v, n, b in [
+                ("A", UI_VERSION, "4", "1"),
+                ("B", "older", "4", "1"),
+                ("C", UI_VERSION, "2", "1"),
+                ("D", UI_VERSION, "4", "1"),
+                ("E", UI_VERSION, "4", ""),
+            ]  # E: a pilot, cell by hand
         ],
-        "post_interface.csv": [{"participant": p, "interface": i} for p in "ABCE" for i in ("memory_list", "scoped_memory")]
+        "post_interface.csv": [
+            {"participant": p, "interface": i} for p in "ABCE" for i in ("memory_list", "scoped_memory")
+        ]
         + [{"participant": "D", "interface": "memory_list"}],  # D left during the second interface
         "tasks.csv": [{"participant": p} for p in "ABCDE"],
     }
@@ -219,9 +226,10 @@ def test_unknown_misfire_and_rule_kinds_and_card_use():
     t = {"participants.csv": [{"participant": "P", "cell": "3", "answered_as": "myself"}], "tasks.csv": tasks,
          "label_check.csv": [], "memory_decisions.csv": [], "post_interface.csv": [post("P", SM, "5.0", (4, 5, 6))],
          "rules.csv": [{"participant": "P", "interface": SM, "memory_id": "m_x", "suggested_as_written": "True"}],
-         "actions.csv": [{"participant": "P", "interface": SM, "task_id": "", "action": a, "memory_id": "", "details": d}
+         "actions.csv": [{"participant": "P", "interface": SM, "task_id": "", "action": a, "memory_id": "",
+                          "details": d}  # one click logs both of the last two
                          for a, d in [("fix_open", "line"), ("fix_choice", "not_this_answer"),
-                                      ("switch_off", "card")]]}  # fmt: skip  # one click logs both of the last two
+                                      ("switch_off", "card")]]}  # fmt: skip
     sets = set_rows(t)
     assert [s["conflict_misfired"] for s in sets] == [None, True]  # unknown, not "did not misfire"
     assert {r["target_rule"]: r["n_sets"] for r in success_by_target_rule(t, sets)} == {"quick": 1, "none": 1}

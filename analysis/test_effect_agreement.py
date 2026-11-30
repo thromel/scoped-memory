@@ -45,7 +45,9 @@ def test_excel_style_values_and_the_study_and_effect_line_checks():
     tasks = [{"participant": "P", "task_id": f"t{i}", "target_applied_first_answer": v}
              for i, v in ((1, "True"), (2, "True"), (3, "False"))]  # fmt: skip
     assert study_agreement(sheet, key, tasks)["answers_rated"] == 2
-    sample = [{"effect_line": "x", "rater1_meaningful": "yes", "rater2_meaningful": "TRUE"},
-              {"effect_line": "no_meaningful_change", "rater1_meaningful": "no", "rater2_meaningful": ""}]
+    sample = [
+        {"effect_line": "x", "rater1_meaningful": "yes", "rater2_meaningful": "TRUE"},
+        {"effect_line": "no_meaningful_change", "rater1_meaningful": "no", "rater2_meaningful": ""},
+    ]
     out = effect_line_agreement(sample)
     assert out["raters"]["answers_rated"] == 1 and out["rater1_vs_app"]["agreement"] == 1

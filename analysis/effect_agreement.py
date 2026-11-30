@@ -68,7 +68,7 @@ def study_agreement(sheet: list[dict], key: list[dict], tasks: list[dict]) -> di
 
 
 def effect_line_agreement(sample: list[dict]) -> dict:
-    """The effect-line sample: rater 1 with rater 2, and each with the app ("meaningful" unless no_meaningful_change)."""
+    """The effect-line sample: rater 1 with rater 2, and each with the app (meaningful unless no_meaningful_change)."""
     app = [r.get("effect_line", "") != "no_meaningful_change" for r in sample]
     one = [yes_no(r.get("rater1_meaningful")) for r in sample]
     two = [yes_no(r.get("rater2_meaningful")) for r in sample]
