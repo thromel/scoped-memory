@@ -43,6 +43,9 @@ def add_memory(body: TextIn, s: ServicesDep) -> Memory:
         same = (m for m in originals if _plain(m["text"]) == _plain(body.text))
         memory["id"] = next((m["id"] for m in same if find_memory(current, m["id"]) is None), memory["id"])
         s.store.save_memories([*current, memory])
+        removed = s.store.removed()
+        if any(r["id"] == memory["id"] for r in removed):  # back in the list, so not also under Removed (fuzz, Dec 1)
+            s.store.save_removed([r for r in removed if r["id"] != memory["id"]])
         s.log("memory_added", memory_id=memory["id"], new_text=body.text)
         return memory
 
@@ -157,7 +160,8 @@ def preview_rule(memory_id: str, body: RuleCheckIn, s: ServicesDep) -> dict:
         own, shown_ids = s.turns.texts(), []
     # The request the rule is being written for comes first: the person wants to see that the rule covers it.
     turn = s.turns.get(body.request_no)
-    now = (s.turns.of_task(turn.task_id)[0].text if turn.task_id else turn.text) if turn else None
+    task_turns = s.turns.of_task(turn.task_id) if turn and turn.task_id else []  # empty for a request before a reset
+    now = (task_turns[0].text if task_turns else turn.text) if turn else None
     if turn and turn.task_id and turn.task_id not in shown_ids:
         shown_ids = [*shown_ids, turn.task_id]
     own = list(dict.fromkeys([*([now] if now else []), *own]))

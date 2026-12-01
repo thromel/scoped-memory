@@ -69,6 +69,8 @@ class Turns:
     def start(self, **fields: Any) -> Turn:
         with self._lock:
             self._counter += 1
+            if fields.get("task_id"):  # counted here, under the lock: two sends at once got the same index (fuzz)
+                fields["turn_index"] = sum(1 for t in self._turns.values() if t.task_id == fields["task_id"]) + 1
             turn = Turn(number=self._counter, **fields)
             self._turns[turn.number] = turn
             self._conversation.append(turn)

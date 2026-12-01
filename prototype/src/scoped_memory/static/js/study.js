@@ -6,7 +6,7 @@
 import { getJSON, logEvent, patch, post, put } from "./api.js";
 import { $, el, quote, toast } from "./dom.js";
 import { autosize, clearChat, updateSend } from "./chat.js";
-import { renderMemories } from "./memories.js";
+import { narrow, renderMemories } from "./memories.js";
 import { applySettings } from "./settings.js";
 import { state } from "./state.js";
 
@@ -99,8 +99,8 @@ function screen(title, ...children) {
 /** Back to the chat, with a study bar above it. clear empties the conversation on screen. */
 function chatView(clear, ...bar) {
   $("main").classList.remove("screen-on");
-  $("#sidebar").hidden = false;
-  $("#open-sidebar").hidden = true;
+  $("#sidebar").hidden = narrow();  // on a phone it opens over the chat when asked for
+  $("#open-sidebar").hidden = !narrow();
   $("#screen").hidden = true;
   $("#studybar").hidden = false;
   $("#studybar").replaceChildren(...bar);
@@ -238,7 +238,9 @@ function check(version) {
       x.node.disabled = true;
       x.node.append(el("p", { className: "note", textContent: `${answers[x.id] === x.right ? "Right." : "Not quite."} ${x.why}` }));
     }
-    foot.replaceChildren(primary("Start the practice", () => practice(version)));
+    const start = primary("Start the practice", () => practice(version));
+    foot.replaceChildren(start);
+    start.focus();  // the focused button was replaced: keyboard users went back to the top of the page
   }, true);
   foot.append(go);
   for (const x of items) x.node.onchange = () => { go.disabled = items.some(y => !chosen(y.node)); };
@@ -269,6 +271,7 @@ async function practice(version) {
     el("span", { className: "label grow", textContent: "Send the practice request and try the features." }));
   $("#input").value = PRACTICE_REQUEST;
   autosize();
+  $("#input").focus();  // as on a task: the screen that had focus is gone
   state.onTurnDone = () => {
     lockComposer(true);
     if (!$("#studybar .primary")) $("#studybar").append(primary("I'm ready to start", () => tasks(version, true)));
@@ -353,7 +356,13 @@ function slider([name, definition, low, high], i) {
     el("strong", { textContent: name }), el("span", { className: "label", textContent: definition }),
     el("div", { className: "track" }, el("span", { textContent: low }), input, el("span", { textContent: high })), value);
   node.dataset.index = String(i);
-  input.oninput = () => { node.dataset.set = "1"; value.textContent = input.value; };
+  const mark = () => { node.dataset.set = "1"; value.textContent = input.value; };
+  input.oninput = mark;
+  // Clicked, or set with a key, at its starting point (50) fires no "input", so it stayed "not set" and people moved it
+  // off 50 to answer (browser run, Dec 1): that counts as an answer too.
+  const answered = () => { mark(); input.dispatchEvent(new Event("change")); };
+  input.addEventListener("pointerup", answered);
+  input.addEventListener("keyup", e => { if (/^(Arrow|Home|End|Page)/.test(e.key)) answered(); });
   return { node, input };
 }
 
@@ -378,7 +387,9 @@ async function endOfInterface(version) {
     const options = [["keep", "Keep"]];
     if (scoped && m.rules?.length) options.push(["keep_with_rules", "Keep, with its current rules"]);
     options.push(["delete", "Delete"]);
-    return { m, node: choice(`decide-${m.id}`, m.text, options) };
+    const node = choice(`decide-${m.id}`, m.text, options);
+    node.classList.add("inline");  // one line per memory: the form was two screens of stacked Keep / Delete
+    return { m, node };
   });
   const comfort = COMFORT.map((text, k) => scale(`comfort-${version}-${k}`, text, AGREE));
   const willing = scale(`willing-${version}`, "If this assistant asked for more information about you to personalize "
@@ -401,7 +412,7 @@ async function endOfInterface(version) {
       || sliders.some(s => !s.node.dataset.set);
   };
   for (const node of [...labels.map(l => l.node), ...decisions.map(d => d.node), ...comfort, willing]) node.addEventListener("change", update);
-  for (const s of sliders) s.input.addEventListener("input", update);
+  for (const s of sliders) for (const type of ["input", "change"]) s.input.addEventListener(type, update);
   screen(`You're done with ${NAMES[version]}`,
     el("p", { textContent: "From now on, what should it do with each memory?" }),
     ...decisions.map(d => d.node),
@@ -436,6 +447,9 @@ export function render() {
   state.onTurnStart = null;
   const version = { [STEP.first]: 0, [STEP.second]: 1 }[study.step];
   if (version !== undefined) {
+    // The tutorial comes before the phase sets the title: without this the header showed "Version 3" (unslop, Dec 1)
+    state.studyTitle = NAMES[version];
+    $("#version").textContent = NAMES[version];
     if (study.phase === "practice") return practice(version);
     if (study.phase === "tasks") return tasks(version);
     return tutorial(version);

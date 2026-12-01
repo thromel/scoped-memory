@@ -9,6 +9,7 @@ const KEEP = 1500;  // events kept on the page
 const QUIET_S = 180;  // a participant mid-session with no event for this long is flagged
 const STEPS = 7;
 const NAMES = { memory_list: "Memory List", scoped_memory: "Scoped Memory" };
+const SHORT = { memory_list: "List", scoped_memory: "Scoped" };
 
 // Which filter group each event belongs to.
 const GROUPS = {
@@ -74,8 +75,8 @@ const ago = ts => {
 };
 
 function renderHealth(h) {
-  const tile = (label, value, warn = false) =>
-    el("div", { className: `tile${warn ? " warn" : ""}` }, el("b", { textContent: String(value) }),
+  const tile = (label, value, warn = false, text = false) =>
+    el("div", { className: `tile${warn ? " warn" : ""}${text ? " text" : ""}` }, el("b", { textContent: String(value) }),
       el("span", { className: "label", textContent: label }));
   const calls = h.model_calls_max ? `${h.model_calls_running} / ${h.model_calls_max}` : "n/a";
   $("#health").replaceChildren(
@@ -84,7 +85,7 @@ function renderHealth(h) {
     tile("model calls now", calls, h.model_calls_max && h.model_calls_running >= h.model_calls_max),
     tile("memory checks queued", h.checks_queued, h.checks_queued > 50),
     tile("errors, last 5 min", h.errors_last_5_min, h.errors_last_5_min > 0),
-    tile("model", h.mock ? `${h.model} (mock)` : h.model, h.mock),
+    tile("model", h.mock ? `${h.model} (mock)` : h.model, h.mock, true),
   );
 }
 
@@ -95,12 +96,13 @@ function status(p) {
   if (recentError) return ["error", "error in last 5 min"];
   if (!p.last_ts) return ["", "not started"];
   const quiet = (state.now - new Date(p.last_ts)) / 1000;
-  return quiet > QUIET_S ? ["quiet", `quiet, last ${ago(p.last_ts)}`] : ["active", "active"];
+  return quiet > QUIET_S ? ["quiet", `no events for ${ago(p.last_ts).replace(" ago", "")}`] : ["active", "active"];
 }
 
 function renderPeople() {
   const head = el("tr", {}, ...["Participant", "Status", "Where", "Assistant now", "Order", "Cell / block", "Tasks done",
-    "Messages", "Memory changes", "Errors", "Checks running", "Last event"].map(t => el("th", { textContent: t })));
+    "Messages", "Memory changes", "Errors", "Checks running", "Last event"].map(t => el("th", { textContent: t,
+    className: ["Tasks done", "Messages", "Memory changes", "Errors", "Checks running"].includes(t) ? "num" : "" })));
   const rows = state.people.map(p => {
     const [cls, text] = status(p);
     const total = (p.tasks || []).reduce((a, b) => a + b, 0);
@@ -112,7 +114,9 @@ function renderPeople() {
       el("td", {}, el("span", { className: `badge ${cls}`, textContent: text })),
       el("td", { textContent: where }),
       el("td", { textContent: NAMES[p.interface] || "" }),
-      el("td", { textContent: (p.order || []).map(i => NAMES[i]).join(" → ") }),
+      // short names keep the column to one line; the full names on hover
+      el("td", { textContent: (p.order || []).map(i => SHORT[i]).join(" → "), title: (p.order || []).map(i => NAMES[i]).join(" → "),
+        className: "nowrap" }),
       el("td", { textContent: `${p.cell ?? ""} / ${p.block ?? "none"}${pilot}` }),
       el("td", { className: "num", textContent: total ? `${p.tasks_done || 0} / ${total}` : String(p.tasks_done || 0) }),
       el("td", { className: "num", textContent: String(p.messages || 0) }),

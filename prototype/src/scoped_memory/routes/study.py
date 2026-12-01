@@ -4,6 +4,7 @@ template pre-test. Starting participants, export and the pre-test are researcher
 from __future__ import annotations
 
 import copy
+import functools
 import json
 import random
 import threading
@@ -90,6 +91,17 @@ def _allocate(root: Services, code: str) -> tuple[int, int]:
     return i // 4 + 1, alloc["blocks"][i // 4][i % 4]
 
 
+def study_lock(route):
+    """Read, change, write of study.json in one step: saves from two tabs or devices at once lost one (fuzz, Dec 1)."""
+
+    @functools.wraps(route)  # FastAPI reads the route's own signature through this
+    def run(*args, **kwargs):
+        with kwargs["s"].store.lock:
+            return route(*args, **kwargs)
+
+    return run
+
+
 @router.post("/study/start")
 def start_study(body: StudyStartIn, request: Request, root: RootDep) -> dict:
     """Start a participant's session, or resume it if their folder already exists. Returns their join link: opening
@@ -148,8 +160,14 @@ def end_study(s: ServicesDep, response: Response) -> dict:
 
 
 @router.patch("/study")
+@study_lock
 def patch_study(changes: dict[str, Any], s: ServicesDep) -> dict:
     """Save the participant's progress (step, phase, task_i, consent, completed)."""
+    for key in ("step", "task_i"):  # used as list positions: anything else broke previews (fuzz, Dec 1)
+        if key in changes and (type(changes[key]) is not int or changes[key] < 0):
+            raise HTTPException(422, f"{key} must be a whole number of 0 or more")
+    if "phase" in changes and changes["phase"] not in ("tutorial", "practice", "tasks", "waiting"):
+        raise HTTPException(422, "Unknown phase")
     study = _study(s)
     s.store.save_study({**study, **{k: v for k, v in changes.items() if k not in DERIVED}})
     return _study_view(s)
@@ -165,6 +183,7 @@ def get_questionnaire(s: ServicesDep) -> dict:
 
 
 @router.put("/study/answers")
+@study_lock
 def save_answers(body: AnswersIn, s: ServicesDep) -> dict:
     """The questionnaire answers become the original memories; then 8 task sets are assigned. If fewer than 8 match,
     the participant waits for the researcher."""
@@ -212,6 +231,7 @@ def start_phase(body: PhaseIn, s: ServicesDep) -> dict:
 
 # ---------- Checks and end-of-interface answers ----------
 @router.post("/study/post-interface")
+@study_lock
 def add_post_interface(body: PostInterfaceIn, s: ServicesDep) -> dict:
     """Memory decisions, comfort, willingness and NASA-TLX for one interface."""
     study = _study(s)
@@ -229,6 +249,7 @@ def add_post_interface(body: PostInterfaceIn, s: ServicesDep) -> dict:
 
 
 @router.post("/study/preference")
+@study_lock
 def add_preference(body: PreferenceIn, s: ServicesDep) -> dict:
     study = _study(s)
     study["preference"] = body.model_dump()

@@ -44,5 +44,11 @@ def client_log(event: dict[str, Any], s: ServicesDep) -> dict:
         event["name"], name = name, "client_event"
     for key in ("ts", "participant", "mode", "memory_set", "interface"):  # the server sets these
         event.pop(key, None)
+    # Identifiers export joins on must be plain: one event with a list here broke every export (fuzz, Dec 1).
+    if "request_no" in event and (type(event["request_no"]) is not int):
+        event.pop("request_no")
+    for key in ("task_id", "memory_id"):
+        if key in event and not isinstance(event[key], str):
+            event.pop(key)
     s.log(name, **event)
     return {"ok": True}

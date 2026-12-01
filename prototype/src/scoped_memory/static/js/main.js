@@ -2,7 +2,7 @@
 
 import { $, applyIcons, toast } from "./dom.js";
 import { initChat } from "./chat.js";
-import { initMemories, renderMemories } from "./memories.js";
+import { initMemories, narrow, renderMemories } from "./memories.js";
 import { initResearcher } from "./researcher.js";
 import { initSettings } from "./settings.js";
 import { initStudy } from "./study.js";
@@ -11,6 +11,7 @@ import { initStudy } from "./study.js";
 addEventListener("unhandledrejection", () => toast("That didn't work. Try again."));
 applyIcons();
 initMemories();
+if (narrow()) { $("#sidebar").hidden = true; $("#open-sidebar").hidden = false; }  // a phone: the chat gets the width
 initChat();
 initResearcher();
 await initSettings();

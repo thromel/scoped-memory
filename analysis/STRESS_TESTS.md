@@ -494,3 +494,49 @@ Introduced by the previous round's fixes:
 - "Answer again" compared message text, so the same text sent twice could drop the wrong exchange; it now goes by
   message.
 - The new JSON parser could fall into an inner object when the outer one was malformed; it now retries instead.
+
+## Seventh round (Dec 1): the study in a real browser, randomized operations, load, and an interface pass
+Four checks on parts no earlier round covered. Every finding was confirmed against the code; new tests fail on the
+earlier code, and the browser fixes were checked in Chrome.
+
+**The whole study in a real browser** (`scratchpad/ui-e2e/e2e.py`, not in Git). Six people went through every screen
+by clicking, on the mock model: all four cells, one keyboard-only, one at 390 px with touch, one at 125% zoom, with
+reloads, Back, cards, rules, Undo and "Answer again". All six finished, and the export was complete (24 tasks each,
+every form). Fixed:
+- A workload slider clicked at its midpoint stayed "not set" (no input event at the starting value), so people moved it
+  off 50 to answer: a bias in NASA-TLX. A click or arrow key at the start now counts.
+- On a phone the Undo toast sat under the memory list; keyboard focus fell to the top of the page after removing or
+  restoring a memory, after Undo, after "Check my answers" and when the practice started.
+- Not changed: browser Back on a study screen leaves the study (Forward resumes, nothing lost).
+
+**Randomized operations** (`scratchpad/fuzz/`, about 140 seeded runs of 150 to 600 steps, up to 3 participants,
+threaded bursts, injected model failures). Fixed:
+- One browser event with a list where an id belongs made every later export fail for everyone. Such fields are now
+  dropped when logged.
+- An empty answer from the model was logged as an answer (and judged); it is now a failed call, retried.
+- Progress saves from two tabs at once lost the end-of-interface answers (20 of 30 runs); study saves now take the
+  participant's lock (0 of 30). `step` and `task_i` of the wrong type broke rule previews; they are now checked.
+- A retyped removed memory stayed under Removed; a rule preview for a request from before a restarted run failed;
+  simultaneous sends of one task got the same message number.
+
+**Load** (`scratchpad/load/`, the real server with a mock model as slow as Aleph and the same call limits, 1, 12 and
+20 people). No starved requests, timeouts or errors; the two slots kept for answers held Memory List's first word at
+about 4 s with 20 people. Two findings for the researcher, not changed in code:
+- **Answer speed differs between interfaces.** Scoped Memory's first word came about 3 s later at p50 and twice as
+  late at p95, even for one person: a saved rule is checked (a match, then a confirmation, two calls in a row) before
+  the answer starts, and the gap grows with the number of memories that have rules. The checks already run in
+  parallel across memories, so this is the design's own cost. `answer_ms_first` now includes it (since Nov 29).
+  Changed (researcher's decision, Dec 1): Memory List now waits a matched time before each study answer, drawn from
+  Scoped Memory's rule checks at the same task position (`yoke.py`), so both interfaces wait for the same
+  distribution of times; each request logs `rule_check_ms` or `yoked_delay_ms`.
+- **Model capacity limits group size.** Each message makes about 29 model calls, mostly memory checks; at 14 calls at
+  once and about 4 a second the room handles about 8 messages a minute. With 12 people at once the checks took about
+  1.5 minutes per answer and sessions 64 to 75 minutes; with 20, about 3 minutes and up to 2 hours.
+- Minor: a first live-view poll or an export over very large logs (1.1 GB) was slow; a real session's log is about 360
+  events. Memory held for past messages is freed only by a restart; restart the server between sessions.
+
+**Interface pass** (`.unslop-anything/visits/`). Fixed: the tutorial header showed "Version 3" to participants (it now
+names the assistant); at phone width the chat was one word wide (the memory list is now an overlay there, locked
+until a task's first answer like the sidebar); an opened card hid its Save under the message box; the end-of-interface
+form stacked every choice (now one line per memory); errors now say what failed and what to do; Settings described a
+switch removed on Nov 28; the labelling panel covered the answer on a phone.

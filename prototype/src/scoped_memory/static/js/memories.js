@@ -5,6 +5,9 @@ import { $, el, iconButton, lowerFirst, quote, toast } from "./dom.js";
 import { offerRedo } from "./chat.js";
 import { state } from "./state.js";
 
+/** Phones and narrow windows: the sidebar opens over the chat instead of squeezing it (app.css). */
+export const narrow = () => matchMedia("(max-width: 760px)").matches;
+
 export function setSidebar(open) {
   $("#sidebar").hidden = !open;
   $("#open-sidebar").hidden = open;
@@ -37,8 +40,9 @@ async function renderRemoved() {
     const restore = el("button", { className: "link", textContent: "Restore" });
     restore.setAttribute("aria-label", `Restore ${quote(memory.text)}`);
     restore.onclick = async () => {
-      restore.disabled = true;  // restored twice, it would come back twice
-      try { await post("/api/memories/restore", memory); } finally { restore.disabled = false; }
+      if (restore.dataset.busy) return;  // restored twice, it would come back twice
+      restore.dataset.busy = "1";  // (not disabled: see remove)
+      try { await post("/api/memories/restore", memory); } finally { delete restore.dataset.busy; }
       await renderMemories();
       offerRedo();
     };
@@ -53,8 +57,9 @@ function memoryItem(memory) {
   const remove = iconButton("trash", `Remove ${quote(memory.text)}`);
   edit.onclick = () => editMemory(memory);
   remove.onclick = async () => {
-    remove.disabled = true;  // a second delete would fail and replace the toast that has Undo
-    try { await removeMemory(memory); } finally { remove.disabled = false; }
+    if (remove.dataset.busy) return;  // a second delete would fail and replace the toast that has Undo
+    remove.dataset.busy = "1";  // not disabled: that blurs the focused button and keyboard focus fell to the page
+    try { await removeMemory(memory); } finally { delete remove.dataset.busy; }
   };
   item.append(el("div", { className: "mrow" }, el("span", { textContent: memory.text }), edit, remove));
   const rules = memory.rules || [];
@@ -127,7 +132,14 @@ function showAddRow(open) {
 
 export function initMemories() {
   $("#close-sidebar").onclick = () => setSidebar(false);
-  $("#open-sidebar").onclick = () => setSidebar(true);
+  $("#open-sidebar").onclick = () => {
+    // Locked until a task's first answer (study.js): on a phone it would open as an overlay nothing in it can close.
+    if (narrow() && $("#sidebar").inert) return toast("Your memories open after the first answer.");
+    setSidebar(true);
+  };
+  addEventListener("keydown", e => {  // the overlay on a phone also closes with Escape
+    if (e.key === "Escape" && narrow() && !$("#sidebar").hidden && !document.querySelector("dialog[open]")) setSidebar(false);
+  });
   $("#show-add").onclick = () => showAddRow(true);
   $("#cancel-add").onclick = () => { $("#new-memory").value = ""; showAddRow(false); };
   $("#add-memory").onclick = async () => {

@@ -25,6 +25,7 @@ button.link { border: none; min-width: 0; padding: 0 8px; color: var(--accent); 
 button.remove { color: var(--danger); }
 button:disabled { opacity: .4; cursor: default; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+[tabindex="-1"]:focus { outline: none; }  /* headings focused on a new screen, for screen readers; not a control */
 svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .label { font-size: 13px; color: var(--muted); }
 textarea.box { width: 100%; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--bg); resize: vertical; }
@@ -65,6 +66,8 @@ select.picker { min-height: 40px; border: 1px solid transparent; border-radius: 
 select.picker:hover { background: var(--hover); }
 dialog select { min-height: 40px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); padding: 0 8px; }
 .check { display: flex; gap: 10px; align-items: center; min-height: 44px; cursor: pointer; }
+dialog .check { flex-wrap: wrap; }
+dialog .check select, dialog .check input[type="text"] { flex: 1 1 200px; max-width: 100%; min-width: 0; }
 #chat { flex: 1; overflow-y: auto; padding: 8px 16px 24px; }
 .turn { max-width: 768px; margin: 0 auto 32px; }
 .user { background: var(--bubble); border-radius: 18px; padding: 10px 18px; margin-left: auto; width: fit-content; max-width: 70%;
@@ -147,7 +150,7 @@ body.study #open-settings, body.study #model-picker, body.study #new-chat { disp
 main.screen-on > :not(header):not(#screen) { display: none !important; }
 main.screen-on { justify-content: flex-start; }
 main.screen-on header { position: static; }
-dialog input[type="text"] { min-height: 40px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); padding: 0 10px; }
+dialog input[type="text"], dialog input[type="number"] { min-height: 40px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); padding: 0 10px; }
 #screen { flex: 1; overflow-y: auto; padding: 8px 16px 48px; }
 #screen .inner { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
 #screen h1 { font-size: 26px; margin: 8px 0 0; font-weight: 600; }
@@ -161,6 +164,8 @@ dialog input[type="text"] { min-height: 40px; border: 1px solid var(--line); bor
 #screen fieldset.ticks { border: none; padding: 0; margin: 0; }
 #screen fieldset.ticks legend { font-weight: 600; margin-bottom: 6px; }
 #screen fieldset.ticks label { display: flex; gap: 10px; align-items: center; min-height: 40px; cursor: pointer; }
+#screen fieldset.ticks.inline label { display: inline-flex; margin-right: 24px; }
+#screen fieldset.ticks.inline { margin-bottom: 14px; }  /* each memory with its own choices, apart from the next */
 #screen select { min-height: 40px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); padding: 0 10px; }
 #screen .consent-text { white-space: pre-wrap; }
 .tlx { display: flex; flex-direction: column; gap: 4px; }
@@ -184,10 +189,10 @@ dialog input[type="text"] { min-height: 40px; border: 1px solid var(--line); bor
 .rating { margin-top: 16px; border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
 .answer.long { max-height: 30em; overflow: hidden; -webkit-mask-image: linear-gradient(#000 80%, transparent); mask-image: linear-gradient(#000 80%, transparent); }
 #offline { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg);
-           padding: 8px 16px; border-radius: 12px; z-index: 6; }
+           padding: 8px 16px; border-radius: 12px; z-index: 31; }
 
 #toast { position: fixed; bottom: 110px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg);
-         padding: 8px 8px 8px 16px; border-radius: 12px; display: flex; gap: 12px; align-items: center; max-width: 90vw; z-index: 5; }
+         padding: 8px 8px 8px 16px; border-radius: 12px; display: flex; gap: 12px; align-items: center; max-width: 90vw; z-index: 30; }  /* above the phone's sidebar overlay (20) */
 #toast button { border-color: transparent; color: var(--bg); text-decoration: underline; background: none; }
 #studybar .situation { order: 1; flex-basis: 100%; display: flex; flex-direction: column; gap: 2px; background: var(--accent-soft);
                        border-radius: 10px; padding: 8px 12px; }
@@ -204,3 +209,12 @@ mark.mem:hover, mark.mem:focus-visible { border-bottom-style: solid; outline: no
 
 /* Locked until the task's first answer (study.js showTask). */
 #sidebar[inert] { opacity: 0.55; }
+/* Phones and narrow windows: the memory list opens over the chat (js/memories.js narrow) instead of leaving the
+   chat a column one word wide. */
+@media (max-width: 760px) {
+  #sidebar { position: fixed; inset: 0 auto 0 0; width: min(86vw, 320px); z-index: 20;
+             box-shadow: 0 0 0 100vmax rgb(0 0 0 / .4); overflow-y: auto; }
+  #chat { padding-inline: 12px; }
+  #studybar .done { order: 2; }  /* after the situation card, not above it */
+  form#composer { padding-inline: 8px; }
+}

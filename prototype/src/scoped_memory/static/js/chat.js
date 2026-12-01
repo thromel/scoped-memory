@@ -57,7 +57,7 @@ async function ask(text, turn, redo, retried = false) {
       run(text, turn, redo);
     };
     turn.append(el("div", { className: "error" },
-      el("span", { textContent: "Something went wrong while writing your answer. Your request is saved." }), again));
+      el("span", { textContent: "I couldn't finish your answer: the connection or the model server failed. Your request is saved." }), again));
     logEvent({ event: "error_shown", type: "model_call_failed", recovery_used: "auto_retry_failed", detail: String(err) });
     return null;
   }

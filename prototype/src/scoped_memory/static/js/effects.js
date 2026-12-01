@@ -151,7 +151,7 @@ export async function setUse(turn, effect, on, source = "not_relevant") {
     } catch {
       if (seq !== turn.seq) return;
       turn.off = before;  // the answer on screen did not change, so neither did the memories in use
-      banner.replaceChildren(el("span", { textContent: "Something went wrong while rewriting your answer." }));
+      banner.replaceChildren(el("span", { textContent: "I couldn't rewrite the answer, so it is unchanged. Choose “Not for this answer” again to retry." }));
       return;
     }
     if (seq !== turn.seq) return;
@@ -247,6 +247,7 @@ function openCard(turn, effect, source, opener) {
   }
   turn.card = { id, card, opener };
   turn.querySelector(".used-line").after(card);
+  card.scrollIntoView({ block: "nearest" });  // its Save and choices were left under the message box
   renderLine(turn);
   turn.querySelectorAll(`mark.mem[data-id="${id}"]`).forEach(m => m.setAttribute("aria-expanded", "true"));
   (card.querySelector("input") || card.querySelector("button")).focus();

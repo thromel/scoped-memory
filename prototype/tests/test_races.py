@@ -339,3 +339,60 @@ def test_an_export_skips_a_log_line_still_being_written(client, tmp_path):
     with log.open("a") as f:
         f.write('{"event": "half_writ')  # a background check mid-append
     assert client.get("/api/export").status_code == 200
+
+
+# Randomized stress test (Dec 1).
+
+
+def test_fuzz_findings_hold(client, tmp_path):
+    from tests.test_study import ready, send
+
+    study = ready(client, code="F1")
+    a = study["interface_tasks"][0]
+    client.post("/api/study/phase", json={"phase": "tasks", "version": 0})
+    n = send(client, a[0])
+    # a preview for a request from before a phase restart
+    client.post("/api/study/phase", json={"phase": "tasks", "version": 0, "fresh": True})
+    assert client.post("/api/memories/m01/preview", json={"text": "Work trips", "request_no": n}).status_code == 200
+    # a retyped removed memory is back in the list and not also under Removed
+    m01 = next(m for m in client.get("/api/memories").json() if m["id"] == "m01")
+    client.delete("/api/memories/m01")
+    client.post("/api/memories", json={"text": m01["text"]})
+    assert all(m["id"] != "m01" for m in client.get("/api/memories/removed").json())
+    # browser events with odd identifiers are logged without them, and export still works
+    assert client.post("/api/log", json={"event": "switch_changed", "request_no": [1], "task_id": ["x"],
+                                         "memory_id": ["m01"]}).status_code == 200  # fmt: skip
+    assert client.get("/api/export").status_code == 200
+    # progress fields are checked
+    assert client.patch("/api/study", json={"task_i": "3"}).status_code == 422
+    assert client.patch("/api/study", json={"step": -1}).status_code == 422
+    assert client.patch("/api/study", json={"task_i": 1}).status_code == 200
+
+
+def test_two_sends_at_once_get_their_own_message_numbers(client, tmp_path):
+    from tests.test_study import events, ready
+
+    task = ready(client, code="F2")["interface_tasks"][0][0]
+    client.post("/api/study/phase", json={"phase": "tasks", "version": 0})
+    body = {"text": task["prompt"], "task_id": task["task_id"]}
+    threads = [threading.Thread(target=client.post, args=("/api/chat",), kwargs={"json": body}) for _ in range(4)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    ids = [e["message_id"] for e in events(client) if e["event"] == "request_sent"]
+    assert len(ids) == 4 and len(set(ids)) == 4
+
+
+class EmptyStream(MockClient):
+    def stream(self, *a, **kw):
+        return iter(())
+
+
+def test_an_empty_answer_is_a_failure_not_an_answer(tmp_path):
+    with make_client(tmp_path, EmptyStream(delay=0)) as c:
+        add_memories(c, "Fact number 1.")
+        with contextlib.suppress(RuntimeError):
+            c.post("/api/chat", json={"text": "Plan my Saturday."})
+        logged = [e["event"] for e in log_events(tmp_path)]
+        assert "answer_shown" not in logged and "error_shown" in logged

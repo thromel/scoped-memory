@@ -61,6 +61,13 @@ export function toast(text, undo) {
   announce(text);  // #toast enters the page already filled, which most screen readers don't read
   $("#toast").hidden = false;
   $("#toast-undo").hidden = !undo;
-  $("#toast-undo").onclick = () => { $("#toast").hidden = true; undo(); };
+  const before = document.activeElement;
+  $("#toast-undo").onclick = async () => {
+    $("#toast").hidden = true;  // hides the focused Undo button, so focus goes back to where it was
+    await undo();
+    const back = before?.isConnected && before !== document.body ? before
+      : document.querySelector("#sidebar:not([hidden]) #show-add") || $("#input");
+    back.focus();
+  };
   toastTimer = setTimeout(() => { $("#toast").hidden = true; }, 10000);
 }

@@ -147,6 +147,13 @@ async def scoped(browser):
     await page.type("#input", "Plan a Saturday evening for me and Sam this weekend.", delay=35)
     await page.press("#input", "Enter")
     await settled(page)
+    for _ in range(3):  # the demo is about the budget memory; answers vary, so ask again until it changed something
+        if await page.locator('mark.mem[title*="budget"]').count():
+            break
+        await api(ctx, "POST", "/api/chat/new")
+        await page.goto(BASE)
+        await send(page, "Plan a Saturday evening for me and Sam this weekend.")
+        await settled(page)
     await page.wait_for_timeout(1500)
     await shot(page, "scoped-answer.png")
     # open the card from an underline: the budget memory if it changed something, else the first
@@ -160,7 +167,7 @@ async def scoped(browser):
     await target.hover()
     await page.wait_for_timeout(500)
     await target.click()
-    await page.wait_for_function("() => document.querySelector('.mem-card input')?.value", timeout=60000)
+    await page.wait_for_function("() => document.querySelector('.mem-card input')?.value", timeout=180000)
     await page.wait_for_timeout(1500)
     await shot(page, "scoped-card.png")
     await page.click(".mem-card button.primary")

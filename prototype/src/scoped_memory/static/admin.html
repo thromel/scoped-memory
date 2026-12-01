@@ -12,15 +12,18 @@
   header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
   h1 { font-size: 20px; margin: 0; }
   h2 { font-size: 15px; margin: 0 0 8px; }
-  .tiles { display: flex; flex-wrap: wrap; gap: 8px; }
-  .tile { border: 1px solid var(--line); border-radius: 10px; padding: 6px 12px; min-width: 120px; }
-  .tile b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }  /* two to a row on a phone */
+  .tile { border: 1px solid var(--line); border-radius: 10px; padding: 6px 12px; }
+  .tile b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  td.nowrap { white-space: nowrap; }
   .tile.warn { border-color: var(--danger); color: var(--danger); }
   .grow { flex: 1; }
   table { width: 100%; border-collapse: collapse; font-size: 14px; }
   th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
   th { font-weight: 600; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .03em; }
-  td.num { font-variant-numeric: tabular-nums; text-align: right; }
+  td.num, th.num { font-variant-numeric: tabular-nums; text-align: right; }
+  #feed summary .ev { overflow-wrap: break-word; }
+  .tile.text b { font-size: 15px; line-height: 1.6; }  /* a name, not a number: one line in the tile */
   tr.pick { cursor: pointer; }
   tr.pick:hover { background: var(--hover); }
   tr.on { background: var(--accent-soft); }
@@ -35,11 +38,11 @@
                                                   background: var(--bg); min-height: 36px; }
   #feed { list-style: none; margin: 0; padding: 0; font-size: 14px; }
   #feed li { border-bottom: 1px solid var(--line); }
-  #feed summary { display: grid; grid-template-columns: 90px max-content 130px 1fr; gap: 8px; padding: 6px 4px; cursor: pointer; }
+  #feed summary { display: grid; grid-template-columns: 90px max-content 180px 1fr; gap: 8px; padding: 6px 4px; cursor: pointer; }
   #feed summary .what { overflow-wrap: anywhere; }
   #feed summary .who { white-space: nowrap; min-width: 64px; }
   #feed li.error summary { color: var(--danger); }
-  #feed li.new { animation: flash 1.5s ease-out; }
+  @media (prefers-reduced-motion: no-preference) { #feed li.new { animation: flash 1.5s ease-out; } }
   @keyframes flash { from { background: var(--accent-soft); } to { background: transparent; } }
   #feed pre { margin: 0 0 8px 4px; padding: 8px; background: var(--bubble); border-radius: 8px; white-space: pre-wrap;
               overflow-wrap: anywhere; font-size: 12px; }

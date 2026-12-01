@@ -56,6 +56,10 @@ memory in the sidebar; removed memories are listed with Restore.
 |---|---|
 | ![The answer rewritten without a memory, with Undo, and a note that a rule left a memory out](../docs/media/not-for-this-answer.png) | ![The sidebar: a rule under the budget memory, with Remove](../docs/media/sidebar-rules.png) |
 
+Answers start after the same wait in both versions. Scoped Memory checks the request against every saved rule
+before answering; in a study task Memory List waits as long as one of those checks took at the same task position
+(`yoke.py`, kept in `data/answer_waits.json`, logged as `rule_check_ms` and `yoked_delay_ms`).
+
 The "Used" line fills in as each memory's check finishes, at the same pace in both versions
 ("Checking your memories" with a bar until then). A change is shown once its first two checks pass
 and withdrawn if the last one fails (logged as `shown_early_then_withdrawn`). The answers without

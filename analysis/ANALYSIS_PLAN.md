@@ -118,8 +118,10 @@ set from the pilot's per-participant differences before its data collection star
   additive; period 1 alone is a between-subjects comparison without carry-over).
 - Waits per interface: time to the first answer (`answer_ms_first`) and until every memory check finished
   (`controls_ms_first`, from the server's `effects_shown`; names appear before that, in both interfaces by the same
-  code). Scoped Memory matches rules before answering; both interfaces show each memory as its check
-  finishes (Memory List waited for every check until Nov 27).
+  code). Scoped Memory matches rules before answering (`rule_check_ms`); since Dec 1 Memory List waits a matched
+  time before answering (`yoked_delay_ms`), drawn from Scoped Memory's rule checks at the same task position (zero
+  until rules exist), so both wait for the same distribution of times; the waits are reported per interface and
+  period. Both interfaces show each memory as its check finishes (Memory List waited for every check until Nov 27).
 - Card use per interface: `fix_open` (source `line` or `highlight`) and `fix_choice` (`quick_rule` saved as
   suggested, `own_rule` edited first, `not_this_answer`, `use_again`, `edit`, `remove`; the same names in both
   interfaces).
@@ -188,6 +190,9 @@ and cheaper. Three parts are reported per interface:
   rate an interface they believe is the researcher's higher (Dell et al., CHI 2012). Neutral names ("Assistant A/B"),
   counterbalancing and a primary outcome judged from answers limit this; preference, comfort and willingness may be
   inflated in its favour and are read with that in mind. The researcher does not say which assistant they built.
+- Memory List's matched wait draws on the Scoped Memory rule checks recorded so far (kept in the data folder). Before
+  any Scoped Memory session has run on the server it has none and Memory List does not wait; pilot sessions run first
+  fill it. The wait matches the distribution of Scoped Memory's checks, not a given participant's own.
 - Allocation is concealed only in part: the researcher who runs sessions sees each cell as it is handed out and could
   infer the last cell of a block. Exact inference among completers assumes dropout does not depend on the assigned
   sequence; attrition is reported by sequence.

@@ -33,21 +33,21 @@
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .wrap { max-width: 1400px; margin: 0 auto; padding: 16px; display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
   h1 { font-size: 20px; margin: 0; }
-  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 0 0 8px; }
+  h2 { font-size: 14px; font-weight: 600; color: var(--muted); margin: 0 0 8px; }
   .muted { color: var(--muted); }
   .small { font-size: 13px; }
   .row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
   .grow { flex: 1; }
   .choose { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 10px;
-            background: var(--accent); color: #fff; cursor: pointer; position: relative; }
+            background: var(--accent); color: var(--bg); cursor: pointer; position: relative; }
   .choose:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
   .choose input { position: absolute; opacity: 0; width: 1px; height: 1px; }
   .files { display: flex; flex-wrap: wrap; gap: 6px; }
   .chip { font-size: 12px; border: 1px solid var(--line); border-radius: 99px; padding: 1px 10px; }
   .chip.ok { border-color: var(--yes); color: var(--yes); }
   .chip.missing { color: var(--muted); }
-  .tiles { display: flex; flex-wrap: wrap; gap: 8px; }
-  .tile { border: 1px solid var(--line); border-radius: 12px; padding: 8px 14px; min-width: 150px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }  /* two to a row on a phone */
+  .tile { border: 1px solid var(--line); border-radius: 12px; padding: 8px 14px; }
   .tile b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
   table { border-collapse: collapse; font-size: 14px; }
   th, td { padding: 5px 10px; border-bottom: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; }
@@ -87,7 +87,7 @@
     <label class="choose">Choose files<input type="file" id="files" accept=".csv,text/csv" multiple></label>
   </header>
   <div class="files" id="loaded" aria-live="polite"></div>
-  <p id="error" role="alert" class="muted"></p>
+  <p id="error" role="alert" class="muted" style="margin: 0"></p>
 
   <section id="summary" hidden>
     <div class="tiles" id="tiles"></div>
@@ -263,7 +263,7 @@ function filters() {
     return s;
   };
   const count = k => items.filter(VIEWS[k][1]).length;
-  const search = h("input", { type: "search", placeholder: "Search request, memory, answer", value: F.q });
+  const search = h("input", { type: "search", placeholder: "Search answers", value: F.q });
   search.setAttribute("aria-label", "Search");
   search.oninput = () => { F.q = search.value.toLowerCase(); current = 0; draw(); };
   $("#filters").replaceChildren(

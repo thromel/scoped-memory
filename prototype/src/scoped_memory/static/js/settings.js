@@ -9,7 +9,8 @@ import { VERSION_NAMES, state } from "./state.js";
 export function applySettings(settings) {
   state.settings = settings;
   state.mode = settings.mode;
-  $("#version").textContent = state.studyTitle || VERSION_NAMES[state.mode];
+  // In a study the header names the assistant ("Assistant A"), never the version, which would reveal the design
+  $("#version").textContent = state.studyTitle || (settings.participant ? "Assistant" : VERSION_NAMES[state.mode]);
   for (const select of [$("#model-picker"), $("#settings-model")]) {
     const options = Object.entries(settings.models).map(([id, name]) => el("option", { value: id, textContent: name }));
     select.replaceChildren(...options);

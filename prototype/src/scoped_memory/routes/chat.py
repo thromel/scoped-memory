@@ -11,6 +11,7 @@ from functools import partial
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 
+from .. import yoke
 from ..config import ANSWER_TEMPERATURE
 from ..memory import MAX_EXTRA, left_out_by_rules, relevant, system_prompt, used, with_length_nudge
 from ..schemas import ChatIn, RegenerateIn
@@ -58,7 +59,17 @@ def chat(body: ChatIn, s: ServicesDep) -> StreamingResponse:
 
     # Rules exist only in "changed" mode; the other modes ignore saved rules, so baselines stay clean in any order.
     use_rules = settings["mode"] == "changed" and any(m.get("rules") for m in current)
+    checking = time.monotonic()
     left_out = left_out_by_rules(s.llm, s.prompts, current, context, model) if use_rules else {}
+    rule_check_ms = round((time.monotonic() - checking) * 1000)
+    # Equal waits in both interfaces (yoke.py): Scoped Memory records how long its rule check took at this task
+    # position, and Memory List waits as long as one of those before answering.
+    position, yoked_delay_ms = yoke.task_position(study, body.task_id), 0
+    if position is not None and settings["mode"] == "changed":
+        yoke.record(s.store, position, rule_check_ms)
+    elif position is not None and settings["mode"] == "used":
+        yoked_delay_ms = yoke.draw(s.store, position)
+        time.sleep(yoked_delay_ms / 1000)
     # A reply refines the same request, so a rule that matched earlier in this task still holds (the matcher can drop
     # a match when the text grows longer), as long as the rule still exists.
     rule_ids = {r["id"] for m in current for r in m.get("rules", [])}
@@ -109,7 +120,6 @@ def chat(body: ChatIn, s: ServicesDep) -> StreamingResponse:
         history=history,
         without=without,
         task_id=body.task_id,
-        turn_index=len(earlier) + 1,
         prompt_versions=s.prompts.versions(*ANSWER_PROMPTS),
         no_longer=no_longer,
         tags={k: settings[k] for k in ("participant", "mode", "memory_set")},
@@ -133,6 +143,8 @@ def chat(body: ChatIn, s: ServicesDep) -> StreamingResponse:
         system_prompt=system,
         history_messages=len(history),
         received_at=received,
+        rule_check_ms=rule_check_ms if settings["mode"] == "changed" else None,
+        yoked_delay_ms=yoked_delay_ms if settings["mode"] == "used" else None,
         temperature=ANSWER_TEMPERATURE,
     )
 
@@ -154,6 +166,9 @@ def chat(body: ChatIn, s: ServicesDep) -> StreamingResponse:
                 partial_text="".join(parts),
             )
             raise
+        if not "".join(parts).strip():  # nothing came back: a failed call, not an answer (the browser retries)
+            s.log("error_shown", request_no=turn.number, type="model_call_failed", detail="empty answer")
+            raise RuntimeError("The model returned an empty answer")
         turn.answer = "".join(parts)
         # Compare each memory as soon as its "without" answer is ready, before the client asks.
         turn.judged = _check(s, turn, checked)
